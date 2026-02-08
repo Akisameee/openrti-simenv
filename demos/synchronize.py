@@ -147,10 +147,10 @@ def federate_worker(fed_name, start_lat):
             }
             rti.updateAttributeValues(obj_instance, attr_values, b"")
             
-            logging.info(f"已推进到 {current_time:.1f}s, 更新纬度至: {lat:.4f}")
+            logging.info(f"[{fed_name}] 已推进到 {current_time:.1f}s, 更新纬度至: {lat:.4f}")
 
     except Exception as e:
-        logging.error(f"{fed_name} 运行错误: {e}")
+        logging.error(f"[{fed_name}] 运行错误: {e}")
     finally:
         try:
             rti.resignFederationExecution(rti1516e.DELETE_OBJECTS)
@@ -161,8 +161,11 @@ def federate_worker(fed_name, start_lat):
 if __name__ == "__main__":
     t1 = threading.Thread(target=federate_worker, args=("Federate_A", 30.0))
     t2 = threading.Thread(target=federate_worker, args=("Federate_B", 40.0))
+    t3 = threading.Thread(target=federate_worker, args=("Federate_C", 50.0))
     t1.start()
     t2.start()
+    t3.start()
     t1.join()
     t2.join()
+    t3.join()
     logging.info("全联邦仿真结束")
