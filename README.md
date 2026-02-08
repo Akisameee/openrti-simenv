@@ -13,10 +13,10 @@ VERSION="24.04.3 LTS (Noble Numbat)"
 
 ### 1. 安装依赖库
 
-Ubuntu 24.04 默认对应的 Python 版本为 **3.12.3**。
+Ubuntu 24.04 默认对应的 Python 版本为 **3.12.3**
 
 ```bash
-sudo apt-get update && sudo apt-get install -y build-essential cmake git zlib1g-dev python3 python3-dev python3-pip
+apt-get update && apt-get install -y sudo build-essential cmake git zlib1g-dev python3 python3-dev python3-pip net-tools
 ```
 
 ### 2. 克隆 OpenRTI 发行版
@@ -37,28 +37,40 @@ sudo make install
 
 ### 4. 测试验证
 
-#### 服务端测试
+#### 4.1 基础测试
 
-运行 `rtinode` 后，另开窗口检查端口：
+```bash
+make test
+```
+
+全部通过:
+
+```bash
+100% tests passed, 0 tests failed out of 150
+```
+
+#### 4.2 服务端测试
 
 ```bash
 rtinode
 ```
 
+启动另一个终端：
+
 ```bash
 netstat -tulpn | grep 14321
 ```
 
-*返回以下内容表示启动成功：*
+rtinode 使用 14321 端口:
 
 ```text
 tcp        0      0 0.0.0.0:14321           0.0.0.0:* LISTEN      5112/rtinode
 tcp6       0      0 :::14321                :::* LISTEN      5112/rtinode
 ```
 
-#### Python 绑定测试
+#### 4.3 Python 绑定测试
 
-执行以下测试命令：
+执行以下测试命令:
 
 ```bash
 python3 -c "import rti1516e; print('Python 1516e 模块加载成功！')"
@@ -66,15 +78,15 @@ python3 -c "import rti1516e; print('Python 1516e 模块加载成功！')"
 
 **报错处理：**
 
-* **报错 `ModuleNotFoundError**`:
-执行以下命令添加路径：
+* **报错 `ModuleNotFoundError`**:
+执行以下命令添加路径:
 ```bash
 export PYTHONPATH=/usr/local/lib/python3.12/site-packages:$PYTHONPATH
 ```
 
 
 * **报错 `ImportError` (undefined symbol)**:
-这是由于符号链接加载问题，执行：
+这是由于符号链接加载问题，执行:
 ```bash
 export LD_PRELOAD=/usr/local/lib/libfedtime1516e.so
 ```
@@ -83,7 +95,7 @@ export LD_PRELOAD=/usr/local/lib/libfedtime1516e.so
 
 ### 5. 永久配置环境变量
 
-将配置写入 `~/.bashrc`：
+将配置写入 `~/.bashrc`:
 
 ```bash
 echo 'export PYTHONPATH=/usr/local/lib/python3.12/site-packages:$PYTHONPATH' >> ~/.bashrc
