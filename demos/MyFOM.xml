@@ -6,16 +6,27 @@
     <modelIdentification>
         <name>MySimpleSimulation</name>
         <type>FOM</type>
-        <version>1.0</version>
+        <version>1.1</version>
     </modelIdentification>
+    
     <objects>
         <objectClass>
             <name>HLAobjectRoot</name>
             <objectClass>
                 <name>BaseEntity</name>
                 <attribute>
+                    <name>uid</name>
+                    <dataType>HLAinteger32BE</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>Divest</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <transportation>HLAreliable</transportation>
+                    <order>TimeStamp</order>
+                </attribute>
+                <attribute>
                     <name>Lat</name>
-                    <dataType>HLAfloat64BE</dataType> <updateType>Static</updateType>
+                    <dataType>HLAfloat64BE</dataType>
+                    <updateType>Static</updateType>
                     <ownership>Divest</ownership>
                     <sharing>PublishSubscribe</sharing>
                     <transportation>HLAreliable</transportation>
@@ -42,20 +53,73 @@
             </objectClass>
         </objectClass>
     </objects>
+
     <interactions>
         <interactionClass>
             <name>HLAinteractionRoot</name>
+            <interactionClass>
+                <name>Packet</name>
+                <sharing>PublishSubscribe</sharing>
+                <transportation>HLAreliable</transportation>
+                <order>TimeStamp</order>
+                <parameter>
+                    <name>from_uid</name>
+                    <dataType>HLAinteger32BE</dataType>
+                </parameter>
+                <parameter>
+                    <name>to_uids</name>
+                    <dataType>Integer32Array</dataType>
+                </parameter>
+                <parameter>
+                    <name>next_uid</name>
+                    <dataType>HLAinteger32BE</dataType>
+                </parameter>
+                <parameter>
+                    <name>cast_type</name>
+                    <dataType>CastTypeEnum</dataType>
+                </parameter>
+                <parameter>
+                    <name>payload</name>
+                    <dataType>HLAopaqueData</dataType>
+                </parameter>
+            </interactionClass>
         </interactionClass>
     </interactions>
+
     <dimensions/>
     <synchronizations/>
     <transportations/>
     <updateRates/>
+
     <dataTypes>
         <basicDataRepresentations/>
         <simpleDataTypes/>
-        <enumeratedDataTypes/>
-        <arrayDataTypes/>
+        <enumeratedDataTypes>
+            <enumeratedData>
+                <name>CastTypeEnum</name>
+                <representation>HLAinteger32BE</representation> 
+                <enumerator>
+                    <name>Unicast</name>
+                    <value>0</value>
+                </enumerator>
+                <enumerator>
+                    <name>Multicast</name>
+                    <value>1</value>
+                </enumerator>
+                <enumerator>
+                    <name>Broadcast</name>
+                    <value>2</value>
+                </enumerator>
+            </enumeratedData>
+        </enumeratedDataTypes>
+        <arrayDataTypes>
+            <arrayData>
+                <name>Integer32Array</name>
+                <dataType>HLAinteger32BE</dataType>
+                <cardinality>Dynamic</cardinality>
+                <encoding>HLAvariableArray</encoding>
+            </arrayData>
+        </arrayDataTypes>
         <fixedRecordDataTypes/>
         <variantRecordDataTypes/>
     </dataTypes>

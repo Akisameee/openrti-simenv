@@ -1,0 +1,197 @@
+from typing import List
+import rti1516e
+import time
+import random
+import struct
+import threading
+import logging
+
+logging.basicConfig(
+    level=logging.INFO,
+    format='[%(threadName)s] %(message)s',
+    datefmt='%H:%M:%S'
+)
+
+class MyFederateAmbassador:
+    def __init__(self, federate_name):
+        self.federate_name = federate_name
+        self.handles = {}
+        self.is_regulating = False
+        self.is_constrained = False
+        self.time_granted = False
+        self.granted_time = 0.0
+        self.sync_announced = False
+        self.sync_complete = False
+
+    def set_handles(self, attr_handles, interaction_handles):
+        self.handles.update(attr_handles)
+        self.handles.update(interaction_handles)
+
+    # --- 同步点回调 ---
+    def announceSynchronizationPoint(self, label, tag):
+        logging.info(f"收到同步点公告: {label}")
+        self.sync_announced = True
+
+    def federationSynchronized(self, label, failed):
+        logging.info(f"联邦已完成同步: {label}")
+        self.sync_complete = True
+
+    # --- 时间管理回调 ---
+    def timeRegulationEnabled(self, time):
+        self.is_regulating = True
+        self.granted_time = time
+
+    def timeConstrainedEnabled(self, time):
+        self.is_constrained = True
+        self.granted_time = time
+
+    def timeAdvanceGrant(self, time):
+        self.granted_time = time
+        self.time_granted = True
+
+    # --- 对象管理回调 ---
+    def discoverObjectInstance(self, theObject, theObjectClass, theObjectName):
+        logging.info(f"发现实例: {theObject} (名称: {theObjectName})")
+
+    def removeObjectInstance(self, theObject, theTag, theReason, *args):
+        logging.info(f"对象被移除: {theObject}")
+
+    def reflectAttributeValues(self, theObject, theAttributes, *args):
+        # 增加对 uid 的解析显示
+        msg = f"收到更新 -> 实例句柄: {theObject}"
+        if self.handles.get('lat') in theAttributes:
+            lat = struct.unpack(">d", theAttributes[self.handles['lat']])[0]
+            msg += f", 纬度: {lat:.2f}"
+        logging.info(msg)
+
+    # --- 新增：接收交互回调 ---
+    def receiveInteraction(self, interactionClass, theParameters, *args):
+        if interactionClass == self.handles.get('Packet'):
+            from_uid = struct.unpack(">i", theParameters[self.handles['from_uid']])[0]
+            # 解析数组 (前4字节是长度)
+            to_uids_raw = theParameters[self.handles['to_uids']]
+            count = struct.unpack(">I", to_uids_raw[:4])[0]
+            to_uids = struct.unpack(f">{count}i", to_uids_raw[4:])
+            
+            payload = theParameters[self.handles['payload']].decode('utf-8')
+            
+            logging.info(f"收到 Packet 来自: {from_uid}, 目标: {to_uids}, 内容='{payload}'")
+
+def encode_hla_int32_array(int_list):
+    """编码 HLA 变长数组: [4字节Count][N*4字节数据]"""
+    count = len(int_list)
+    return struct.pack(">I", count) + struct.pack(f">{count}i", *int_list)
+
+def federate_worker(fed_name, start_lat, uid_list):
+    rti = rti1516e.RTIambassador()
+    ambassador = MyFederateAmbassador(fed_name)
+    SYNC_LABEL = "ReadyToRun"
+
+    try:
+        # 1. 连接与加入
+        rti.connect(ambassador, "HLA_EVOKED", "rti://localhost:14321")
+        try:
+            rti.createFederationExecution("MySimulation", "./demos/MyFOM.xml")
+        except rti1516e.FederationExecutionAlreadyExists:
+            pass
+        rti.joinFederationExecution(fed_name, "MySimulation")
+        
+        # 2. 获取句柄
+        entity_class = rti.getObjectClassHandle("BaseEntity")
+        attr_h = {
+            'lat': rti.getAttributeHandle(entity_class, "Lat"),
+            'lon': rti.getAttributeHandle(entity_class, "Lon"),
+            'alt': rti.getAttributeHandle(entity_class, "Alt"),
+            'uid': rti.getAttributeHandle(entity_class, "uid")
+        }
+        rti.publishObjectClassAttributes(entity_class, set(attr_h.values()))
+        rti.subscribeObjectClassAttributes(entity_class, set(attr_h.values()))
+
+        packet_class = rti.getInteractionClassHandle("Packet")
+        inter_h = {
+            'Packet': packet_class,
+            'from_uid': rti.getParameterHandle(packet_class, "from_uid"),
+            'to_uids': rti.getParameterHandle(packet_class, "to_uids"),
+            'next_uid': rti.getParameterHandle(packet_class, "next_uid"),
+            'cast_type': rti.getParameterHandle(packet_class, "cast_type"),
+            'payload': rti.getParameterHandle(packet_class, "payload")
+        }
+        rti.publishInteractionClass(packet_class)
+        rti.subscribeInteractionClass(packet_class)
+        ambassador.set_handles(attr_h, inter_h)
+        
+        # 3. 注册同步点
+        my_instances = []
+        for uid_val in uid_list:
+            handle = rti.registerObjectInstance(entity_class)
+            rti.updateAttributeValues(handle, {attr_h['uid']: struct.pack(">i", uid_val)}, b"")
+            my_instances.append((handle, uid_val))
+        
+        # 5. 启用时间管理
+        rti.enableTimeConstrained()
+        rti.enableTimeRegulation(0.001)
+        while not (ambassador.is_regulating and ambassador.is_constrained): rti.evokeCallback(0.1)
+        
+        try: rti.registerFederationSynchronizationPoint(SYNC_LABEL, b"")
+        except: pass
+        while not ambassador.sync_announced: rti.evokeCallback(0.1)
+        rti.synchronizationPointAchieved(SYNC_LABEL)
+        while not ambassador.sync_complete: rti.evokeCallback(0.1)
+
+        # 4. 仿真循环
+        current_time = ambassador.granted_time
+        for i in range(21): # 运行 20 秒
+            target_time = current_time + 1.0
+            ambassador.time_granted = False
+            rti.timeAdvanceRequest(target_time)
+            while not ambassador.time_granted: rti.evokeCallback(0.01)
+            current_time = ambassador.granted_time
+
+            # 业务逻辑 A: 更新位置
+            for obj_handle, uid_val in my_instances:
+                lat = start_lat + (i * 0.01)
+                time.sleep(random.uniform(0.01, 0.2)) # 模拟计算时间
+                rti.updateAttributeValues(obj_handle, {attr_h['lat']: struct.pack(">d", lat)}, b"")
+                logging.info(f"已推进到 {current_time:.1f}s, 更新纬度至: {lat:.4f}")
+
+            # 业务逻辑 B: 每 5 秒发送 Interaction
+            if int(current_time) > 0 and int(current_time) % 5 == 0:
+                for _, uid_val in my_instances:
+                    # 计算邻居 UID (0-9 循环)
+                    target_1 = (uid_val + 1) % 10
+                    target_2 = (uid_val - 1) % 10
+                    
+                    param_values = {
+                        inter_h['from_uid']: struct.pack(">i", uid_val),
+                        inter_h['to_uids']: encode_hla_int32_array([target_1, target_2]),
+                        inter_h['next_uid']: struct.pack(">i", target_1), # 示例
+                        inter_h['cast_type']: struct.pack(">i", 1),       # 假设 1 是某枚举
+                        inter_h['payload']: f"Hello from {uid_val} at {current_time}s".encode('utf-8')
+                    }
+                    rti.sendInteraction(packet_class, param_values, b"", current_time + 0.1)
+                    logging.info(f"Unit {uid_val} 在 {current_time}s 发送了 Packet 给 {target_1} 和 {target_2}")
+
+    except Exception as e:
+        logging.error(f"运行错误: {e}")
+    finally:
+        try:
+            rti.resignFederationExecution(rti1516e.DELETE_OBJECTS)
+            logging.info(f"已退出联邦")
+        except: pass
+
+if __name__ == "__main__":
+    configs = [
+        ("Federate_A", 30.0, [0, 1, 2]),
+        ("Federate_B", 40.0, [3, 4, 5]),
+        ("Federate_C", 50.0, [6, 7, 8])
+    ]
+    
+    threads: List[threading.Thread] = []
+    for name, lat, uids in configs:
+        t = threading.Thread(target=federate_worker, args=(name, lat, uids), name=name)
+        t.start()
+        threads.append(t)
+    
+    for t in threads:
+        t.join()
+    logging.info("全联邦仿真结束")
