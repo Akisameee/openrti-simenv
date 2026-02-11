@@ -1,15 +1,17 @@
 from rti1516e import (
+    FederateHandle,
     ObjectClassHandle,
-    RTIambassador,
     ObjectInstanceHandle,
     AttributeHandle,
-    InteractionClassHandle
+    InteractionClassHandle,
+    MessageRetractionHandle,
+    RTIambassador
 )
 import logging
-from typing import Dict, Set, Tuple, List
+from typing import Dict, Optional, Set, Tuple, List
 
 
-class FederateAmbassador:
+class HLAFederateAmbassador:
     def __init__(
         self,
         name: str,
@@ -62,33 +64,49 @@ class FederateAmbassador:
         self,
         theObject: ObjectInstanceHandle,
         theObjectClass: ObjectClassHandle,
-        theObjectName: str
+        theObjectInstanceName: str,
+        producingFederate: FederateHandle
     ) -> None:
-        self.logger.info(f"发现实例: {theObject} (名称: {theObjectName})")
+        raise NotImplementedError("请在子类中实现 discoverObjectInstance 方法以处理新发现的对象实例")
 
     def removeObjectInstance(
         self,
         theObject: ObjectInstanceHandle,
-        theTag: bytes,
-        theReason: str,
-        *args
+        theUserSuppliedTag: List[bytes],
+        sentOrder: int,
+        theTime: Optional[float],
+        receivedOrder: Optional[int],
+        theHandle: Optional[MessageRetractionHandle],
+        theRemoveInfo: Dict
     ) -> None:
-        self.logger.info(f"对象被移除: {theObject}")
+        raise NotImplementedError("请在子类中实现 removeObjectInstance 方法以处理对象实例的移除") 
 
     def reflectAttributeValues(
         self,
         theObject: ObjectInstanceHandle,
-        theAttributes: Set[Tuple[AttributeHandle, bytes]],
-        *args
+        theAttributeValues: Set[Tuple[AttributeHandle, bytes]],
+        theUserSuppliedTag: List[bytes],
+        sentOrder: int,
+        theType: int,
+        theTime: Optional[float],
+        receivedOrder: Optional[int],
+        theHandle: Optional[MessageRetractionHandle],
+        theReflectInfo: Dict
     ) -> None:
         raise NotImplementedError("请在子类中实现 reflectAttributeValues 方法以处理接收的属性更新")
 
     # --- 接收交互回调 ---
     def receiveInteraction(
         self,
-        interactionClass: InteractionClassHandle,
-        theParameters: List[bytes],
-        *args
+        theInteraction: InteractionClassHandle,
+        theParameterValues: Dict[AttributeHandle, bytes],
+        theUserSuppliedTag: List[bytes],
+        sentOrder: int,
+        theType: int,
+        theTime: Optional[float],
+        receivedOrder: Optional[int],
+        theHandle: Optional[MessageRetractionHandle],
+        theReceiveInfo: Dict
     ) -> None:
         raise NotImplementedError("请在子类中实现 receiveInteraction 方法以处理接收的交互")
     
@@ -96,16 +114,35 @@ class FederateAmbassador:
     def connect(self) -> None:
         self.rti.connect(self, "HLA_EVOKED", self.rtinode_address)
 
-    def run(self, until: float = None) -> None:
-        raise NotImplementedError("请在子类中实现 run 方法以启动联邦运行循环")
+    def join(self, federation_name: str) -> None:
+        self.rti.joinFederationExecution(self.name, federation_name)
+
+    def resign(self) -> None:
+        self.rti.resignFederationExecution("DELETE_OBJECTS")
     
-    def run_step(self, interval: float = 0.1) -> None:
-        raise NotImplementedError("请在子类中实现 run_step 方法以处理每个时间步的逻辑")
-    
-    def sync(self, label: str, approx_min_time: float = 0.1) -> None:
-        try: self.rti.registerFederationSynchronizationPoint(label, b"")
+    def sync(
+        self,
+        label: str,
+        federates: Set[FederateHandle] = None,
+        approx_min_time: float = 0.1
+    ) -> None:
+        try: self.rti.registerFederationSynchronizationPoint(label, b"", federates)
         except Exception as e:
             self.logger.warning(f"同步点 {label} 已存在，继续等待其他联邦完成同步: {e}") 
         while not self.sync_announced: self.rti.evokeCallback(approx_min_time)
         self.rti.synchronizationPointAchieved(label)
         while not self.sync_complete: self.rti.evokeCallback(approx_min_time)
+
+    def time_advance(
+        self,
+        target_time: float,
+        approx_min_time: float = 0.01
+    ) -> None:
+        self.time_granted = False
+        self.rti.timeAdvanceRequest(target_time)
+        while not self.time_granted: self.rti.evokeCallback(approx_min_time)
+
+    def evoke_all_callbacks(self) -> None:
+        while True:
+            remaining = self.rti.evokeCallback(0)
+            if not remaining: break

@@ -4,11 +4,12 @@ import time
 import random
 import struct
 import threading
+import multiprocessing
 import logging
 
 logging.basicConfig(
     level=logging.INFO,
-    format='[%(threadName)s] %(message)s',
+    format='[%(processName)s] %(message)s',
     datefmt='%H:%M:%S'
 )
 
@@ -31,6 +32,12 @@ class MyFederateAmbassador:
     def announceSynchronizationPoint(self, label, tag):
         logging.info(f"收到同步点公告: {label}")
         self.sync_announced = True
+
+    def synchronizationPointRegistrationSucceeded(self, label):
+        logging.info(f"同步点注册成功: {label}")
+
+    def synchronizationPointRegistrationFailed(self, label: str, reason: str) -> None:
+        logging.warning(f"同步点注册失败: {label} (原因: {reason})")
 
     def federationSynchronized(self, label, failed):
         logging.info(f"联邦已完成同步: {label}")
@@ -82,7 +89,12 @@ def encode_hla_int32_array(int_list):
     count = len(int_list)
     return struct.pack(">I", count) + struct.pack(f">{count}i", *int_list)
 
-def federate_worker(fed_name, start_lat, uid_list):
+def federate_worker(
+    fed_name: str,
+    start_lat: float,
+    uid_list: List[int],
+    barrier: threading.Barrier
+):
     rti = rti1516e.RTIambassador()
     ambassador = MyFederateAmbassador(fed_name)
     SYNC_LABEL = "ReadyToRun"
@@ -90,6 +102,8 @@ def federate_worker(fed_name, start_lat, uid_list):
     try:
         # 1. 连接与加入
         rti.connect(ambassador, "HLA_EVOKED", "rti://localhost:14321")
+        logging.info("等待其他进程启动...")
+        barrier.wait()
         try:
             rti.createFederationExecution("MySimulation", "./demos/MyFOM.xml")
         except rti1516e.FederationExecutionAlreadyExists:
@@ -141,21 +155,20 @@ def federate_worker(fed_name, start_lat, uid_list):
         # 4. 仿真循环
         current_time = ambassador.granted_time
         for i in range(21): # 运行 20 秒
+            while True:
+                remaining = rti.evokeCallback(0)
+                if not remaining: break
             target_time = current_time + 1.0
-            ambassador.time_granted = False
-            rti.timeAdvanceRequest(target_time)
-            while not ambassador.time_granted: rti.evokeCallback(0.01)
-            current_time = ambassador.granted_time
 
             # 业务逻辑 A: 更新位置
             for obj_handle, uid_val in my_instances:
                 lat = start_lat + (i * 0.01)
-                time.sleep(random.uniform(0.01, 0.2)) # 模拟计算时间
-                rti.updateAttributeValues(obj_handle, {attr_h['lat']: struct.pack(">d", lat)}, b"")
+                # time.sleep(random.uniform(0.01, 0.2)) # 模拟计算时间
+                rti.updateAttributeValues(obj_handle, {attr_h['lat']: struct.pack(">d", lat)}, b"", target_time)
                 logging.info(f"已推进到 {current_time:.1f}s, 更新纬度至: {lat:.4f}")
 
             # 业务逻辑 B: 每 5 秒发送 Interaction
-            if int(current_time) > 0 and int(current_time) % 5 == 0:
+            if int(target_time) > 0 and int(target_time) % 5 == 0:
                 for _, uid_val in my_instances:
                     # 计算邻居 UID (0-9 循环)
                     target_1 = (uid_val + 1) % 10
@@ -166,10 +179,15 @@ def federate_worker(fed_name, start_lat, uid_list):
                         inter_h['to_uids']: encode_hla_int32_array([target_1, target_2]),
                         inter_h['next_uid']: struct.pack(">i", target_1), # 示例
                         inter_h['cast_type']: struct.pack(">i", 1),       # 假设 1 是某枚举
-                        inter_h['payload']: f"Hello from {uid_val} at {current_time}s".encode('utf-8')
+                        inter_h['payload']: f"Hello from {uid_val} at {target_time}s".encode('utf-8')
                     }
-                    rti.sendInteraction(packet_class, param_values, b"", current_time + 0.1)
-                    logging.info(f"Unit {uid_val} 在 {current_time}s 发送了 Packet 给 {target_1} 和 {target_2}")
+                    rti.sendInteraction(packet_class, param_values, b"", target_time + 0.1)
+                    logging.info(f"Unit {uid_val} 在 {target_time}s 发送了 Packet 给 {target_1} 和 {target_2}")
+
+            ambassador.time_granted = False
+            rti.timeAdvanceRequest(target_time)
+            while not ambassador.time_granted: rti.evokeCallback(0)
+            current_time = ambassador.granted_time
 
     except Exception as e:
         logging.error(f"运行错误: {e}")
@@ -186,9 +204,10 @@ if __name__ == "__main__":
         ("Federate_C", 50.0, [6, 7, 8])
     ]
     
-    threads: List[threading.Thread] = []
+    sync_barrier = multiprocessing.Barrier(len(configs))
+    threads: List[multiprocessing.Process] = []
     for name, lat, uids in configs:
-        t = threading.Thread(target=federate_worker, args=(name, lat, uids), name=name)
+        t = multiprocessing.Process(target=federate_worker, args=(name, lat, uids, sync_barrier), name=name)
         t.start()
         threads.append(t)
     
