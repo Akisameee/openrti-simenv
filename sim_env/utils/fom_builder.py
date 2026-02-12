@@ -73,10 +73,9 @@ def get_hla_type(py_type):
 def generate_fom_xml(file_name="MyFOM.xml"):
     root = ET.Element("objectModel", {
         "xmlns": "http://standards.ieee.org/IEEE1516-2010",
-        "xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance"
+        "xmlns:xsi": "http://www.w3.org/2001/XMLSchema-instance",
+        "xsi:schemaLocation": "http://standards.ieee.org/IEEE1516-2010 http://standards.ieee.org/downloads/1516/1516.2-2010/IEEE1516-DIF-2010.xsd"
     })
-    
-    # 简化：添加 Identification (略...)
     
     # --- Objects ---
     objs_root = ET.SubElement(root, "objects")

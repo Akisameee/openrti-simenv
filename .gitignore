@@ -1,1 +1,11 @@
 .venv
+.vscode
+.github
+.VSCodeCounter
+**/__pycache__/
+.idea
+**.cache
+**.tif
+**.tdb
+test_serialize
+**.zip

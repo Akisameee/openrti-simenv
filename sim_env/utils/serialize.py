@@ -15,7 +15,7 @@ class NamedEnum(Enum):
         source_type: Type[Any],
         handler: Any
     ) -> core_schema.CoreSchema:
-# 1. 获取 Pydantic 对该枚举生成的标准 Schema
+        # 1. 获取 Pydantic 对该枚举生成的标准 Schema
         # 这一步非常重要，它能消除 "ArbitraryTypeWarning"，因为它使用了 Pydantic 内置的解析逻辑
         standard_schema = handler(source_type)
 
@@ -100,14 +100,58 @@ class BaseModelMixin:
             return replace(self, **update)
         else:
             return replace(self)
+        
+from typing import Type, TypeVar, Any, Dict
+from pydantic import BaseModel, ConfigDict
 
-    # --- 兼容性别名 (如果你需要兼容旧代码) ---
-    def dict(self, **kwargs):
-        return self.model_dump(**kwargs)
+T = TypeVar("T", bound="BaseModel")
+
+def ultralight_setattr(cls: Type[T]) -> Type[T]:
+    # 获取模型定义的字段名
+    field_names = set(cls.model_fields.keys())
     
-    def json(self, **kwargs):
-        return self.model_dump_json(**kwargs)
-    
+    # 2. 提取私有字段名 (PrivateAttr)
+    # Pydantic V2 将私有字段存储在 model_private_fields 字典中
+    private_names = set(cls.__private_attributes__.keys())
+
+    def __fast_setattr__(self: BaseModel, name: str, value: Any) -> None:
+        if name in field_names:
+            # 直接改字典，这是最快的
+            self.__dict__[name] = value
+            self.__pydantic_fields_set__.add(name)
+        elif name in private_names:
+            # 这里的字典可能为 None，需要处理
+            if self.__pydantic_private__ is None:
+                object.__setattr__(self, '__pydantic_private__', {})
+            self.__pydantic_private__[name] = value
+        else:
+            # 兜底：处理非字段属性（比如你自己临时加的属性）
+            object.__setattr__(self, name, value)
+
+    cls.__setattr__ = __fast_setattr__
+    return cls
+
+
+class FastBaseModel(BaseModel):
+    """
+    一个用于极致性能的 Mixin。
+    警告：
+    1. model_validate_fast 不会校验数据，不会填充默认值，不会转换类型。
+    2. 属性赋值将不再触发校验，且不会记录在 __pydantic_fields_set__ 中。
+    """
+    model_config = ConfigDict(validate_assignment=False)
+
     @classmethod
-    def parse_obj(cls, obj):
-        return cls.model_validate(obj)
+    def model_validate_fast(cls: Type[T], data: Dict[str, Any], private_data: Dict[str, Any] = None) -> T:
+        obj = cls.__new__(cls)
+        obj.__dict__.update(data)
+        
+        if private_data:
+            object.__setattr__(obj, '__pydantic_private__', private_data)
+        else:
+            object.__setattr__(obj, '__pydantic_private__', None)
+            
+        object.__setattr__(obj, '__pydantic_fields_set__', set(data.keys()))
+        object.__setattr__(obj, '__pydantic_extra__', None)
+        
+        return obj

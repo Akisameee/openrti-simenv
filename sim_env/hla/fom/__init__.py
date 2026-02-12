@@ -4,13 +4,13 @@ from .annotation import (
 )
 
 from .builder import (
-    fom,
-    generate_fom_xml
+    FOMRegistry,
+    register_fom
 )
 
 __all__ = [
     "FOMAttribute",
     "FOMParameter",
-    "fom",
-    "generate_fom_xml"
+    "FOMRegistry",
+    "register_fom"
 ]
