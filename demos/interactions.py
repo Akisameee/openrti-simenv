@@ -65,10 +65,20 @@ class MyFederateAmbassador:
 
     def reflectAttributeValues(self, theObject, theAttributes, *args):
         # 增加对 uid 的解析显示
-        msg = f"收到更新 -> 实例句柄: {theObject}"
-        if self.handles.get('lat') in theAttributes:
-            lat = struct.unpack(">d", theAttributes[self.handles['lat']])[0]
-            msg += f", 纬度: {lat:.2f}"
+        msg = f"收到更新 -> 实例: {theObject}"
+        
+        # 解析新合并的 Position 属性 (Fixed Record)
+        if self.handles.get('position') in theAttributes:
+            raw_data = theAttributes[self.handles['position']]
+            # HLAfixedRecord 按照 Lat, Lon, Alt 顺序排列，每个是 8 字节 double
+            # ">ddd" 表示大端字节序的三个 double
+            lat, lon, alt = struct.unpack(">ddd", raw_data)
+            msg += f", 位置: (Lat:{lat:.2f}, Lon:{lon:.2f}, Alt:{alt:.2f})"
+        
+        if self.handles.get('uid') in theAttributes:
+            uid = struct.unpack(">i", theAttributes[self.handles['uid']])[0]
+            msg += f", UID: {uid}"
+            
         logging.info(msg)
 
     # --- 新增：接收交互回调 ---
@@ -113,9 +123,7 @@ def federate_worker(
         # 2. 获取句柄
         entity_class = rti.getObjectClassHandle("BaseEntity")
         attr_h = {
-            'lat': rti.getAttributeHandle(entity_class, "Lat"),
-            'lon': rti.getAttributeHandle(entity_class, "Lon"),
-            'alt': rti.getAttributeHandle(entity_class, "Alt"),
+            'position': rti.getAttributeHandle(entity_class, "position"),
             'uid': rti.getAttributeHandle(entity_class, "uid")
         }
         rti.publishObjectClassAttributes(entity_class, set(attr_h.values()))
@@ -163,8 +171,11 @@ def federate_worker(
             # 业务逻辑 A: 更新位置
             for obj_handle, uid_val in my_instances:
                 lat = start_lat + (i * 0.01)
-                # time.sleep(random.uniform(0.01, 0.2)) # 模拟计算时间
-                rti.updateAttributeValues(obj_handle, {attr_h['lat']: struct.pack(">d", lat)}, b"", target_time)
+                lon = 120.0 + (i * 0.01)
+                alt = 100.0
+                pos_bytes = struct.pack(">ddd", lat, lon, alt)
+                time.sleep(random.uniform(0.01, 0.1))
+                rti.updateAttributeValues(obj_handle, {attr_h['position']: pos_bytes}, b"", target_time)
                 logging.info(f"已推进到 {current_time:.1f}s, 更新纬度至: {lat:.4f}")
 
             # 业务逻辑 B: 每 5 秒发送 Interaction

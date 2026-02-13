@@ -8,6 +8,25 @@
         <type>FOM</type>
         <version>1.1</version>
     </modelIdentification>
+
+    <fixedRecordDataTypes>
+        <fixedRecord>
+            <name>PositionRecord</name>
+            <encoding>HLAfixedRecord</encoding>
+            <field>
+                <name>Lat</name>
+                <dataType>HLAfloat64BE</dataType>
+            </field>
+            <field>
+                <name>Lon</name>
+                <dataType>HLAfloat64BE</dataType>
+            </field>
+            <field>
+                <name>Alt</name>
+                <dataType>HLAfloat64BE</dataType>
+            </field>
+        </fixedRecord>
+    </fixedRecordDataTypes>
     
     <objects>
         <objectClass>
@@ -24,26 +43,8 @@
                     <order>TimeStamp</order>
                 </attribute>
                 <attribute>
-                    <name>Lat</name>
-                    <dataType>HLAfloat64BE</dataType>
-                    <updateType>Static</updateType>
-                    <ownership>Divest</ownership>
-                    <sharing>PublishSubscribe</sharing>
-                    <transportation>HLAreliable</transportation>
-                    <order>TimeStamp</order>
-                </attribute>
-                <attribute>
-                    <name>Lon</name>
-                    <dataType>HLAfloat64BE</dataType>
-                    <updateType>Static</updateType>
-                    <ownership>Divest</ownership>
-                    <sharing>PublishSubscribe</sharing>
-                    <transportation>HLAreliable</transportation>
-                    <order>TimeStamp</order>
-                </attribute>
-                <attribute>
-                    <name>Alt</name>
-                    <dataType>HLAfloat64BE</dataType>
+                    <name>position</name>
+                    <dataType>PositionRecord</dataType>
                     <updateType>Static</updateType>
                     <ownership>Divest</ownership>
                     <sharing>PublishSubscribe</sharing>

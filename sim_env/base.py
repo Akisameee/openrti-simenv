@@ -3,53 +3,13 @@ from numpy.typing import NDArray
 from pydantic import BaseModel, Field, model_validator, PrivateAttr
 from typing import Union, Tuple, overload, List, Optional, Generator, Dict
 
+
 from .mobility import *
 from .utils import *
-
-class LLBBox(BaseModel):
-    lon_min: float
-    lon_max: float
-    lat_min: float
-    lat_max: float
-
-    @property
-    def lon_range(self) -> Tuple[float, float]:
-        return (self.lon_min, self.lon_max)
-    
-    @property
-    def lat_range(self) -> Tuple[float, float]:
-        return (self.lat_min, self.lat_max)
-    
-    @property
-    def lon_dist(self) -> float:
-        return self.lon_max - self.lon_min
-    
-    @property
-    def lat_dist(self) -> float:
-        return self.lat_max - self.lat_min
-    
-    @property
-    def center(self) -> Tuple[float, float]:
-        return (self.lon_min + self.lon_max) / 2.0, (self.lat_min + self.lat_max) / 2.0
-
-    @overload
-    def contains(self, position: Position) -> bool: ...
-    @overload
-    def contains(self, area: 'LLBBox') -> bool: ...
-    def contains(self, arg: Union[Position, 'LLBBox']) -> bool:
-        if isinstance(arg, Position):
-            return self.lon_min <= arg.lon <= self.lon_max and \
-                self.lat_min <= arg.lat <= self.lat_max
-        elif isinstance(arg, LLBBox):
-            return self.lon_min <= arg.lon_min and self.lon_max >= arg.lon_max and \
-                self.lat_min <= arg.lat_min and self.lat_max >= arg.lat_max
-        
-    def __hash__(self):
-        return hash((self.lon_min, self.lon_max, self.lat_min, self.lat_max))
         
 class Team(NamedEnum):
-    RED = "red"
-    BLUE = "blue"
+    RED = 0
+    BLUE = 1
 
 class Resources(BaseModel):
     recon: float = 0

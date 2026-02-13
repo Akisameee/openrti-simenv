@@ -12,7 +12,7 @@ import rasterio
 from rasterio.transform import Affine
 from pyproj import Transformer
 
-from sim_env.base import LLBBox
+from .utils import LLBBox
 from .tiles import AsterGDEMTile
 
 

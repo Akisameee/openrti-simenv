@@ -1,13 +1,13 @@
 from .fom import (
     FOMAttribute,
     FOMParameter,
-    register_fom,
-    generate_fom_xml
+    FOMRegistry,
+    register_fom
 )
 
 __all__ = [
     "FOMAttribute",
     "FOMParameter",
+    "FOMRegistry",
     "register_fom",
-    "generate_fom_xml"
 ]

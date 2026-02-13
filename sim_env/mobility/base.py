@@ -8,7 +8,9 @@ from scipy.spatial.transform import Rotation
 from pyproj import Transformer
 
 from ..utils import BaseModelMixin, FastBaseModel, ultralight_setattr
+from ..hla import FOMRegistry
 
+@FOMRegistry.register_record()
 @ultralight_setattr
 class Position(FastBaseModel):
     """坐标"""
@@ -112,6 +114,7 @@ class Position(FastBaseModel):
             "alt": float(self.alt)
         }
 
+@FOMRegistry.register_record(exclude={"rot_seq"})
 @ultralight_setattr
 class Attitude(FastBaseModel):
     """姿态"""
@@ -217,6 +220,8 @@ class Attitude(FastBaseModel):
             "yaw": float(self.yaw)
         }
 
+
+@FOMRegistry.register_record(exclude={"rot_seq"})
 @ultralight_setattr
 class Pose(Position, Attitude):
     """位置姿态"""

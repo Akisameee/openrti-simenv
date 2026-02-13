@@ -1,9 +1,10 @@
 import enum
 import inspect
 from dataclasses import fields
-from typing import get_origin, get_args, Annotated, Literal, Dict, TypeVar, Callable, Optional, Union
+from typing import get_origin, get_args, Annotated, Literal, Dict, TypeVar, Callable, Optional, Union, Type, Set
 from pathlib import Path
 from pydantic import BaseModel
+from pydantic.fields import FieldInfo
 import xml.etree.ElementTree as ET
 from xml.dom import minidom
 
@@ -16,12 +17,45 @@ TYPE_MAP = {
     bytes: "HLAopaqueData"
 }
 
+T = TypeVar("T", bound=BaseModel)
+
 class FOMRegistry:
-    objects: Dict[str, BaseModel] = {}
-    interactions: Dict[str, BaseModel] = {}
+    records: Dict[str, Dict[str, FieldInfo]] = {}
+    objects: Dict[str, Dict[str, FieldInfo]] = {}
+    interactions: Dict[str, Dict[str, FieldInfo]] = {}
     enums: Dict[str, enum.Enum] = {}
     arrays = {}
 
+    @classmethod
+    def register_record(cls, exclude: Set[str] = None) -> Callable[[T], T]:
+        def wrapper(model: T) -> T:
+            cls.records[model.__name__] = {
+                name: info for name, info in model.__pydantic_fields__.items()
+                if not exclude or name not in exclude
+            }
+            return model
+        return wrapper
+    
+    @classmethod
+    def register_object(cls, exclude: Set[str] = None) -> Callable[[T], T]:
+        def wrapper(model: T) -> T:
+            cls.objects[model.__name__] = {
+                name: info for name, info in model.__pydantic_fields__.items()
+                if not exclude or name not in exclude
+            }
+            return model
+        return wrapper
+    
+    @classmethod
+    def register_interaction(cls, exclude: Set[str] = None) -> Callable[[T], T]:
+        def wrapper(model: T) -> T:
+            cls.interactions[model.__name__] = {
+                name: info for name, info in model.__pydantic_fields__.items()
+                if not exclude or name not in exclude
+            }
+            return model
+        return wrapper
+    
     @classmethod
     def generate_xml(cls: "FOMRegistry", file_path: Path) -> None:
         fom_root = ET.Element("objectModel", {
@@ -30,6 +64,7 @@ class FOMRegistry:
             "xsi:schemaLocation": "http://standards.ieee.org/IEEE1516-2010 http://standards.ieee.org/downloads/1516/1516.2-2010/IEEE1516-DIF-2010.xsd"
         })
         
+        cls.generate_records(fom_root)
         cls.generate_objects(fom_root)
         cls.generate_interactions(fom_root)
 
@@ -40,6 +75,50 @@ class FOMRegistry:
         xml_str = minidom.parseString(ET.tostring(fom_root)).toprettyxml(indent="    ")
         with open(file_path, "w", encoding="utf-8") as f:
             f.write(xml_str)
+    
+    @staticmethod
+    def get_hla_type(py_type: Type) -> str:
+        # 1. 处理基础类型
+        if py_type in TYPE_MAP:
+            return TYPE_MAP[py_type]
+        
+        # 2. 处理 Enum
+        if inspect.isclass(py_type) and issubclass(py_type, enum.Enum):
+            FOMRegistry.enums[py_type.__name__] = py_type
+            return py_type.__name__
+        
+        # 3. 处理 List (Array)
+        origin = get_origin(py_type)
+        if origin is list:
+            item_type = get_args(py_type)[0]
+            item_hla_name = FOMRegistry.get_hla_type(item_type)
+            array_name = f"{item_hla_name}Array"
+            FOMRegistry.arrays[array_name] = item_hla_name
+            return array_name
+        
+        if isinstance(py_type, BaseModel) or issubclass(py_type, BaseModel):
+            if py_type.__name__ in FOMRegistry.records:
+                return py_type.__name__
+            else:
+                raise ValueError(f"BaseModel 类型未注册为 Record: {py_type.__name__}")
+            
+        raise ValueError(f"不支持的变量类型: {py_type}")
+
+    @classmethod
+    def generate_records(cls: "FOMRegistry", root: ET.Element) -> None:
+        records_root = ET.SubElement(root, "fixedRecordDataTypes")
+
+        for rec_name, rec_fields in cls.records.items():
+            record_class_node = ET.SubElement(records_root, "fixedRecord")
+            ET.SubElement(record_class_node, "name").text = rec_name
+            ET.SubElement(record_class_node, "encoding").text = "HLAfixedRecord"
+            
+            for field_name, field_info in rec_fields.items():
+                actual_type, meta = parse_field_type(field_info.annotation)
+                
+                attr = ET.SubElement(record_class_node, "field")
+                ET.SubElement(attr, "name").text = field_name
+                ET.SubElement(attr, "dataType").text = cls.get_hla_type(actual_type)
 
     @classmethod
     def generate_objects(cls: "FOMRegistry", root: ET.Element) -> None:
@@ -47,16 +126,16 @@ class FOMRegistry:
         object_class_root = ET.SubElement(objects_root, "objectClass")
         ET.SubElement(object_class_root, "name").text = "HLAobjectRoot"
 
-        for obj_name, obj_cls in cls.objects.items():
+        for obj_name, obj_fields in cls.objects.items():
             object_class_node = ET.SubElement(object_class_root, "objectClass")
             ET.SubElement(object_class_node, "name").text = obj_name
             
-            for f in fields(obj_cls):
-                actual_type, meta = parse_field_type(f.type)
+            for field_name, field_info in obj_fields.items():
+                actual_type, meta = parse_field_type(field_info.annotation)
                 
                 attr = ET.SubElement(object_class_node, "attribute")
-                ET.SubElement(attr, "name").text = f.name
-                ET.SubElement(attr, "dataType").text = get_hla_type(actual_type)
+                ET.SubElement(attr, "name").text = field_name
+                ET.SubElement(attr, "dataType").text = cls.get_hla_type(actual_type)
                 
                 # 如果提供了 Annotation，则使用它，否则使用默认值
                 config = meta if isinstance(meta, FOMAttribute) else FOMAttribute()
@@ -72,15 +151,15 @@ class FOMRegistry:
         interactions_class_root = ET.SubElement(interactions_root, "interactionClass")
         ET.SubElement(interactions_class_root, "name").text = "HLAinteractionRoot"
         
-        for inter_name, inter_cls in cls.interactions.items():
+        for inter_name, inter_fields in cls.interactions.items():
             interactions_class = ET.SubElement(interactions_class_root, "interactionClass")
             ET.SubElement(interactions_class, "name").text = inter_name
             ET.SubElement(interactions_class, "sharing").text = "PublishSubscribe"
-            for f in fields(inter_cls):
-                actual_type, meta = parse_field_type(f.type)
+            for field_name, field_info in inter_fields.items():
+                actual_type, meta = parse_field_type(field_info.annotation)
                 param = ET.SubElement(interactions_class, "parameter")
-                ET.SubElement(param, "name").text = f.name
-                ET.SubElement(param, "dataType").text = get_hla_type(actual_type)
+                ET.SubElement(param, "name").text = field_name
+                ET.SubElement(param, "dataType").text = cls.get_hla_type(actual_type)
 
     @classmethod
     def generate_enums(cls: "FOMRegistry", root: ET.Element) -> None:
@@ -106,11 +185,11 @@ class FOMRegistry:
                 ET.SubElement(ad, "cardinality").text = "Dynamic"
                 ET.SubElement(ad, "encoding").text = "HLAvariableArray"
 
-T = TypeVar("T", bound=BaseModel)
-
-def register_fom(fom_type: Literal["object", "interaction"]) -> Callable[[T], T]:
+def register_fom(fom_type: Literal["object", "interaction", "record"]) -> Callable[[T], T]:
     def wrapper(cls: T) -> T:
-        if fom_type == "object":
+        if fom_type == "record":
+            FOMRegistry.records[cls.__name__] = cls
+        elif fom_type == "object":
             FOMRegistry.objects[cls.__name__] = cls
         else:
             FOMRegistry.interactions[cls.__name__] = cls
@@ -132,24 +211,3 @@ def parse_field_type(field_type) -> tuple[type, Optional[Union[FOMAttribute, FOM
                 metadata = arg
                 break
     return actual_type, metadata
-
-def get_hla_type(py_type):
-    # 1. 处理基础类型
-    if py_type in TYPE_MAP:
-        return TYPE_MAP[py_type]
-    
-    # 2. 处理 Enum
-    if inspect.isclass(py_type) and issubclass(py_type, enum.Enum):
-        FOMRegistry.enums[py_type.__name__] = py_type
-        return py_type.__name__
-    
-    # 3. 处理 List (Array)
-    origin = get_origin(py_type)
-    if origin is list:
-        item_type = get_args(py_type)[0]
-        item_hla_name = get_hla_type(item_type)
-        array_name = f"{item_hla_name}Array"
-        FOMRegistry.arrays[array_name] = item_hla_name
-        return array_name
-        
-    raise ValueError(f"Unsupported type for HLA mapping: {py_type}")
