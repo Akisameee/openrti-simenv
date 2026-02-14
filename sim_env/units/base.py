@@ -1,5 +1,6 @@
 from enum import Enum
-from typing import Annotated
+from typing import Annotated, Optional
+from pydantic import Field
 
 from ..base import Team
 from ..utils import NamedEnum, FastBaseModel
@@ -27,10 +28,11 @@ class UnitState(NamedEnum):
 
 @FOMRegistry.register_object()
 class UnitData(FastBaseModel):
-    uid: Annotated[int, FOMAttribute("Static", "Divest")]
-    team: Annotated[Team, FOMAttribute("Static", "Divest")]
-    type: Annotated[UnitType, FOMAttribute("Static", "Divest")]
-    state: Annotated[UnitState, FOMAttribute("Static", "Divest")]
-    pose: Annotated[Pose, FOMAttribute("Static", "Divest")]
-    target: Annotated[Pose, FOMAttribute("Static", "Divest")]
+    uid: Annotated[int, Field(description="节点ID"), FOMAttribute("Static", "Divest")]
+    name: Annotated[str, Field(description="节点名称"), FOMAttribute("Static", "Divest")]
+    team: Annotated[Team, Field(description="节点队伍"), FOMAttribute("Static", "Divest")]
+    type: Annotated[UnitType, Field(default=UnitType.BASE, description="节点类型"), FOMAttribute("Static", "Divest")]
+    state: Annotated[UnitState, Field(default=UnitState.IDLE, description="节点状态"), FOMAttribute("Static", "Divest")]
+    pose: Annotated[Pose, Field(description="节点位置姿态"), FOMAttribute("Static", "Divest")]
+    target: Annotated[Optional[Pose], Field(default=None, description="节点目标"), FOMAttribute("Static", "Divest")]
     
