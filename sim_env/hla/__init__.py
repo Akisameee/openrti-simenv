@@ -5,8 +5,12 @@ from .fom import (
     register_fom
 )
 
-from .federate_ambassador import (
-    HLAFederateAmbassador
+from .federate import (
+    HLAFederate
+)
+
+from .federation import (
+    HLAFederation
 )
 
 
@@ -15,6 +19,7 @@ __all__ = [
     "FOMParameter",
     "FOMRegistry",
     "register_fom",
-    "HLAFederateAmbassador"
+    "HLAFederate",
+    "HLAFederation"
 
 ]

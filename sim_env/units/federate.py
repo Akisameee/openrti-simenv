@@ -1,21 +1,70 @@
+from rti1516e import (
+    FederateHandle,
+    DELETE_OBJECTS
+)
+from typing import Dict, List, Optional
 
-from typing import Dict, List
-
-from ..hla import HLAFederateAmbassador
+from ..hla import HLAFederate
 from .base import UnitData
+from .base_unit import BaseUnit
 from ..configs import SimulationConfig
 from ..base import Team
 
-class UnitFederate(HLAFederateAmbassador):
+
+class UnitFederate(HLAFederate):
     def __init__(
         self,
         config: SimulationConfig,
         name: str,
-        team: Team
+        team: Team,
+        unit_datas: Optional[List[UnitData]] = None
     ) -> None:
-        super().__init__(name, config.rtinode_address)
         self.config = config
+        super().__init__(
+            name = name,
+            rtinode_address = config.rtinode_address,
+        )
         self.team = team
         self.team_config = config.team_configs[self.team]
+        self.handle: Optional[FederateHandle] = None
 
         self.unit_datas: Dict[int, UnitData] = {}
+        self.units: Dict[int, BaseUnit] = {}
+        if unit_datas:
+            for unit_data in unit_datas:
+                self.add_unit(unit_data)
+
+    def add_unit(self, unit_data: UnitData) -> None:
+        self.unit_datas[unit_data.uid] = unit_data
+        unit = BaseUnit.from_data(self, unit_data)
+        self.units[unit.data.uid] = unit
+
+    def initialize(self) -> FederateHandle:
+        self.connect()
+        self.handle = self.join(self.config.federation_name)
+        
+        self.enable_time_constrained()
+        self.enable_time_regulation(self.config.lookahead)
+
+        self.initialized = True
+        return self.handle
+
+    def run(self) -> None:
+        try:
+            self.initialize()
+            self.sync("ReadyToRun")
+
+            while True:
+                target_time = self.time + self.config.update_interval
+                self.time_advance(target_time)
+                if self.time > 20.0:
+                    break
+
+        except Exception as e:
+            self.logger.error(f"运行错误: {e}")
+        finally:
+            try:
+                self.resign()
+                self.logger.info(f"已退出联邦")
+            except:
+                self.logger.error(f"退出联邦错误: {e}")

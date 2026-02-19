@@ -11,7 +11,7 @@ import logging
 from typing import Dict, Optional, Set, Tuple, List
 
 
-class HLAFederateAmbassador:
+class HLAFederate:
     def __init__(
         self,
         name: str,
@@ -25,8 +25,8 @@ class HLAFederateAmbassador:
 
         self.handles: Dict[str, AttributeHandle] = {}
 
-        self.is_regulating: bool = False
-        self.is_constrained: bool = False
+        self.time_regulating: bool = False
+        self.time_constrained: bool = False
 
         self.time_granted: bool = False
         self.time: float = 0.0
@@ -48,11 +48,11 @@ class HLAFederateAmbassador:
 
     # --- 时间管理回调 ---
     def timeRegulationEnabled(self, time: float) -> None:
-        self.is_regulating = True
+        self.time_regulating = True
         self.time = time
 
     def timeConstrainedEnabled(self, time: float) -> None:
-        self.is_constrained = True
+        self.time_constrained = True
         self.time = time
 
     def timeAdvanceGrant(self, time: float) -> None:
@@ -114,8 +114,8 @@ class HLAFederateAmbassador:
     def connect(self) -> None:
         self.rti.connect(self, "HLA_EVOKED", self.rtinode_address)
 
-    def join(self, federation_name: str) -> None:
-        self.rti.joinFederationExecution(self.name, federation_name)
+    def join(self, federation_name: str) -> FederateHandle:
+        return self.rti.joinFederationExecution(self.name, federation_name)
 
     def resign(self) -> None:
         self.rti.resignFederationExecution("DELETE_OBJECTS")
@@ -146,3 +146,12 @@ class HLAFederateAmbassador:
         while True:
             remaining = self.rti.evokeCallback(0)
             if not remaining: break
+
+    def enable_time_regulation(self, lookahead: float, approx_min_time: float = 0.01) -> None:
+        self.rti.enableTimeRegulation(lookahead)
+        while not self.time_regulating: self.rti.evokeCallback(approx_min_time)
+
+    def enable_time_constrained(self, approx_min_time: float = 0.01) -> None:
+        self.rti.enableTimeConstrained()
+        while not self.time_constrained: self.rti.evokeCallback(approx_min_time)
+        

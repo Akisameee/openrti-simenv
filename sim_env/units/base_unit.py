@@ -534,37 +534,25 @@ class BaseUnit:
             
     #     return data
 
-    # @classmethod
-    # def from_dict(
-    #     cls: Type["BaseUnit"],
-    #     env: "SimEnv",
-    #     **kwargs
-    # ) -> "BaseUnit":
-    #     unit_type = UnitType[kwargs["type"].upper()]
-    #     unit_cls = cls._registry.get(unit_type, BaseUnit)
-    #     if unit_cls is not cls:
-    #         return unit_cls.from_dict(env=env, **kwargs)
-        
-    #     uid = int(kwargs.get("uid", env.unused_uid))
-    #     team = Team[kwargs["team"].upper()]
-    #     name = str(kwargs.get("name", f"{team.name[0]}_{unit_type.name}_{uid}"))
-    #     pose = Pose(**kwargs["pose"])
-        
-    #     antennas_kwargs_list: List[Dict] = kwargs.get("antennas", None)
-    #     if not antennas_kwargs_list:
-    #         team_config = env.team_configs[team]
-    #         antennas = env.get_antennas(team_config)
-    #     else:
-    #         antennas = [
-    #             Antenna.model_validate(antenna_kwargs)
-    #             for antenna_kwargs in antennas_kwargs_list
-    #         ]
-        
-    #     return unit_cls(
-    #         env=env,
-    #         uid=uid,
-    #         name=name,
-    #         team=team,
-    #         pose=pose,
-    #         antennas=antennas,
-    #     )
+    @classmethod
+    def from_dict(
+        cls: Type["BaseUnit"],
+        federate: UnitFederate,
+        **kwargs
+    ) -> "BaseUnit":
+        data = UnitData.model_validate(kwargs)
+        return cls.from_data(federate, data)
+    
+    
+    @classmethod
+    def from_data(
+        cls: Type["BaseUnit"],
+        federate: UnitFederate,
+        data: UnitData
+    ) -> "BaseUnit":
+        unit_cls = cls._registry.get(data.type, BaseUnit)
+        if unit_cls is not cls:
+            return unit_cls(
+                federate = federate,
+                data = data
+            )

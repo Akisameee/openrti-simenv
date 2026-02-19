@@ -4,8 +4,15 @@ from .base import (
     UnitData
 )
 
+from .federate import (
+    UnitFederate
+)
+
+
 __all__ = [
     "UnitType",
     "UnitState",
-    "UnitData"
+    "UnitData",
+    "UnitFederate"
+
 ]

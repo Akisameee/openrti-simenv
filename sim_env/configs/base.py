@@ -38,6 +38,9 @@ class AntennaConfig(BaseModel):
     elevation_decay: float = Field(default=0.5)
 
 class TeamConfig(BaseModel):
+    n_unit_federate: int = Field(default=1, description="单元联邦数量")
+    n_link_federate: int = Field(default=1, description="链路联邦数量")
+
     link_update_interval: float = Field(default=10.0, description="链路更新间隔")
     heartbeat_interval: float = Field(default=5.0, description="心跳间隔")
 
@@ -63,6 +66,7 @@ class SimulationConfig(BaseModel):
     
     time: float = Field(default=0.0, description="起始时间")
     max_run_time: float = Field(default=10000.0, description="最大运行时间")
+    lookahead: float = Field(default=0.001, description="lookahead")
     log_level: int = Field(default=logging.INFO, description="日志等级")
     random_seed: Optional[int] = Field(default=None, description="随机种子")
     
@@ -76,6 +80,7 @@ class SimulationConfig(BaseModel):
     simple_record_lifetime: float = Field(default=0.1, description="记录生命周期")
     task_lifetime: float = Field(default=200.0, description="任务生命周期")
     
+    federation_name: str = Field(default="SimEnv", description="联邦名称")
     rtinode_address: str = Field(default="rti://127.0.0.1:14321", description="RTI 节点地址")
     protocol_sim_address: str = Field(default="10.10.20.15:9000", description="协议模拟服务地址")
     enable_protocol_sim: bool = Field(default=True, description="是否启用协议模拟服务")
