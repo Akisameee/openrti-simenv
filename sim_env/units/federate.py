@@ -42,6 +42,8 @@ class UnitFederate(HLAFederate):
     def initialize(self) -> FederateHandle:
         self.connect()
         self.handle = self.join(self.config.federation_name)
+
+        self.register_object_cls(UnitData, "*", "*")
         
         self.enable_time_constrained()
         self.enable_time_regulation(self.config.lookahead)

@@ -8,7 +8,9 @@ from rti1516e import (
     RTIambassador
 )
 import logging
-from typing import Dict, Optional, Set, Tuple, List
+from typing import Dict, Optional, Set, Tuple, List, Type, Any, Union
+
+from .object import HLAObject
 
 
 class HLAFederate:
@@ -154,4 +156,50 @@ class HLAFederate:
     def enable_time_constrained(self, approx_min_time: float = 0.01) -> None:
         self.rti.enableTimeConstrained()
         while not self.time_constrained: self.rti.evokeCallback(approx_min_time)
-        
+
+    def register_object_cls(
+        self,
+        object_cls: Type[HLAObject],
+        publish_attributes: Optional[Union[str, Set[str]]] = None,
+        subscribe_attributes: Optional[Union[str, Set[str]]] = None
+    ) -> None:
+        cls_handle = object_cls.register_object(self.rti)
+        if publish_attributes:
+            if isinstance(publish_attributes, str):
+                if publish_attributes == '*':
+                    publish_attributes = set(object_cls._attr_handles.keys())
+                else:
+                    publish_attributes = {publish_attributes}
+            else:
+                publish_attributes = set(publish_attributes)
+            self.rti.publishObjectClassAttributes(cls_handle, publish_attributes)
+        if subscribe_attributes:
+            if isinstance(subscribe_attributes, str):
+                if subscribe_attributes == '*':
+                    subscribe_attributes = set(object_cls._attr_handles.keys())
+                else:
+                    subscribe_attributes = {subscribe_attributes}
+            else:
+                subscribe_attributes = set(subscribe_attributes)
+            self.rti.subscribeObjectClassAttributes(cls_handle, subscribe_attributes)
+
+    def register_object_instance(
+        self,
+        object_instance: HLAObject,
+    ) -> HLAObject:
+        object_instance_handle = self.rti.registerObjectInstance(object_instance._cls_handle)
+        object_instance._instance_handle = object_instance_handle
+        self.update_attr(
+            object_instance,
+            
+        )
+        return object_instance
+
+    def update_attr(
+        self,
+        instance: HLAObject,
+        attributes: Dict[str, Any]
+    ) -> None:
+        self.rti.updateAttributeValues(
+            instance._cls_handle
+        )
