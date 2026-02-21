@@ -537,7 +537,7 @@ class BaseUnit:
     @classmethod
     def from_dict(
         cls: Type["BaseUnit"],
-        federate: UnitFederate,
+        federate: "UnitFederate",
         **kwargs
     ) -> "BaseUnit":
         data = UnitData.model_validate(kwargs)
@@ -547,7 +547,7 @@ class BaseUnit:
     @classmethod
     def from_data(
         cls: Type["BaseUnit"],
-        federate: UnitFederate,
+        federate: "UnitFederate",
         data: UnitData
     ) -> "BaseUnit":
         unit_cls = cls._registry.get(data.type, BaseUnit)

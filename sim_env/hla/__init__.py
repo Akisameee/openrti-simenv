@@ -1,8 +1,13 @@
 from .fom import (
     FOMAttribute,
     FOMParameter,
-    FOMRegistry,
-    register_fom
+    FOMRegistry
+)
+
+from .type import (
+    HLADataType,
+    HLAinteger32BE,
+    HLAfloat64BE
 )
 
 from .federate import (
@@ -18,8 +23,9 @@ __all__ = [
     "FOMAttribute",
     "FOMParameter",
     "FOMRegistry",
-    "register_fom",
+    "HLADataType",
+    "HLAinteger32BE",
+    "HLAfloat64BE",
     "HLAFederate",
     "HLAFederation"
-
 ]

@@ -8,7 +8,13 @@ from pydantic.fields import FieldInfo
 import xml.etree.ElementTree as ET
 from xml.dom import minidom
 
-from .annotation import FOMAttribute, FOMParameter
+from .annotation import (
+    FOMObjectClass,
+    FOMInteractionClass,
+    FOMRecordData,
+    FOMAttribute,
+    FOMParameter
+)
 
 TYPE_MAP = {
     int: "HLAinteger32BE",
@@ -27,7 +33,11 @@ class FOMRegistry:
     arrays = {}
 
     @classmethod
-    def register_record(cls, exclude: Set[str] = None) -> Callable[[T], T]:
+    def register_record(
+        cls,
+        
+        exclude: Set[str] = None
+    ) -> Callable[[T], T]:
         def wrapper(model: T) -> T:
             cls.records[model.__name__] = {
                 name: info for name, info in model.__pydantic_fields__.items()
@@ -132,6 +142,7 @@ class FOMRegistry:
             
             for field_name, field_info in obj_fields.items():
                 actual_type, meta = parse_field_type(field_info.annotation)
+                if not meta: continue
                 
                 attr = ET.SubElement(object_class_node, "attribute")
                 ET.SubElement(attr, "name").text = field_name

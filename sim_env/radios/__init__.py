@@ -6,7 +6,6 @@ from .antenna import (
 
 from .base import (
     FreqHopTableType,
-    TransmitRecord,
 )
 
 from .manager import (
@@ -26,7 +25,6 @@ __all__ = [
     "Antenna",
     "AntennaManager",
     "FreqHopTableType",
-    "TransmitRecord",
     "RadioManager",
     "FrequencyBand",
     "FrequencyHopTable",

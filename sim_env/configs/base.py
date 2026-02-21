@@ -8,6 +8,7 @@ from sim_env.base import *
 from sim_env.units import *
 from sim_env.mobility import *
 from sim_env.radios import *
+from sim_env.radios import FrequencyBand
 
 RED_SPAWN_POSITION = (118.6, 25.5, 1000.0)
 BLUE_SPAWN_POSITION = (118.4, 25.5, 1000.0)

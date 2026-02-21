@@ -6,11 +6,9 @@ if TYPE_CHECKING:
     from ..units.base_unit import BaseUnit
 
 from sim_env.base import *
-from sim_env.utils import RecordDeque
 from sim_env.geos import AsterGDEMQuerier, geod
 from concurrent.futures import ProcessPoolExecutor
 
-from ..links.link import Link
 from .core import *
 
 
