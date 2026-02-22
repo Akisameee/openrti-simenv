@@ -1,33 +1,9 @@
-from typing import Type, TypeVar, Any, Dict
 from pydantic import BaseModel, ConfigDict
+from pydantic._internal._model_construction import ModelMetaclass
+import xml.etree.ElementTree as ET
+from typing import Type, Optional, TypeVar, ClassVar, Any, Dict, Tuple, get_type_hints, get_args, get_origin, Annotated
 
 T = TypeVar("T", bound="BaseModel")
-
-def ultralight_setattr(cls: Type[T]) -> Type[T]:
-    # 获取模型定义的字段名
-    field_names = set(cls.model_fields.keys())
-    
-    # 2. 提取私有字段名 (PrivateAttr)
-    # Pydantic V2 将私有字段存储在 model_private_fields 字典中
-    private_names = set(cls.__private_attributes__.keys())
-
-    def __fast_setattr__(self: BaseModel, name: str, value: Any) -> None:
-        if name in field_names:
-            # 直接改字典，这是最快的
-            self.__dict__[name] = value
-            self.__pydantic_fields_set__.add(name)
-        elif name in private_names:
-            # 这里的字典可能为 None，需要处理
-            if self.__pydantic_private__ is None:
-                object.__setattr__(self, '__pydantic_private__', {})
-            self.__pydantic_private__[name] = value
-        else:
-            # 兜底：处理非字段属性（比如你自己临时加的属性）
-            object.__setattr__(self, name, value)
-
-    cls.__setattr__ = __fast_setattr__
-    return cls
-
 
 class FastBaseModel(BaseModel):
     model_config = ConfigDict(validate_assignment=False)
@@ -52,3 +28,53 @@ class FastBaseModel(BaseModel):
 
     def set_private_attr_fast(self, key: str, value: Any) -> None:
         self.__pydantic_private__[key] = value
+
+
+class HLAMetaField(BaseModel):
+    model_config: ConfigDict = ConfigDict(arbitrary_types_allowed=True)
+
+
+class HLAMetaclass(ModelMetaclass):
+    def __new__(
+        mcs,
+        name: str,
+        bases: Tuple[type[Any], ...],
+        namespace: Dict[str, Any],
+        meta_field: Optional[HLAMetaField] = None,
+        **kwargs: Any
+    ) -> "HLABaseModel":
+        cls: "HLABaseModel" = super().__new__(mcs, name, bases, namespace, **kwargs)
+        cls.__hla_meta__ = meta_field
+        cls.__hla_attr_metas__ = {}
+
+        hints = get_type_hints(cls, include_extras=True)
+        for field_name, hint in hints.items():
+            if get_origin(hint) is not Annotated:
+                continue
+            metadata = [m for m in get_args(hint)[1:] if isinstance(m, HLAMetaField)]
+            if not metadata:
+                continue
+
+            meta: HLAMetaField = metadata[0]
+            cls.__hla_attr_metas__[field_name] = meta
+
+        return cls
+    
+
+class HLABaseModel(FastBaseModel, metaclass=HLAMetaclass):
+    __hla_meta__: ClassVar[Optional[HLAMetaField]]
+    __hla_attr_metas__: ClassVar[Dict[str, HLAMetaField]]
+
+    @classmethod
+    def fom_register(cls: Type["HLABaseModel"], node: ET.Element) -> None:
+        pass
+
+    # @classmethod
+    # def __init_subclass__(cls, **kwargs):
+    #     super().__init_subclass__(**kwargs)
+    #     # 这个方法会在 HLAMetaclass.__new__ 执行完毕后立刻触发。
+    #     # 你可以在这里针对不同的子类进行二次加工
+        
+    #     # 比如，你可以做特定的检查：
+    #     if not hasattr(cls, "__hla_meta__"):
+    #         raise ValueError(f"{cls.__name__} 缺少 meta_field 定义")

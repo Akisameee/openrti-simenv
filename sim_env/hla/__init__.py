@@ -1,13 +1,24 @@
-from .fom import (
-    FOMAttribute,
-    FOMParameter,
-    FOMRegistry
+from .base import (
+    HLABaseModel,
+    HLAMetaField,
+)
+
+from .annotation import (
+    HLAAttributeMetaField,
+    HLAParameterMetaField,
+    HLAObjectClassMetaField,
+    HLAInteractionClassMetaField
+)
+
+from .xml_builder import (
+    FOMRegistry,
 )
 
 from .type import (
     HLADataType,
     HLAinteger32BE,
-    HLAfloat64BE
+    HLAfloat64BE,
+    HLAunicodeString
 )
 
 from .federate import (
@@ -20,12 +31,17 @@ from .federation import (
 
 
 __all__ = [
-    "FOMAttribute",
-    "FOMParameter",
+    "HLABaseModel",
+    "HLAMetaField",
+    "HLAAttributeMetaField",
+    "HLAParameterMetaField",
+    "HLAObjectClassMetaField",
+    "HLAInteractionClassMetaField",
     "FOMRegistry",
     "HLADataType",
     "HLAinteger32BE",
     "HLAfloat64BE",
+    "HLAunicodeString",
     "HLAFederate",
     "HLAFederation"
 ]

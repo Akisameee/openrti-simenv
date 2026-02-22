@@ -187,7 +187,7 @@ class HLAFederate:
         self,
         object_instance: HLAObject,
     ) -> HLAObject:
-        object_instance_handle = self.rti.registerObjectInstance(object_instance._cls_handle)
+        object_instance_handle = self.rti.registerObjectInstance(object_instance._handle)
         object_instance._instance_handle = object_instance_handle
         self.update_attr(
             object_instance,
@@ -201,5 +201,5 @@ class HLAFederate:
         attributes: Dict[str, Any]
     ) -> None:
         self.rti.updateAttributeValues(
-            instance._cls_handle
+            instance._handle
         )

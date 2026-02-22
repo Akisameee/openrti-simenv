@@ -1,5 +1,6 @@
 import struct
-from typing import Any, List, Tuple, Union, Protocol
+from pydantic import BaseModel
+from typing import Any, List, Tuple, Union, Protocol, Type
 
 class HLADataType(Protocol):
     def encode(self, value: Any) -> bytes:
@@ -71,19 +72,6 @@ class VariableArrayDataType(HLADataType):
         body_fmt = f"{self.endian}{count}{self.char}"
         body_size = struct.calcsize(body_fmt)
         return list(struct.unpack(body_fmt, b[self.len_size : self.len_size + body_size]))
-
-
-class FixedRecordDataType(HLADataType):
-    def __init__(self, fmt: str):
-        # 这里的 fmt 是已经计算好 padding (x) 的完整 struct 格式字符串
-        self.fmt = fmt
-        self.size = struct.calcsize(fmt)
-
-    def encode(self, value: Union[Tuple, List]) -> bytes:
-        return struct.pack(self.fmt, *value)
-
-    def decode(self, b: bytes) -> Tuple:
-        return struct.unpack(self.fmt, b[:self.size])
     
 
 # ==========================================
@@ -128,16 +116,16 @@ Vec3dDataType    = FixedArrayDataType(">d", 3)
 VecfDataType     = VariableArrayDataType("<f", length_fmt=">i") 
 VecdDataType     = VariableArrayDataType("<d", length_fmt=">i")
 
-# ==========================================
-# 4. 定长记录/结构体 (Fixed Records)
-# ==========================================
-# 纯同构元素的 Record (无 padding 问题)，等同于定长数组的用法
-GeodfDataType    = FixedRecordDataType("<3f")  # 3 个 float32LE
-GeoddDataType    = FixedRecordDataType("<3d")  # 3 个 float64LE
+# # ==========================================
+# # 4. 定长记录/结构体 (Fixed Records)
+# # ==========================================
+# # 纯同构元素的 Record (无 padding 问题)，等同于定长数组的用法
+# GeodfDataType    = FixedRecordDataType("<3f")  # 3 个 float32LE
+# GeoddDataType    = FixedRecordDataType("<3d")  # 3 个 float64LE
 
-# 【重要：内存对齐问题】
-# StructAlignDataType: float32LE (4 bytes) + float64LE (8 bytes)
-# 在 HLA 1516e 编码规范中，元素需在其自然边界对齐。
-# float64 必须在 8 字节边界对齐，而前面的 float32 只占了 4 字节，
-# 因此中间必须插入 4 字节的 Padding (在 python struct 中用 '4x' 表示)。
-StructAlignDataType = FixedRecordDataType("<f 4x d")
+# # 【重要：内存对齐问题】
+# # StructAlignDataType: float32LE (4 bytes) + float64LE (8 bytes)
+# # 在 HLA 1516e 编码规范中，元素需在其自然边界对齐。
+# # float64 必须在 8 字节边界对齐，而前面的 float32 只占了 4 字节，
+# # 因此中间必须插入 4 字节的 Padding (在 python struct 中用 '4x' 表示)。
+# StructAlignDataType = FixedRecordDataType("<f 4x d")

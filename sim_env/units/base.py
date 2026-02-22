@@ -4,7 +4,7 @@ from pydantic import Field
 
 from ..base import Team
 from ..utils import NamedEnum, FastBaseModel
-from ..hla import FOMRegistry, FOMAttribute, HLAinteger32BE
+from ..hla import HLABaseModel, HLAAttributeMetaField, HLAObjectClassMetaField, HLAinteger32BE, HLAfloat64BE, HLAunicodeString
 from ..mobility import Pose
 
 class UnitType(NamedEnum):
@@ -26,13 +26,12 @@ class UnitState(NamedEnum):
     DESTROYED = 5
 
 
-@FOMRegistry.register_object()
-class UnitData(FastBaseModel):
-    uid: Annotated[int, FOMAttribute(HLAinteger32BE, sementics="节点ID")]
-    name: Annotated[str, FOMAttribute(HLAinteger32BE, sementics="节点名称")]
-    team: Annotated[Team, FOMAttribute(HLAinteger32BE, sementics="节点所属队伍")]
-    type: Annotated[UnitType, FOMAttribute(HLAinteger32BE)] = Field(default=UnitType.BASE, description="节点类型")
-    state: Annotated[UnitState, FOMAttribute(HLAinteger32BE)] = Field(default=UnitState.IDLE, description="节点状态")
-    pose: Annotated[Pose, FOMAttribute(HLAinteger32BE, sementics="节点位置姿态")]
-    target: Annotated[Optional[Pose], FOMAttribute(HLAinteger32BE)] = Field(default=None, description="节点目标")
+class UnitData(HLABaseModel, meta_field=HLAObjectClassMetaField()):
+    uid: Annotated[int, HLAAttributeMetaField(HLAinteger32BE, sementics="节点ID")]
+    name: Annotated[str, HLAAttributeMetaField(HLAunicodeString, sementics="节点名称")]
+    team: Annotated[Team, HLAAttributeMetaField(Team, sementics="节点所属队伍")]
+    type: Annotated[UnitType, HLAAttributeMetaField(UnitType, sementics="节点类型")] = Field(default=UnitType.BASE)
+    state: Annotated[UnitState, HLAAttributeMetaField(UnitState, sementics="节点状态")] = Field(default=UnitState.IDLE)
+    pose: Annotated[Pose, HLAAttributeMetaField(Pose, sementics="节点位置姿态")]
+    target: Annotated[Optional[Pose], HLAAttributeMetaField(Pose, sementics="节点目标")] = Field(default=None)
     

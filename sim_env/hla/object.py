@@ -8,11 +8,11 @@ from rti1516e import (
 from pydantic import BaseModel, model_validator
 from typing import Dict, Optional, Set, Tuple, List, Any, ClassVar, Type, TypeVar
 
-from .base import FastBaseModel
+from .base import HLABaseModel
 
 
-class HLAObject(FastBaseModel):
-    _cls_handle: ClassVar[Optional[ObjectClassHandle]] = None
+class HLAObject(HLABaseModel):
+    _handle: ClassVar[Optional[ObjectClassHandle]] = None
     _attr_handles: ClassVar[Dict[str, AttributeHandle]] = {}
     _instance_handle: Optional[ObjectInstanceHandle] = None
 
@@ -21,10 +21,10 @@ class HLAObject(FastBaseModel):
         cls: Type["HLAObject"],
         rti: RTIambassador
     ) -> ObjectClassHandle:
-        cls._cls_handle = rti.getObjectClassHandle(cls.__name__)
+        cls._handle = rti.getObjectClassHandle(cls.__name__)
         for name in cls.__pydantic_fields__:
-            cls._attr_handles[name] = rti.getAttributeHandle(cls._cls_handle, name)
-        return cls._cls_handle
+            cls._attr_handles[name] = rti.getAttributeHandle(cls._handle, name)
+        return cls._handle
 
     def update_attrs(
         self,
