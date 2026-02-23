@@ -1,16 +1,18 @@
 from dataclasses import dataclass
-from typing import Optional, Annotated, Literal, Union
+from typing import Optional, Annotated, Literal, Union, Type
 
-from .type import HLADataType
+from .types.primitive import HLADataType
 from .base import HLAMetaField
 
 
 HLADimensionNormalizationType = Literal["linear"]
 HLADimensionValueType = Union[Literal["Excluded"], str]
 
+
+@dataclass
 class HLADimensionMetaField(HLAMetaField):
     name: str
-    data_type: HLADataType
+    data_type: Type[HLADataType]
     upper_bound: Optional[int] = None
     normalization: HLADimensionNormalizationType = "linear"
     value: HLADimensionValueType = "Excluded"
@@ -24,16 +26,19 @@ HLATransportationType = Literal["HLAreliable"]
 HLAOrderType = Literal["Receive", "TimeStamp"]
 
 
+@dataclass
 class HLAObjectClassMetaField(HLAMetaField):
     pass
 
 
+@dataclass
 class HLAInteractionClassMetaField(HLAMetaField):
     pass
 
 
+@dataclass
 class HLAAttributeMetaField(HLAMetaField):
-    data_type: HLADataType
+    data_type: Type[HLADataType]
     update_type: HLAUpdateType = "Static"
     ownership: HLAOwnershipType = "NoTransfer"
     sharing: HLASharingType = "PublishSubscribe"
@@ -43,9 +48,20 @@ class HLAAttributeMetaField(HLAMetaField):
     sementics: Optional[str] = None
     
 
+@dataclass
 class HLAParameterMetaField(HLAMetaField):
-    data_type: HLADataType
+    data_type: Type[HLADataType]
 
 
-class HLARecordDataMetaField(HLAMetaField):
-    data_type: HLADataType
+HLARecordEncodingType = Literal["HLAfixedRecord"]
+
+
+@dataclass
+class HLARecordMetaField(HLAMetaField):
+    encoding: HLARecordEncodingType = "HLAfixedRecord"
+
+
+@dataclass
+class HLARecordAttributeMetaField(HLAMetaField):
+    data_type: Type[HLADataType]
+

@@ -1,3 +1,4 @@
+from enum import Enum, IntEnum, StrEnum
 import numpy as np
 from numpy.typing import NDArray
 from pydantic import BaseModel, Field, model_validator, PrivateAttr
@@ -5,9 +6,11 @@ from typing import Union, Tuple, overload, List, Optional, Generator, Dict
 
 
 from .mobility import *
-from .utils import *
+from .utils import NamedEnumMixin
+from .hla import HLAIntEnumDataType
+
         
-class Team(NamedEnum):
+class Team(HLAIntEnumDataType):
     RED = 0
     BLUE = 1
 
@@ -73,13 +76,13 @@ class Resources(BaseModel):
     def __eq__(self, other: 'Resources'):
         return self.to_array() == other.to_array()
 
-class TaskType(NamedEnum):
+class TaskType(NamedEnumMixin, IntEnum):
     MOVE = 0
     RECON = 1
     STRIKE = 2
     JAM = 3
 
-class Task:
+class Task(BaseModel):
     type: TaskType
     tid: int
     target_uid: int = Field(default=None)
@@ -112,12 +115,12 @@ class Task:
             self.modified_resources.unallocate(resources)
         except: pass
 
-class ProtocolType(NamedEnum):
-    BASE = "base"
-    UNKNOWN = "unknown"
-    LINK11 = "link11"
-    LINK16 = "link16"
-    CONVERTER = "converter"
+class ProtocolType(NamedEnumMixin, IntEnum):
+    BASE = 0
+    UNKNOWN = 1
+    LINK11 = 2
+    LINK16 = 3
+    CONVERTER = 4
 
     def support(self, other: 'ProtocolType') -> bool:
         if self == other:
@@ -127,22 +130,22 @@ class ProtocolType(NamedEnum):
         return False
 
 
-class TaskAssignmentType(NamedEnum):
+class TaskAssignmentType(NamedEnumMixin, IntEnum):
     """任务分配类型枚举"""
-    NONE = "none"
-    RANDOM = "random"
-    COALITION = "coalition"
-    HEURISTIC = "heuristic"
+    NONE = 0
+    RANDOM = 1
+    COALITION = 2
+    HEURISTIC = 3
 
-class TaskReconstructionType(NamedEnum):
+class TaskReconstructionType(NamedEnumMixin, IntEnum):
     """任务重建类型枚举"""
-    NONE = "none"
-    RANDOM = "random"
-    QUICK_ADJUSTMENT = "quick_adjustment"
-    PRIORITY_BASED = "priority_based"
+    NONE = 0
+    RANDOM = 1
+    QUICK_ADJUSTMENT = 2
+    PRIORITY_BASED = 3
 
-class TopologyConstructionType(NamedEnum):
+class TopologyConstructionType(NamedEnumMixin, IntEnum):
     """拓扑构造类型枚举"""
-    NONE = "none"
-    MINIMUM_SPANNING_TREE = "minimum_spanning_tree"
-    RESILIENT_GRAPH = "resilient_graph"
+    NONE = 0
+    MINIMUM_SPANNING_TREE = 1
+    RESILIENT_GRAPH = 2

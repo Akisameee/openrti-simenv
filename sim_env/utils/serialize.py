@@ -3,7 +3,7 @@ from functools import lru_cache
 from typing import Type, Any
 from pydantic_core import core_schema
 
-class NamedEnum(Enum):
+class NamedEnumMixin:
     """
     一个特殊的枚举基类。
     继承自它的枚举在 Pydantic 中会自动通过 .name 进行校验和 JSON 序列化。
@@ -11,10 +11,13 @@ class NamedEnum(Enum):
 
     @classmethod
     def __get_pydantic_core_schema__(
-        cls: Type["NamedEnum"],
+        cls: Type[Enum],
         source_type: Type[Any],
         handler: Any
     ) -> core_schema.CoreSchema:
+        # 确保该 Mixin 只用于 Enum 子类
+        if not issubclass(cls, Enum):
+            return handler(source_type)
         # 1. 获取 Pydantic 对该枚举生成的标准 Schema
         # 这一步非常重要，它能消除 "ArbitraryTypeWarning"，因为它使用了 Pydantic 内置的解析逻辑
         standard_schema = handler(source_type)

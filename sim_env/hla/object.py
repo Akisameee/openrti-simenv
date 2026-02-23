@@ -5,19 +5,45 @@ from rti1516e import (
     ObjectInstanceHandle,
     AttributeHandle,
 )
-from pydantic import BaseModel, model_validator
+import xml.etree.ElementTree as ET
 from typing import Dict, Optional, Set, Tuple, List, Any, ClassVar, Type, TypeVar
 
 from .base import HLABaseModel
+from .annotation import HLAObjectClassMetaField, HLAAttributeMetaField
+from .xml_builder import FOMRegistry
 
 
 class HLAObject(HLABaseModel):
+    __hla_meta__: ClassVar[HLAObjectClassMetaField]
+    __hla_attr_metas__: ClassVar[Dict[str, HLAAttributeMetaField]]
     _handle: ClassVar[Optional[ObjectClassHandle]] = None
     _attr_handles: ClassVar[Dict[str, AttributeHandle]] = {}
     _instance_handle: Optional[ObjectInstanceHandle] = None
 
     @classmethod
-    def register_object(
+    def __pydantic_init_subclass__(cls, **kwargs):
+        FOMRegistry.objects[cls.__name__] = cls
+        return super().__pydantic_init_subclass__(**kwargs)
+    
+    @classmethod
+    def fom_register(
+        cls: Type["HLAObject"],
+        root: ET.Element
+    ) -> None:
+        node = ET.SubElement(root, "objectClass")
+        ET.SubElement(node, "name").text = cls.__name__
+        for name, meta_field in cls.__hla_attr_metas__.items():
+            attr = ET.SubElement(node, "attribute")
+            ET.SubElement(attr, "name").text = name
+            ET.SubElement(attr, "dataType").text = meta_field.data_type.__name__
+            ET.SubElement(attr, "updateType").text = meta_field.update_type
+            ET.SubElement(attr, "ownership").text = meta_field.ownership
+            ET.SubElement(attr, "sharing").text = meta_field.sharing
+            ET.SubElement(attr, "transportation").text = meta_field.transportation
+            ET.SubElement(attr, "order").text = meta_field.order
+
+    @classmethod
+    def rti_register(
         cls: Type["HLAObject"],
         rti: RTIambassador
     ) -> ObjectClassHandle:

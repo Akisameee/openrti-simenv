@@ -1,7 +1,7 @@
 import enum
 import inspect
 from dataclasses import fields
-from typing import get_origin, get_args, Annotated, Literal, Dict, TypeVar, Callable, Optional, Union, Type, Set
+from typing import Dict, TypeVar, Callable, Optional, Union, Type, Set, Protocol, runtime_checkable
 from pathlib import Path
 from pydantic import BaseModel
 from pydantic.fields import FieldInfo
@@ -9,48 +9,22 @@ import xml.etree.ElementTree as ET
 from xml.dom import minidom
 
 from .base import HLABaseModel
-from .annotation import (
-    HLAMetaField,
-    HLAAttributeMetaField,
-    HLAParameterMetaField,
-    HLAObjectClassMetaField,
-    HLAInteractionClassMetaField
-)
 
 T = TypeVar("T", bound=BaseModel)
 
-class FOMRegistry:
-    records: Dict[str, Type[HLABaseModel]] = {}
-    objects: Dict[str, Type[HLABaseModel]] = {}
-    interactions: Dict[str, Type[HLABaseModel]] = {}
-    enums: Dict[str, enum.Enum] = {}
-    arrays = {}
 
+@runtime_checkable
+class FOMRegisterable(Protocol):
     @classmethod
-    def register_record(cls, model: HLABaseModel) -> None:
-        cls.records[model.__name__] = {
-            name: info for name, info in model.__pydantic_fields__.items()
-        }
-    
-    @classmethod
-    def register_object(cls, exclude: Set[str] = None) -> Callable[[T], T]:
-        def wrapper(model: T) -> T:
-            cls.objects[model.__name__] = {
-                name: info for name, info in model.__pydantic_fields__.items()
-                if not exclude or name not in exclude
-            }
-            return model
-        return wrapper
-    
-    @classmethod
-    def register_interaction(cls, exclude: Set[str] = None) -> Callable[[T], T]:
-        def wrapper(model: T) -> T:
-            cls.interactions[model.__name__] = {
-                name: info for name, info in model.__pydantic_fields__.items()
-                if not exclude or name not in exclude
-            }
-            return model
-        return wrapper
+    def fom_register(cls, root: ET.Element) -> None: ...
+
+
+class FOMRegistry:
+    records: Dict[str, Type[FOMRegisterable]] = {}
+    objects: Dict[str, Type[FOMRegisterable]] = {}
+    interactions: Dict[str, Type[FOMRegisterable]] = {}
+    enums: Dict[str, FOMRegisterable] = {}
+    arrays = {}
     
     @classmethod
     def generate_xml(cls: "FOMRegistry", file_path: Path) -> None:
@@ -77,7 +51,7 @@ class FOMRegistry:
     def generate_records(cls: "FOMRegistry", root: ET.Element) -> None:
         records_root = ET.SubElement(root, "fixedRecordDataTypes")
         for rec_name, rec_model in cls.records.items():
-            rec_model.fom_register(root)
+            rec_model.fom_register(records_root)
 
         
     @classmethod
@@ -88,24 +62,6 @@ class FOMRegistry:
 
         for obj_name, obj_model in cls.objects.items():
             obj_model.fom_register(object_class_root)
-            # object_class_node = ET.SubElement(object_class_root, "objectClass")
-            # ET.SubElement(object_class_node, "name").text = obj_name
-            
-            # for field_name, field_info in obj_fields.items():
-            #     actual_type, meta = parse_field_type(field_info.annotation)
-            #     if not meta: continue
-                
-            #     attr = ET.SubElement(object_class_node, "attribute")
-            #     ET.SubElement(attr, "name").text = field_name
-            #     ET.SubElement(attr, "dataType").text = cls.get_hla_type(actual_type)
-                
-            #     # 如果提供了 Annotation，则使用它，否则使用默认值
-            #     config = meta if isinstance(meta, FOMAttribute) else FOMAttribute()
-            #     ET.SubElement(attr, "updateType").text = config.update_type
-            #     ET.SubElement(attr, "ownership").text = config.ownership
-            #     ET.SubElement(attr, "sharing").text = config.sharing
-            #     ET.SubElement(attr, "transportation").text = config.transportation
-            #     ET.SubElement(attr, "order").text = config.order
 
     @classmethod
     def generate_interactions(cls: "FOMRegistry", root: ET.Element) -> None:

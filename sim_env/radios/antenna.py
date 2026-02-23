@@ -1,4 +1,4 @@
-from enum import Enum
+from enum import IntEnum
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, computed_field, field_serializer, field_validator
 from typing import TYPE_CHECKING, List, Tuple, Dict, Optional
@@ -8,11 +8,11 @@ if TYPE_CHECKING:
     from ..links.link import Link
 
 from sim_env.mobility import *
-from sim_env.utils import *
+from sim_env.utils import NamedEnumMixin
 from .frequency import FrequencyBand, FrequencyHopTable
 from .core import get_antenna_gain
 
-class AntennaType(NamedEnum):
+class AntennaType(NamedEnumMixin, IntEnum):
     BASE = 0
     TRANSMITTER = 1
     RECEIVER = 2

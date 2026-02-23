@@ -3,20 +3,22 @@ from pydantic import BaseModel, Field, model_serializer, PrivateAttr
 # from dataclasses import dataclass, field
 import numpy as np
 import math
-from typing import Tuple, Dict, ClassVar, Literal, List, Optional
+from typing import Tuple, Dict, ClassVar, Literal, List, Optional, Annotated
 from scipy.spatial.transform import Rotation
 from pyproj import Transformer
 
-from ..utils import BaseModelMixin, FastBaseModel, ultralight_setattr
-from ..hla import FOMRegistry
+from ..hla import (
+    HLAFixedRecord,
+    HLARecordMetaField,
+    HLARecordAttributeMetaField,
+    HLAfloat64BE
+)
 
-@FOMRegistry.register_record()
-@ultralight_setattr
-class Position(FastBaseModel):
+class Position(HLAFixedRecord, meta_field=HLARecordMetaField()):
     """坐标"""
-    lon: float
-    lat: float
-    alt: float
+    lon: Annotated[float, HLARecordAttributeMetaField(HLAfloat64BE)]
+    lat: Annotated[float, HLARecordAttributeMetaField(HLAfloat64BE)]
+    alt: Annotated[float, HLARecordAttributeMetaField(HLAfloat64BE)]
     _enu_cached: Optional[Tuple[float, float, float]] = PrivateAttr(default=None)
     
     _lla_to_utm: ClassVar[Transformer] = Transformer.from_crs("EPSG:4326", "EPSG:32650", always_xy=True)
@@ -114,13 +116,11 @@ class Position(FastBaseModel):
             "alt": float(self.alt)
         }
 
-@FOMRegistry.register_record(exclude={"rot_seq"})
-@ultralight_setattr
-class Attitude(FastBaseModel):
+class Attitude(HLAFixedRecord, meta_field=HLARecordMetaField()):
     """姿态"""
-    roll: float
-    pitch: float
-    yaw: float
+    roll: Annotated[float, HLARecordAttributeMetaField(HLAfloat64BE)]
+    pitch: Annotated[float, HLARecordAttributeMetaField(HLAfloat64BE)]
+    yaw: Annotated[float, HLARecordAttributeMetaField(HLAfloat64BE)]
     # rpy旋转顺序, 大写表示内旋, 小写表示外旋
     rot_seq: Literal["ZYX", "XYZ", "zyx", "xyz"] = Field(default="ZYX", exclude=True)
     _init_heading: ClassVar[List[float]] = [1.0, 0.0, 0.0]
@@ -221,9 +221,7 @@ class Attitude(FastBaseModel):
         }
 
 
-@FOMRegistry.register_record(exclude={"rot_seq"})
-@ultralight_setattr
-class Pose(Position, Attitude):
+class Pose(Attitude, Position, meta_field=HLARecordMetaField()):
     """位置姿态"""
     def __eq__(self, other: "Pose"):
         if hasattr(other, "lla"): same_lla = self.lla == other.lla

@@ -35,19 +35,7 @@
         </fixedRecord>
         <fixedRecord>
             <name>Pose</name>
-            <encoding>HLAfixedRecord</encoding>
-            <field>
-                <name>roll</name>
-                <dataType>HLAfloat64BE</dataType>
-            </field>
-            <field>
-                <name>pitch</name>
-                <dataType>HLAfloat64BE</dataType>
-            </field>
-            <field>
-                <name>yaw</name>
-                <dataType>HLAfloat64BE</dataType>
-            </field>
+            <encoding>HLAtest</encoding>
             <field>
                 <name>lon</name>
                 <dataType>HLAfloat64BE</dataType>
@@ -60,6 +48,18 @@
                 <name>alt</name>
                 <dataType>HLAfloat64BE</dataType>
             </field>
+            <field>
+                <name>roll</name>
+                <dataType>HLAfloat64BE</dataType>
+            </field>
+            <field>
+                <name>pitch</name>
+                <dataType>HLAfloat64BE</dataType>
+            </field>
+            <field>
+                <name>yaw</name>
+                <dataType>HLAfloat64BE</dataType>
+            </field>
         </fixedRecord>
     </fixedRecordDataTypes>
     <objects>
@@ -67,6 +67,69 @@
             <name>HLAobjectRoot</name>
             <objectClass>
                 <name>UnitData</name>
+                <attribute>
+                    <name>uid</name>
+                    <dataType>HLAinteger32BE</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>NoTransfer</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <transportation>HLAreliable</transportation>
+                    <order>TimeStamp</order>
+                </attribute>
+                <attribute>
+                    <name>name</name>
+                    <dataType>HLAunicodeString</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>NoTransfer</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <transportation>HLAreliable</transportation>
+                    <order>TimeStamp</order>
+                </attribute>
+                <attribute>
+                    <name>team</name>
+                    <dataType>Team</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>NoTransfer</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <transportation>HLAreliable</transportation>
+                    <order>TimeStamp</order>
+                </attribute>
+                <attribute>
+                    <name>type</name>
+                    <dataType>UnitType</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>NoTransfer</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <transportation>HLAreliable</transportation>
+                    <order>TimeStamp</order>
+                </attribute>
+                <attribute>
+                    <name>state</name>
+                    <dataType>UnitState</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>NoTransfer</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <transportation>HLAreliable</transportation>
+                    <order>TimeStamp</order>
+                </attribute>
+                <attribute>
+                    <name>pose</name>
+                    <dataType>Pose</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>NoTransfer</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <transportation>HLAreliable</transportation>
+                    <order>TimeStamp</order>
+                </attribute>
+                <attribute>
+                    <name>target</name>
+                    <dataType>Pose</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>NoTransfer</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <transportation>HLAreliable</transportation>
+                    <order>TimeStamp</order>
+                </attribute>
             </objectClass>
         </objectClass>
     </objects>
@@ -75,5 +138,76 @@
             <name>HLAinteractionRoot</name>
         </interactionClass>
     </interactions>
-    <dataTypes/>
+    <dataTypes>
+        <enumeratedDataTypes>
+            <enumeratedData>
+                <name>Team</name>
+                <representation>HLAinteger32BE</representation>
+                <enumerator>
+                    <name>RED</name>
+                    <value>0</value>
+                </enumerator>
+                <enumerator>
+                    <name>BLUE</name>
+                    <value>1</value>
+                </enumerator>
+            </enumeratedData>
+            <enumeratedData>
+                <name>UnitType</name>
+                <representation>HLAinteger32BE</representation>
+                <enumerator>
+                    <name>BASE</name>
+                    <value>1</value>
+                </enumerator>
+                <enumerator>
+                    <name>COMM</name>
+                    <value>2</value>
+                </enumerator>
+                <enumerator>
+                    <name>JAM</name>
+                    <value>3</value>
+                </enumerator>
+                <enumerator>
+                    <name>RECON</name>
+                    <value>4</value>
+                </enumerator>
+                <enumerator>
+                    <name>STRIKE</name>
+                    <value>5</value>
+                </enumerator>
+                <enumerator>
+                    <name>COMMAND</name>
+                    <value>6</value>
+                </enumerator>
+            </enumeratedData>
+            <enumeratedData>
+                <name>UnitState</name>
+                <representation>HLAinteger32BE</representation>
+                <enumerator>
+                    <name>IDLE</name>
+                    <value>0</value>
+                </enumerator>
+                <enumerator>
+                    <name>MOVING</name>
+                    <value>1</value>
+                </enumerator>
+                <enumerator>
+                    <name>FORCE_MOVING</name>
+                    <value>2</value>
+                </enumerator>
+                <enumerator>
+                    <name>RTB</name>
+                    <value>3</value>
+                </enumerator>
+                <enumerator>
+                    <name>EXECUTING</name>
+                    <value>4</value>
+                </enumerator>
+                <enumerator>
+                    <name>DESTROYED</name>
+                    <value>5</value>
+                </enumerator>
+            </enumeratedData>
+        </enumeratedDataTypes>
+    </dataTypes>
 </objectModel>

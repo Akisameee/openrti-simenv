@@ -1,13 +1,21 @@
-from enum import Enum
+from enum import Enum, IntEnum
 from typing import Annotated, Optional
 from pydantic import Field
 
 from ..base import Team
-from ..utils import NamedEnum, FastBaseModel
-from ..hla import HLABaseModel, HLAAttributeMetaField, HLAObjectClassMetaField, HLAinteger32BE, HLAfloat64BE, HLAunicodeString
+from ..utils import NamedEnumMixin
+from ..hla import (
+    HLABaseModel,
+    HLAObject,
+    HLAObjectClassMetaField,
+    HLAAttributeMetaField,
+    HLAinteger32BE,
+    HLAunicodeString,
+    HLAIntEnumDataType
+)
 from ..mobility import Pose
 
-class UnitType(NamedEnum):
+class UnitType(HLAIntEnumDataType):
     """单元类型枚举"""
     BASE = 1
     COMM = 2
@@ -16,7 +24,7 @@ class UnitType(NamedEnum):
     STRIKE = 5
     COMMAND = 6
 
-class UnitState(NamedEnum):
+class UnitState(HLAIntEnumDataType):
     """单元状态枚举"""
     IDLE = 0
     MOVING = 1
@@ -26,7 +34,7 @@ class UnitState(NamedEnum):
     DESTROYED = 5
 
 
-class UnitData(HLABaseModel, meta_field=HLAObjectClassMetaField()):
+class UnitData(HLAObject, meta_field=HLAObjectClassMetaField()):
     uid: Annotated[int, HLAAttributeMetaField(HLAinteger32BE, sementics="节点ID")]
     name: Annotated[str, HLAAttributeMetaField(HLAunicodeString, sementics="节点名称")]
     team: Annotated[Team, HLAAttributeMetaField(Team, sementics="节点所属队伍")]

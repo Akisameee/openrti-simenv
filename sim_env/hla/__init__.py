@@ -7,18 +7,17 @@ from .annotation import (
     HLAAttributeMetaField,
     HLAParameterMetaField,
     HLAObjectClassMetaField,
-    HLAInteractionClassMetaField
+    HLAInteractionClassMetaField,
+    HLARecordMetaField,
+    HLARecordAttributeMetaField
 )
 
-from .xml_builder import (
-    FOMRegistry,
-)
-
-from .type import (
+from .types import (
     HLADataType,
     HLAinteger32BE,
     HLAfloat64BE,
-    HLAunicodeString
+    HLAunicodeString,
+    HLAIntEnumDataType,
 )
 
 from .federate import (
@@ -29,19 +28,39 @@ from .federation import (
     HLAFederation
 )
 
+from .record import (
+    HLAFixedRecord
+)
+
+from .object import (
+    HLAObject
+)
+
+from .xml_builder import (
+    FOMRegistry,
+)
 
 __all__ = [
     "HLABaseModel",
     "HLAMetaField",
+
     "HLAAttributeMetaField",
     "HLAParameterMetaField",
     "HLAObjectClassMetaField",
     "HLAInteractionClassMetaField",
-    "FOMRegistry",
+    "HLARecordMetaField",
+    "HLARecordAttributeMetaField",
+    
     "HLADataType",
     "HLAinteger32BE",
     "HLAfloat64BE",
     "HLAunicodeString",
+    "HLAIntEnumDataType",
+
     "HLAFederate",
-    "HLAFederation"
+    "HLAFederation",
+    "HLAFixedRecord",
+    "HLAObject",
+
+    "FOMRegistry",
 ]

@@ -1,5 +1,5 @@
 from .serialize import (
-    NamedEnum,
+    NamedEnumMixin,
     BaseModelMixin,
     FastBaseModel,
     ultralight_setattr
@@ -11,7 +11,7 @@ from .import_check import (
 )
 
 __all__ = [
-    "NamedEnum",
+    "NamedEnumMixin",
     "BaseModelMixin",
     "FastBaseModel",
     "ultralight_setattr",

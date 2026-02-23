@@ -1,21 +1,21 @@
-from enum import Enum
+from enum import IntEnum
 from pydantic import BaseModel, Field
 from typing import List, Optional, ClassVar, Dict, Tuple
 from concurrent.futures import Future
 import uuid
 
 from sim_env.base import *
-from ..utils import BaseModelMixin
+from ..utils import NamedEnumMixin
 
-class CastType(NamedEnum):
-    UNICAST = "unicast"
-    MULTICAST = "multicast"
-    BROADCAST = "broadcast"
+class CastType(NamedEnumMixin, IntEnum):
+    UNICAST = 0
+    MULTICAST = 1
+    BROADCAST = 2
 
-class MessageType(NamedEnum):
-    POSITION = "position"
-    TASK = "task"
-    MANAGE = "manage"
+class MessageType(NamedEnumMixin, IntEnum):
+    POSITION = 0
+    TASK = 1
+    MANAGE = 2
 
 class Message(BaseModel):
     _message_type_map: ClassVar[Dict[ProtocolType, str]] = {}

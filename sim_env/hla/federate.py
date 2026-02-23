@@ -163,7 +163,7 @@ class HLAFederate:
         publish_attributes: Optional[Union[str, Set[str]]] = None,
         subscribe_attributes: Optional[Union[str, Set[str]]] = None
     ) -> None:
-        cls_handle = object_cls.register_object(self.rti)
+        cls_handle = object_cls.rti_register(self.rti)
         if publish_attributes:
             if isinstance(publish_attributes, str):
                 if publish_attributes == '*':

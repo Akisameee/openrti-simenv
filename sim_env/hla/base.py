@@ -1,7 +1,12 @@
 from pydantic import BaseModel, ConfigDict
 from pydantic._internal._model_construction import ModelMetaclass
+from dataclasses import dataclass
 import xml.etree.ElementTree as ET
-from typing import Type, Optional, TypeVar, ClassVar, Any, Dict, Tuple, get_type_hints, get_args, get_origin, Annotated
+from typing import (
+    Type, Optional, TypeVar, ClassVar, Any, Dict, Tuple,
+    get_type_hints, get_args, get_origin, Annotated,
+    Protocol, runtime_checkable
+)
 
 T = TypeVar("T", bound="BaseModel")
 
@@ -30,8 +35,8 @@ class FastBaseModel(BaseModel):
         self.__pydantic_private__[key] = value
 
 
-class HLAMetaField(BaseModel):
-    model_config: ConfigDict = ConfigDict(arbitrary_types_allowed=True)
+@dataclass
+class HLAMetaField: pass
 
 
 class HLAMetaclass(ModelMetaclass):
@@ -59,22 +64,8 @@ class HLAMetaclass(ModelMetaclass):
             cls.__hla_attr_metas__[field_name] = meta
 
         return cls
-    
+
 
 class HLABaseModel(FastBaseModel, metaclass=HLAMetaclass):
     __hla_meta__: ClassVar[Optional[HLAMetaField]]
     __hla_attr_metas__: ClassVar[Dict[str, HLAMetaField]]
-
-    @classmethod
-    def fom_register(cls: Type["HLABaseModel"], node: ET.Element) -> None:
-        pass
-
-    # @classmethod
-    # def __init_subclass__(cls, **kwargs):
-    #     super().__init_subclass__(**kwargs)
-    #     # 这个方法会在 HLAMetaclass.__new__ 执行完毕后立刻触发。
-    #     # 你可以在这里针对不同的子类进行二次加工
-        
-    #     # 比如，你可以做特定的检查：
-    #     if not hasattr(cls, "__hla_meta__"):
-    #         raise ValueError(f"{cls.__name__} 缺少 meta_field 定义")
