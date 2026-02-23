@@ -50,8 +50,17 @@ class HLAMetaclass(ModelMetaclass):
     ) -> "HLABaseModel":
         cls: "HLABaseModel" = super().__new__(mcs, name, bases, namespace, **kwargs)
         cls.__hla_meta__ = meta_field
-        cls.__hla_attr_metas__ = {}
+        return cls
 
+
+class HLABaseModel(FastBaseModel, metaclass=HLAMetaclass):
+    __hla_meta__: ClassVar[Optional[HLAMetaField]]
+    __hla_attr_metas__: ClassVar[Dict[str, HLAMetaField]]
+
+    @classmethod
+    def __pydantic_init_subclass__(cls, **kwargs):
+        super().__pydantic_init_subclass__(**kwargs)
+        cls.__hla_attr_metas__ = {}
         hints = get_type_hints(cls, include_extras=True)
         for field_name, hint in hints.items():
             if get_origin(hint) is not Annotated:
@@ -59,13 +68,5 @@ class HLAMetaclass(ModelMetaclass):
             metadata = [m for m in get_args(hint)[1:] if isinstance(m, HLAMetaField)]
             if not metadata:
                 continue
-
             meta: HLAMetaField = metadata[0]
             cls.__hla_attr_metas__[field_name] = meta
-
-        return cls
-
-
-class HLABaseModel(FastBaseModel, metaclass=HLAMetaclass):
-    __hla_meta__: ClassVar[Optional[HLAMetaField]]
-    __hla_attr_metas__: ClassVar[Dict[str, HLAMetaField]]

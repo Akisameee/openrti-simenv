@@ -2,9 +2,9 @@ import logging
 from rti1516e import (
     FederateHandle
 )
-from typing import TYPE_CHECKING
-if TYPE_CHECKING:
-    from ..monitor import SimulationFederation
+import threading
+from typing import Optional
+
 
 from ..configs import SimulationConfig
 from ..base import Team
@@ -15,7 +15,8 @@ class LinkFederate(HLAFederate):
         self,
         config: SimulationConfig,
         name: str,
-        team: Team
+        team: Team,
+        barrier: Optional[threading.Barrier]
     ) -> None:
         self.config = config
         super().__init__(
@@ -25,13 +26,17 @@ class LinkFederate(HLAFederate):
         )
         self.team = team
         self.team_config = self.config.team_configs[self.team]
-        self.initialized: bool = False
+
+        self.barrier = barrier
+        self.initialized = False
         
     def initialize(self) -> FederateHandle:
         if self.initialized:
             return self.handle
         self.connect()
-        self.handle = self.join(self.config.federation_name)
+        if self.barrier:
+            self.barrier.wait()
+        self.handle = self.join_federation(self.config.federation_name)
         self.sync("ReadyToRun")
         self.initialized = True
         return self.handle

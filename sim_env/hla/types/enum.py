@@ -1,8 +1,8 @@
 from typing import Type, Union, Dict, Any, TypeVar
 from enum import IntEnum
+import xml.etree.ElementTree as ET
 
 from .primitive import (
-    HLAPrimitiveDataType,
     HLAinteger32BE,
 )
 from ..xml_builder import FOMRegistry
@@ -22,8 +22,18 @@ class HLAIntEnumDataType(IntEnum):
 
     @classmethod
     def decode(cls: Type[T], b: bytes) -> T:
-        raw_val = HLAinteger32BE.decode(b)
+        value = HLAinteger32BE.decode(b)
         try:
-            return cls(raw_val)
+            return cls(value)
         except ValueError:
-            raise ValueError(f"{raw_val} is not a valid value for {cls.__name__}")
+            raise ValueError(f"{value} is not a valid value for {cls.__name__}")
+        
+    @classmethod
+    def fom_register(cls, root: ET.Element) -> None:
+        node = ET.SubElement(root, "enumeratedData")
+        ET.SubElement(node, "name").text = cls.__name__
+        ET.SubElement(node, "representation").text = "HLAinteger32BE"
+        for member in cls:
+            enum_node = ET.SubElement(node, "enumerator")
+            ET.SubElement(enum_node, "name").text = member.name
+            ET.SubElement(enum_node, "value").text = str(member.value)

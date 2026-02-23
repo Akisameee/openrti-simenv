@@ -5,9 +5,13 @@ from rti1516e import (
     AttributeHandle,
     InteractionClassHandle,
     MessageRetractionHandle,
-    RTIambassador
+    RTIambassador,
+
+    FederationExecutionAlreadyExists
 )
 import logging
+import multiprocessing
+from pathlib import Path
 from typing import Dict, Optional, Set, Tuple, List, Type, Any, Union
 
 from .object import HLAObject
@@ -116,7 +120,10 @@ class HLAFederate:
     def connect(self) -> None:
         self.rti.connect(self, "HLA_EVOKED", self.rtinode_address)
 
-    def join(self, federation_name: str) -> FederateHandle:
+    def create_federation(self, federation_name: str, fom_path: Path) -> None:
+        self.rti.createFederationExecution(federation_name, fom_path)
+
+    def join_federation(self, federation_name: str) -> FederateHandle:
         return self.rti.joinFederationExecution(self.name, federation_name)
 
     def resign(self) -> None:
@@ -203,3 +210,11 @@ class HLAFederate:
         self.rti.updateAttributeValues(
             instance._handle
         )
+
+    @classmethod
+    def run(cls, *args: Any, **kwargs: Any) -> multiprocessing.Process:
+        def federate_worker():
+            federate = cls(*args, **kwargs)
+            federate.run()
+        process = multiprocessing.Process(target=federate_worker, daemon=True, name=kwargs.get("name"))
+        return process

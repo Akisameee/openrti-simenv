@@ -1,8 +1,11 @@
 from rti1516e import (
-    FederateHandle
+    FederateHandle,
+
+    FederationExecutionAlreadyExists
 )
+import threading
 import multiprocessing
-from typing import Dict
+from typing import Dict, List
 
 from .base import Team
 from .hla import HLAFederate
@@ -22,51 +25,36 @@ class MonitorFederate(HLAFederate):
             rtinode_address=config.rtinode_address
         )
         self.config = config
+        self.n_process = sum(team_config.n_unit_federate for team_config in self.config.team_configs.values())
+        self.fom_path = fom_path
         
-        self.unit_federates: Dict[FederateHandle, UnitFederate] = {}
-        self.link_federates: Dict[FederateHandle, LinkFederate] = {}
-
-    def _run_unit_federate(
-        self,
-        name: str,
-        team: Team
-    ) -> multiprocessing.Process:
-        def run() -> None:
-            unit_federate = UnitFederate(
-                config=self.config,
-                name=name,
-                team=team
-            )
-            unit_federate.run()
-        process = multiprocessing.Process(target=run)
-        process.start()
-        return process
-    
-    def _run_link_federate(
-        self,
-        name: str,
-        team: Team
-    ) -> multiprocessing.Process:
-        def run() -> None:
-            link_federate = LinkFederate(
-                config=self.config,
-                name=name,
-                team=team
-            )
-            link_federate.run()
-        process = multiprocessing.Process(target=run)
-        process.start()
-        return process
+        self.unit_federates: Dict[FederateHandle, multiprocessing.Process] = {}
+        self.link_federates: Dict[FederateHandle, multiprocessing.Process] = {}
+        self.federate_processes: List[multiprocessing.Process] = []
 
     def initialize(self) -> None:
+        self.connect()
+        try: self.create_federation(self.config.federation_name, self.fom_path)
+        except FederationExecutionAlreadyExists: pass
+        self.join_federation(self.config.federation_name)
+
+        barrier = multiprocessing.Barrier(self.n_process)
         for team, team_config in self.config.team_configs.items():
             for idx in range(team_config.n_unit_federate):
-                self._run_unit_federate(
-                    name=f"{self.name}_UnitFederate_{team.name}_{idx}",
-                    team=team
+                federate_name = f"{self.name}_UnitFederate_{team.name}_{idx}"
+                process = UnitFederate.run(
+                    config=self.config,
+                    name=federate_name,
+                    team=team,
+                    barrier=barrier
                 )
+                self.federate_processes.append(process)
             for idx in range(team_config.n_link_federate):
-                self._run_link_federate(
-                    name=f"{self.name}_LinkFederate_{team.name}_{idx}",
-                    team=team
-                )
+                pass
+
+    def _run(self) -> None:
+        self.initialize()
+        for process in self.federate_processes:
+            process.start()
+        for process in self.federate_processes:
+            process.join()

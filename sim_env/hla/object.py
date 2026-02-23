@@ -39,8 +39,10 @@ class HLAObject(HLABaseModel):
             ET.SubElement(attr, "updateType").text = meta_field.update_type
             ET.SubElement(attr, "ownership").text = meta_field.ownership
             ET.SubElement(attr, "sharing").text = meta_field.sharing
+            ET.SubElement(attr, "dimensions").text = meta_field.dimensions
             ET.SubElement(attr, "transportation").text = meta_field.transportation
             ET.SubElement(attr, "order").text = meta_field.order
+            ET.SubElement(attr, "semantics").text = meta_field.sementics
 
     @classmethod
     def rti_register(

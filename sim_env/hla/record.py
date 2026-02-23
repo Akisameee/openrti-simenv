@@ -22,7 +22,8 @@ class HLAFixedRecord(HLABaseModel):
 
     @classmethod
     def __pydantic_init_subclass__(cls: Type["HLAFixedRecord"], **kwargs: Any):
-        cls.fmt = ">" 
+        super().__pydantic_init_subclass__(**kwargs)
+        cls.fmt = ">"
         cls.size = 0
         for attr_name, meta in cls.__hla_attr_metas__.items():
             data_type = meta.data_type
@@ -32,7 +33,6 @@ class HLAFixedRecord(HLABaseModel):
             else:
                 raise ValueError(f"字段 {attr_name} 的 DataType 必须为 HLAPrimitiveDataType")
         FOMRegistry.records[cls.__name__] = cls
-        super().__pydantic_init_subclass__(**kwargs)
     
     @classmethod
     def encode(cls, model: "HLAFixedRecord") -> bytes:

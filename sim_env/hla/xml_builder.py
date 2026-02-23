@@ -23,7 +23,7 @@ class FOMRegistry:
     records: Dict[str, Type[FOMRegisterable]] = {}
     objects: Dict[str, Type[FOMRegisterable]] = {}
     interactions: Dict[str, Type[FOMRegisterable]] = {}
-    enums: Dict[str, FOMRegisterable] = {}
+    enums: Dict[str, Type[FOMRegisterable]] = {}
     arrays = {}
     
     @classmethod
@@ -56,6 +56,7 @@ class FOMRegistry:
         
     @classmethod
     def generate_objects(cls: "FOMRegistry", root: ET.Element) -> None:
+        if not cls.objects: return
         objects_root = ET.SubElement(root, "objects")
         object_class_root = ET.SubElement(objects_root, "objectClass")
         ET.SubElement(object_class_root, "name").text = "HLAobjectRoot"
@@ -65,6 +66,7 @@ class FOMRegistry:
 
     @classmethod
     def generate_interactions(cls: "FOMRegistry", root: ET.Element) -> None:
+        if not cls.interactions: return
         interactions_root = ET.SubElement(root, "interactions")
         interactions_class_root = ET.SubElement(interactions_root, "interactionClass")
         ET.SubElement(interactions_class_root, "name").text = "HLAinteractionRoot"
@@ -82,24 +84,18 @@ class FOMRegistry:
 
     @classmethod
     def generate_enums(cls: "FOMRegistry", root: ET.Element) -> None:
-        if cls.enums:
-            enum_root = ET.SubElement(root, "enumeratedDataTypes")
-            for name, enum_cls in cls.enums.items():
-                ed = ET.SubElement(enum_root, "enumeratedData")
-                ET.SubElement(ed, "name").text = name
-                ET.SubElement(ed, "representation").text = "HLAinteger32BE"
-                for member in enum_cls:
-                    enum_node = ET.SubElement(ed, "enumerator")
-                    ET.SubElement(enum_node, "name").text = member.name
-                    ET.SubElement(enum_node, "value").text = str(member.value)
+        if not cls.enums: return
+        enum_root = ET.SubElement(root, "enumeratedDataTypes")
+        for name, enum_cls in cls.enums.items():
+            enum_cls.fom_register(enum_root)
         
     @classmethod
     def generate_arrays(cls: "FOMRegistry", root: ET.Element) -> None:
-        if cls.arrays:
-            arr_root = ET.SubElement(root, "arrayDataTypes")
-            for arr_name, item_hla in cls.arrays.items():
-                ad = ET.SubElement(arr_root, "arrayData")
-                ET.SubElement(ad, "name").text = arr_name
-                ET.SubElement(ad, "dataType").text = item_hla
-                ET.SubElement(ad, "cardinality").text = "Dynamic"
-                ET.SubElement(ad, "encoding").text = "HLAvariableArray"
+        if not cls.arrays: return
+        arr_root = ET.SubElement(root, "arrayDataTypes")
+        for arr_name, item_hla in cls.arrays.items():
+            ad = ET.SubElement(arr_root, "arrayData")
+            ET.SubElement(ad, "name").text = arr_name
+            ET.SubElement(ad, "dataType").text = item_hla
+            ET.SubElement(ad, "cardinality").text = "Dynamic"
+            ET.SubElement(ad, "encoding").text = "HLAvariableArray"

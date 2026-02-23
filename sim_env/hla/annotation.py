@@ -28,12 +28,12 @@ HLAOrderType = Literal["Receive", "TimeStamp"]
 
 @dataclass
 class HLAObjectClassMetaField(HLAMetaField):
-    pass
+    sementics: Optional[str] = None
 
 
 @dataclass
 class HLAInteractionClassMetaField(HLAMetaField):
-    pass
+    sementics: Optional[str] = None
 
 
 @dataclass

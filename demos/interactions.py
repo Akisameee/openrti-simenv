@@ -216,12 +216,12 @@ if __name__ == "__main__":
     ]
     
     sync_barrier = multiprocessing.Barrier(len(configs))
-    threads: List[multiprocessing.Process] = []
+    processes: List[multiprocessing.Process] = []
     for name, lat, uids in configs:
-        t = multiprocessing.Process(target=federate_worker, args=(name, lat, uids, sync_barrier), name=name)
-        t.start()
-        threads.append(t)
+        process = multiprocessing.Process(target=federate_worker, args=(name, lat, uids, sync_barrier), name=name)
+        process.start()
+        processes.append(process)
     
-    for t in threads:
-        t.join()
+    for process in processes:
+        process.join()
     logging.info("全联邦仿真结束")

@@ -1,7 +1,8 @@
 from rti1516e import (
-    FederateHandle,
-    DELETE_OBJECTS
+    FederateHandle
 )
+import threading
+import multiprocessing
 from typing import Dict, List, Optional
 
 from ..hla import HLAFederate
@@ -17,7 +18,8 @@ class UnitFederate(HLAFederate):
         config: SimulationConfig,
         name: str,
         team: Team,
-        unit_datas: Optional[List[UnitData]] = None
+        unit_datas: Optional[List[UnitData]] = None,
+        barrier: Optional[threading.Barrier] = None,
     ) -> None:
         self.config = config
         super().__init__(
@@ -34,6 +36,8 @@ class UnitFederate(HLAFederate):
             for unit_data in unit_datas:
                 self.add_unit(unit_data)
 
+        self.barrier = barrier
+
     def add_unit(self, unit_data: UnitData) -> None:
         self.unit_datas[unit_data.uid] = unit_data
         unit = BaseUnit.from_data(self, unit_data)
@@ -41,7 +45,10 @@ class UnitFederate(HLAFederate):
 
     def initialize(self) -> FederateHandle:
         self.connect()
-        self.handle = self.join(self.config.federation_name)
+        if self.barrier:
+            self.barrier.wait()
+        
+        self.handle = self.join_federation(self.config.federation_name)
 
         self.register_object_cls(UnitData, "*", "*")
         
@@ -51,7 +58,7 @@ class UnitFederate(HLAFederate):
         self.initialized = True
         return self.handle
 
-    def run(self) -> None:
+    def _run(self) -> None:
         try:
             self.initialize()
             self.sync("ReadyToRun")
@@ -70,3 +77,21 @@ class UnitFederate(HLAFederate):
                 self.logger.info(f"已退出联邦")
             except:
                 self.logger.error(f"退出联邦错误: {e}")
+
+    @classmethod
+    def run(
+        cls,
+        config: SimulationConfig,
+        name: str,
+        team: Team,
+        unit_datas: Optional[List[UnitData]] = None,
+        barrier: Optional[threading.Barrier] = None,
+    ) -> multiprocessing.Process:
+        return super().run(
+            cls,
+            config = config,
+            name = name,
+            team = team,
+            unit_datas = unit_datas,
+            barrier = barrier,
+        )
