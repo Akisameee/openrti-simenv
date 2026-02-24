@@ -5,6 +5,7 @@ import random
 import struct
 import threading
 import multiprocessing
+import inspect
 import logging
 
 logging.basicConfig(
@@ -146,6 +147,8 @@ def federate_worker(
         my_instances = []
         for uid_val in uid_list:
             handle = rti.registerObjectInstance(entity_class)
+            print(handle)
+            print(struct.unpack(">Q", handle.encode())[0])
             rti.updateAttributeValues(handle, {attr_h['uid']: struct.pack(">i", uid_val)}, b"")
             my_instances.append((handle, uid_val))
         

@@ -58,7 +58,7 @@ class MonitorFederate(HLAFederate):
         theObject: ObjectInstanceHandle,
         theObjectClass: ObjectClassHandle,
         theObjectInstanceName: str,
-        producingFederate: FederateHandle
+        *args, **kwargs
     ) -> None:
         if theObjectClass == UnitData._handle:
             logging.info(f"发现节点实例: {theObjectInstanceName}")
@@ -76,7 +76,7 @@ class MonitorFederate(HLAFederate):
         theHandle: Optional[MessageRetractionHandle],
         theRemoveInfo: Dict
     ) -> None:
-        raise NotImplementedError("请在子类中实现 removeObjectInstance 方法以处理对象实例的移除") 
+        logging.info(f"对象被移除: {theObject}")
 
     def reflectAttributeValues(
         self,
@@ -90,7 +90,12 @@ class MonitorFederate(HLAFederate):
         theHandle: Optional[MessageRetractionHandle],
         theReflectInfo: Dict
     ) -> None:
-        raise NotImplementedError("请在子类中实现 reflectAttributeValues 方法以处理接收的属性更新")
+        if theObject in self.unit_datas:
+            if self.unit_datas[theObject] is None:
+                unit_data = UnitData.from_attrs(theAttributeValues, theObject)
+                self.unit_datas[theObject] = unit_data
+            else:
+                self.unit_datas[theObject].decode(theAttributeValues)
 
     def initialize(self) -> None:
         self.connect()

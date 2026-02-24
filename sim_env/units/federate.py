@@ -1,12 +1,18 @@
 from rti1516e import (
-    FederateHandle
+    FederateHandle,
+    ObjectClassHandle,
+    ObjectInstanceHandle,
+    AttributeHandle,
+    InteractionClassHandle,
+    MessageRetractionHandle,
+
 )
 import logging
 import time
 import random
 import threading
 import multiprocessing
-from typing import Dict, List, Optional
+from typing import Dict, List, Set, Tuple, Optional
 
 from ..hla import HLAFederate
 from .base import UnitData
@@ -38,16 +44,61 @@ class UnitFederate(HLAFederate):
         self.team_config = config.team_configs[self.team]
         self.handle: Optional[FederateHandle] = None
 
-        self.unit_datas: Dict[int, UnitData] = {}
+        self.init_unit_datas = unit_datas
+        self.unit_datas: Dict[ObjectInstanceHandle, UnitData] = {}
         self.units: Dict[int, BaseUnit] = {}
-        if unit_datas:
-            for unit_data in unit_datas:
-                self.add_unit(unit_data)
 
         self.barrier = barrier
 
+    def discoverObjectInstance(
+        self,
+        theObject: ObjectInstanceHandle,
+        theObjectClass: ObjectClassHandle,
+        theObjectInstanceName: str,
+        *args, **kwargs
+    ) -> None:
+        if theObjectClass == UnitData._handle:
+            logging.info(f"发现节点实例: {theObjectInstanceName}")
+            self.unit_datas[theObject] = None
+        else:
+            logging.warning(f"发现未知实例: {theObjectInstanceName}")
+
+    def removeObjectInstance(
+        self,
+        theObject: ObjectInstanceHandle,
+        theUserSuppliedTag: List[bytes],
+        sentOrder: int,
+        theTime: Optional[float],
+        receivedOrder: Optional[int],
+        theHandle: Optional[MessageRetractionHandle],
+        theRemoveInfo: Dict
+    ) -> None:
+        logging.info(f"对象被移除: {theObject}")
+
+    def reflectAttributeValues(
+        self,
+        theObject: ObjectInstanceHandle,
+        theAttributeValues: Set[Tuple[AttributeHandle, bytes]],
+        theUserSuppliedTag: List[bytes],
+        sentOrder: int,
+        theType: int,
+        theTime: Optional[float],
+        receivedOrder: Optional[int],
+        theHandle: Optional[MessageRetractionHandle],
+        theReflectInfo: Dict
+    ) -> None:
+        if theObject in self.unit_datas:
+            if self.unit_datas[theObject] is None:
+                unit_data = UnitData.from_attrs(theAttributeValues, theObject)
+                self.unit_datas[theObject] = unit_data
+            else:
+                self.unit_datas[theObject].decode(theAttributeValues)
+    
     def add_unit(self, unit_data: UnitData) -> None:
-        self.unit_datas[unit_data.uid] = unit_data
+        self.register_object_instance(unit_data)
+        unit_data.sync_attrs(self.rti, "*")
+        self.unit_datas[unit_data._instance_handle] = unit_data
+
         unit = BaseUnit.from_data(self, unit_data)
         self.units[unit.data.uid] = unit
 
@@ -61,6 +112,8 @@ class UnitFederate(HLAFederate):
         logging.info(f"已加入联邦: {self.config.federation_name}, {self.name}")
 
         self.register_object_cls(UnitData, "*", "*")
+        for unit_data in self.init_unit_datas:
+            self.add_unit(unit_data)
         
         self.enable_time_constrained()
         self.enable_time_regulation(self.config.lookahead)
@@ -75,8 +128,8 @@ class UnitFederate(HLAFederate):
             self.wait_sync_point("ReadyToRun")
 
             while True:
+                self.evoke_all_callbacks()
                 target_time = self.time + self.config.update_interval
-                # time.sleep(random.uniform(0.01, 0.1))
                 self.time_advance(target_time)
                 logging.info(f"已推进到 {self.time:.1f}s")
                 if self.time > 20.0:

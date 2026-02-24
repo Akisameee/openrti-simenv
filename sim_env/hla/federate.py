@@ -190,24 +190,24 @@ class HLAFederate:
         if publish_attributes:
             if isinstance(publish_attributes, str):
                 if publish_attributes == '*':
-                    publish_attributes = set(object_cls._attr_handles.values())
+                    publish_attributes = set(object_cls._attrs_to_handles.values())
                 else:
-                    publish_attributes = set(object_cls._attr_handles[publish_attributes])
+                    publish_attributes = set(object_cls._attrs_to_handles[publish_attributes])
             else:
                 publish_attributes = set(
-                    handle for name, handle in object_cls._attr_handles.items()
+                    handle for name, handle in object_cls._attrs_to_handles.items()
                     if name in publish_attributes
                 )
             self.rti.publishObjectClassAttributes(cls_handle, publish_attributes)
         if subscribe_attributes:
             if isinstance(subscribe_attributes, str):
                 if subscribe_attributes == '*':
-                    subscribe_attributes = set(object_cls._attr_handles.values())
+                    subscribe_attributes = set(object_cls._attrs_to_handles.values())
                 else:
-                    subscribe_attributes = set(object_cls._attr_handles[subscribe_attributes])
+                    subscribe_attributes = set(object_cls._attrs_to_handles[subscribe_attributes])
             else:
                 subscribe_attributes = set(
-                    handle for name, handle in object_cls._attr_handles.items()
+                    handle for name, handle in object_cls._attrs_to_handles.items()
                     if name in subscribe_attributes
                 )
             self.rti.subscribeObjectClassAttributes(cls_handle, subscribe_attributes)
@@ -216,12 +216,7 @@ class HLAFederate:
         self,
         object_instance: HLAObject,
     ) -> HLAObject:
-        object_instance_handle = self.rti.registerObjectInstance(object_instance._handle)
-        object_instance._instance_handle = object_instance_handle
-        self.update_attr(
-            object_instance,
-            
-        )
+        object_instance._instance_handle = self.rti.registerObjectInstance(object_instance._handle)
         return object_instance
 
     def update_attr(
