@@ -7,7 +7,8 @@ from rti1516e import (
     MessageRetractionHandle,
     RTIambassador,
 
-    FederationExecutionAlreadyExists
+    FederationExecutionAlreadyExists,
+    DELETE_OBJECTS
 )
 import logging
 import multiprocessing
@@ -17,18 +18,22 @@ from typing import Dict, Optional, Set, Tuple, List, Type, Any, Union
 from .object import HLAObject
 
 
+def _federate_worker(cls: Type["HLAFederate"], args: Any, kwargs: Any) -> None:
+    federate = cls(*args, **kwargs)
+    federate._run()
+
+
 class HLAFederate:
     def __init__(
         self,
         name: str,
         rtinode_address: str,
-        logger: logging.Logger = None
     ):
         self.name = name
         self.rtinode_address = rtinode_address
-        self.logger = logger or logging.getLogger(name)
         self.rti = RTIambassador()
 
+        self.handle: FederateHandle = None
         self.handles: Dict[str, AttributeHandle] = {}
 
         self.time_regulating: bool = False
@@ -42,14 +47,17 @@ class HLAFederate:
 
     # --- 同步点回调 ---
     def announceSynchronizationPoint(self, label: str, tag) -> None:
-        self.logger.info(f"收到同步点公告: {label}")
+        logging.info(f"收到同步点公告: {label}")
         self.sync_announced = True
 
     def synchronizationPointRegistrationFailed(self, label: str, reason: str) -> None:
-        self.logger.warning(f"同步点注册失败: {label} (原因: {reason})")
+        logging.warning(f"同步点注册失败: {label} (原因: {reason})")
+
+    def synchronizationPointRegistrationSucceeded(self, label: str) -> None:
+        logging.info(f"同步点注册成功: {label}")
 
     def federationSynchronized(self, label: str, failed) -> None:
-        self.logger.info(f"联邦已完成同步: {label}")
+        logging.info(f"联邦已完成同步: {label}")
         self.sync_complete = True
 
     # --- 时间管理回调 ---
@@ -127,20 +135,28 @@ class HLAFederate:
         return self.rti.joinFederationExecution(self.name, federation_name)
 
     def resign(self) -> None:
-        self.rti.resignFederationExecution("DELETE_OBJECTS")
-    
-    def sync(
+        self.rti.resignFederationExecution(DELETE_OBJECTS)
+
+    def register_sync_point(
         self,
         label: str,
         federates: Set[FederateHandle] = None,
+    ) -> None:
+        if federates is None:
+            self.rti.registerFederationSynchronizationPoint(label, b"")
+        else:
+            self.rti.registerFederationSynchronizationPoint(label, b"", federates)
+
+    def wait_sync_point(
+        self,
+        label: str,
         approx_min_time: float = 0.1
     ) -> None:
-        try: self.rti.registerFederationSynchronizationPoint(label, b"", federates)
-        except Exception as e:
-            self.logger.warning(f"同步点 {label} 已存在，继续等待其他联邦完成同步: {e}") 
         while not self.sync_announced: self.rti.evokeCallback(approx_min_time)
+        self.sync_announced = False
         self.rti.synchronizationPointAchieved(label)
         while not self.sync_complete: self.rti.evokeCallback(approx_min_time)
+        self.sync_complete = False
 
     def time_advance(
         self,
@@ -174,20 +190,26 @@ class HLAFederate:
         if publish_attributes:
             if isinstance(publish_attributes, str):
                 if publish_attributes == '*':
-                    publish_attributes = set(object_cls._attr_handles.keys())
+                    publish_attributes = set(object_cls._attr_handles.values())
                 else:
-                    publish_attributes = {publish_attributes}
+                    publish_attributes = set(object_cls._attr_handles[publish_attributes])
             else:
-                publish_attributes = set(publish_attributes)
+                publish_attributes = set(
+                    handle for name, handle in object_cls._attr_handles.items()
+                    if name in publish_attributes
+                )
             self.rti.publishObjectClassAttributes(cls_handle, publish_attributes)
         if subscribe_attributes:
             if isinstance(subscribe_attributes, str):
                 if subscribe_attributes == '*':
-                    subscribe_attributes = set(object_cls._attr_handles.keys())
+                    subscribe_attributes = set(object_cls._attr_handles.values())
                 else:
-                    subscribe_attributes = {subscribe_attributes}
+                    subscribe_attributes = set(object_cls._attr_handles[subscribe_attributes])
             else:
-                subscribe_attributes = set(subscribe_attributes)
+                subscribe_attributes = set(
+                    handle for name, handle in object_cls._attr_handles.items()
+                    if name in subscribe_attributes
+                )
             self.rti.subscribeObjectClassAttributes(cls_handle, subscribe_attributes)
 
     def register_object_instance(
@@ -211,10 +233,15 @@ class HLAFederate:
             instance._handle
         )
 
+    def _run(self, *args, **kwargs) -> None:
+        raise NotImplementedError("请在子类中实现 _run 方法")
+
     @classmethod
     def run(cls, *args: Any, **kwargs: Any) -> multiprocessing.Process:
-        def federate_worker():
-            federate = cls(*args, **kwargs)
-            federate.run()
-        process = multiprocessing.Process(target=federate_worker, daemon=True, name=kwargs.get("name"))
+        process = multiprocessing.Process(
+            target=_federate_worker,
+            args=(cls, args, kwargs),
+            daemon=True,
+            name=kwargs.get("name")
+        )
         return process

@@ -110,7 +110,7 @@ def federate_worker(
     SYNC_LABEL = "ReadyToRun"
 
     try:
-        # 1. 连接与加入
+        # 连接与加入
         rti.connect(ambassador, "HLA_EVOKED", "rti://localhost:14321")
         logging.info("等待其他进程启动...")
         barrier.wait()
@@ -120,7 +120,7 @@ def federate_worker(
             pass
         rti.joinFederationExecution(fed_name, "MySimulation")
         
-        # 2. 获取句柄
+        # 获取句柄
         entity_class = rti.getObjectClassHandle("BaseEntity")
         attr_h = {
             'position': rti.getAttributeHandle(entity_class, "position"),
@@ -142,14 +142,14 @@ def federate_worker(
         rti.subscribeInteractionClass(packet_class)
         ambassador.set_handles(attr_h, inter_h)
         
-        # 3. 注册同步点
+        # 注册实例
         my_instances = []
         for uid_val in uid_list:
             handle = rti.registerObjectInstance(entity_class)
             rti.updateAttributeValues(handle, {attr_h['uid']: struct.pack(">i", uid_val)}, b"")
             my_instances.append((handle, uid_val))
         
-        # 5. 启用时间管理
+        # 启用时间管理
         rti.enableTimeConstrained()
         rti.enableTimeRegulation(0.001)
         while not (ambassador.is_regulating and ambassador.is_constrained): rti.evokeCallback(0.1)
@@ -160,7 +160,7 @@ def federate_worker(
         rti.synchronizationPointAchieved(SYNC_LABEL)
         while not ambassador.sync_complete: rti.evokeCallback(0.1)
 
-        # 4. 仿真循环
+        # 仿真循环
         current_time = ambassador.granted_time
         for i in range(21): # 运行 20 秒
             while True:

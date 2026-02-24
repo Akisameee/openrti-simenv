@@ -48,7 +48,6 @@ class Link:
 
         self.enable_protocol_sim: bool = self.config.enable_protocol_sim
 
-        self.transmit_record: TransmitRecord = None
         self.transmit_count: int = 0
         self.transmit_success_count: int = 0
         
@@ -85,50 +84,6 @@ class Link:
         return self.radio_manager.get_sinr(
             from_unit, to_unit, freq
         )
-    
-    def simulate_transmission(
-        self,
-        packet: Packet,
-        record: TransmitRecord
-    ) -> Future:
-        if packet.payload is None:
-            message_type, payload = packet.message.to_payload(self.protocol_type)
-        else:
-            message_type, payload = "", packet.payload
-        future = self.protocol_sim_client.simulate_transmission_simple(
-            rid=packet.pid,
-            protocol_type=self.protocol_type,
-            message_type=message_type,
-            payload=payload,
-            sinr=record.sinr
-        )
-        return self._future_manager.submit_future(
-            future, callbacks=[self._get_callback(record)]
-        )
-    
-    def protocol_conversion(
-        self,
-        packet: Packet,
-        record: TransmitRecord
-    ) -> Future:
-        assert packet.payload is not None
-        message_type, payload = packet.message.to_payload(self.protocol_type)
-        future = self.protocol_sim_client.protocol_conversion(
-            rid=packet.pid,
-            protocol_type_input=packet.protocol_type,
-            protocol_type_output=self.protocol_type,
-            payloads=[packet.payload],
-            sinr=record.sinr,
-            **{k: str(v) for k, v in payload.items()}
-        )
-        return self._future_manager.submit_future(
-            future, callbacks=[self._get_callback(record)]
-        )
-    
-    def _get_callback(self, record: TransmitRecord) -> Callable[[Tuple[bytes, bool]], None]:
-        def callback(result: Tuple[bytes, bool]) -> None:
-            record.payload, record.success = result
-        return callback
     
     def _transmit(
         self,

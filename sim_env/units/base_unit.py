@@ -1,6 +1,6 @@
 import random
 import json
-import os
+import logging
 from enum import Enum
 from collections import deque
 from pydantic import BaseModel, PrivateAttr
@@ -41,7 +41,6 @@ class BaseUnit:
         self.federate: 'UnitFederate' = federate
         self.config = federate.config
         self.team_config = federate.team_config
-        self.logger = federate.logger
         self.data = data
 
         self.current_route: Optional[Union[BaseRoute, RouteDeque[BaseRoute]]] = None
@@ -276,7 +275,7 @@ class BaseUnit:
             self.pose,
             task.position
         )
-        self.logger.debug(
+        logging.debug(
             f"{self.name} 执行任务 {task.tid}: {task.type.name}[{task.target_uid}]" + \
             f"({task.position.lon:.2f}, " + \
             f"{task.position.lat:.2f}, " + \
@@ -551,8 +550,7 @@ class BaseUnit:
         data: UnitData
     ) -> "BaseUnit":
         unit_cls = cls._registry.get(data.type, BaseUnit)
-        if unit_cls is not cls:
-            return unit_cls(
-                federate = federate,
-                data = data
-            )
+        return unit_cls(
+            federate = federate,
+            data = data
+        )

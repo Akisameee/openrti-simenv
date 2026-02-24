@@ -74,6 +74,8 @@ class SimulationConfig(BaseModel):
     team_configs: Dict[Team, TeamConfig] = Field(default={
         Team.RED: TeamConfig(), Team.BLUE: TeamConfig()
     }, description="队伍配置")
+    unit_datas: List[UnitData] = Field(default_factory=list, description="节点数据")
+    # link_datas: List[LinkData] = Field(default_factory=list, description="链路数据")
 
     max_comm_range: float = Field(default=10000.0, description="通信范围")
     transmit_interval: float = Field(default=1e-6, description="通信间隔")

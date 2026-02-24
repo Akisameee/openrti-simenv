@@ -1,6 +1,9 @@
 from rti1516e import (
     FederateHandle
 )
+import logging
+import time
+import random
 import threading
 import multiprocessing
 from typing import Dict, List, Optional
@@ -11,6 +14,11 @@ from .base_unit import BaseUnit
 from ..configs import SimulationConfig
 from ..base import Team
 
+logging.basicConfig(
+    level=logging.INFO,
+    format='[%(processName)s] %(message)s',
+    datefmt='%H:%M:%S'
+)
 
 class UnitFederate(HLAFederate):
     def __init__(
@@ -45,38 +53,43 @@ class UnitFederate(HLAFederate):
 
     def initialize(self) -> FederateHandle:
         self.connect()
+        logging.info(f"已连接")
         if self.barrier:
             self.barrier.wait()
         
         self.handle = self.join_federation(self.config.federation_name)
+        logging.info(f"已加入联邦: {self.config.federation_name}, {self.name}")
 
         self.register_object_cls(UnitData, "*", "*")
         
         self.enable_time_constrained()
         self.enable_time_regulation(self.config.lookahead)
 
-        self.initialized = True
+        logging.info(f"初始化完成")
         return self.handle
 
     def _run(self) -> None:
+        logging.info(f"开始运行")
         try:
             self.initialize()
-            self.sync("ReadyToRun")
+            self.wait_sync_point("ReadyToRun")
 
             while True:
                 target_time = self.time + self.config.update_interval
+                # time.sleep(random.uniform(0.01, 0.1))
                 self.time_advance(target_time)
+                logging.info(f"已推进到 {self.time:.1f}s")
                 if self.time > 20.0:
                     break
 
         except Exception as e:
-            self.logger.error(f"运行错误: {e}")
+            logging.error(f"运行错误: {e}")
         finally:
             try:
                 self.resign()
-                self.logger.info(f"已退出联邦")
-            except:
-                self.logger.error(f"退出联邦错误: {e}")
+                logging.info(f"已退出联邦")
+            except Exception as e:
+                logging.error(f"退出联邦错误: {e}")
 
     @classmethod
     def run(
@@ -88,7 +101,6 @@ class UnitFederate(HLAFederate):
         barrier: Optional[threading.Barrier] = None,
     ) -> multiprocessing.Process:
         return super().run(
-            cls,
             config = config,
             name = name,
             team = team,
