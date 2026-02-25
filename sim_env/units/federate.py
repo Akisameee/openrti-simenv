@@ -14,11 +14,13 @@ import threading
 import multiprocessing
 from typing import Dict, List, Set, Tuple, Optional
 
-from ..hla import HLAFederate
+from hla import HLAFederate
 from .base import UnitData
 from .base_unit import BaseUnit
 from ..configs import SimulationConfig
 from ..base import Team
+
+from ..mobility import MobilityManager
 
 logging.basicConfig(
     level=logging.INFO,
@@ -47,6 +49,10 @@ class UnitFederate(HLAFederate):
         self.init_unit_datas = unit_datas
         self.unit_datas: Dict[ObjectInstanceHandle, UnitData] = {}
         self.units: Dict[int, BaseUnit] = {}
+        self.mobility_manager: MobilityManager = MobilityManager(
+            poses=[unit.data.pose for unit in self.units.values()],
+            targets=[unit.data.target for unit in self.units.values()]
+        )
 
         self.barrier = barrier
 
@@ -57,11 +63,12 @@ class UnitFederate(HLAFederate):
         theObjectInstanceName: str,
         *args, **kwargs
     ) -> None:
-        if theObjectClass == UnitData._handle:
-            logging.info(f"发现节点实例: {theObjectInstanceName}")
-            self.unit_datas[theObject] = None
-        else:
-            logging.warning(f"发现未知实例: {theObjectInstanceName}")
+        match theObjectClass:
+            case UnitData._handle:
+                logging.info(f"发现节点实例: {theObjectInstanceName}")
+                self.unit_datas[theObject] = None
+            case _:
+                logging.warning(f"发现未知实例: {theObjectInstanceName}")
 
     def removeObjectInstance(
         self,
@@ -95,12 +102,15 @@ class UnitFederate(HLAFederate):
                 self.unit_datas[theObject].decode(theAttributeValues)
     
     def add_unit(self, unit_data: UnitData) -> None:
-        self.register_object_instance(unit_data)
+        unit_data.rti_register_instance(self.rti)
+        logging.info(f"注册实例: {unit_data.name}({unit_data._instance_handle})")
         unit_data.sync_attrs(self.rti, "*")
         self.unit_datas[unit_data._instance_handle] = unit_data
 
         unit = BaseUnit.from_data(self, unit_data)
         self.units[unit.data.uid] = unit
+
+        self.mobility_manager.add(unit.data.pose, unit.data.target)
 
     def initialize(self) -> FederateHandle:
         self.connect()
@@ -111,7 +121,7 @@ class UnitFederate(HLAFederate):
         self.handle = self.join_federation(self.config.federation_name)
         logging.info(f"已加入联邦: {self.config.federation_name}, {self.name}")
 
-        self.register_object_cls(UnitData, "*", "*")
+        UnitData.rti_register_class(self.rti, "*", "*")
         for unit_data in self.init_unit_datas:
             self.add_unit(unit_data)
         
@@ -130,9 +140,12 @@ class UnitFederate(HLAFederate):
             while True:
                 self.evoke_all_callbacks()
                 target_time = self.time + self.config.update_interval
+                self.mobility_manager.update(self.config.update_interval)
+                for unit in self.units.values():
+                    unit.data.sync_attrs(self.rti, "pose")
                 self.time_advance(target_time)
                 logging.info(f"已推进到 {self.time:.1f}s")
-                if self.time > 20.0:
+                if self.time > 1.0:
                     break
 
         except Exception as e:

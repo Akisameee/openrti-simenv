@@ -7,7 +7,7 @@ from typing import Union, Tuple, overload, List, Optional, Generator, Dict
 
 from .mobility import *
 from .utils import NamedEnumMixin
-from .hla import HLAIntEnumDataType
+from hla import HLAIntEnumDataType
 
         
 class Team(HLAIntEnumDataType):

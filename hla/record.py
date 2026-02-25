@@ -42,12 +42,8 @@ class HLAFixedRecord(HLABaseModel):
 
     @classmethod
     def decode(cls, b: bytes, target: "HLAFixedRecord" = None) -> "HLAFixedRecord":
-        # struct.unpack 返回的是 tuple
         unpacked_values = struct.unpack(cls.fmt, b[:cls.size])
-        
-        # 将解包出的值与字段名重新打包成字典
         kwargs = dict(zip(cls.__hla_attr_metas__.keys(), unpacked_values))
-        
         if target is not None:
             for k, v in kwargs.items():
                 setattr(target, k, v)

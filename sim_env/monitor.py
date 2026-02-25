@@ -13,8 +13,8 @@ import multiprocessing
 from pydantic import BaseModel, ConfigDict
 from typing import Dict, List, Tuple, Set, Any, Optional
 
+from hla import HLAFederate
 from .base import Team
-from .hla import HLAFederate
 from .configs import SimulationConfig
 from .units import UnitFederate, UnitData
 from .links import LinkFederate
@@ -60,11 +60,12 @@ class MonitorFederate(HLAFederate):
         theObjectInstanceName: str,
         *args, **kwargs
     ) -> None:
-        if theObjectClass == UnitData._handle:
-            logging.info(f"发现节点实例: {theObjectInstanceName}")
-            self.unit_datas[theObject] = None
-        else:
-            logging.warning(f"发现未知实例: {theObjectInstanceName}")
+        match theObjectClass:
+            case UnitData._handle:
+                logging.info(f"发现节点实例: {theObjectInstanceName}")
+                self.unit_datas[theObject] = None
+            case _:
+                logging.warning(f"发现未知实例: {theObjectInstanceName}")
 
     def removeObjectInstance(
         self,
@@ -96,6 +97,8 @@ class MonitorFederate(HLAFederate):
                 self.unit_datas[theObject] = unit_data
             else:
                 self.unit_datas[theObject].decode(theAttributeValues)
+        else:
+            logging.warning(f"未知的实例: {theObject}")
 
     def initialize(self) -> None:
         self.connect()
@@ -106,7 +109,7 @@ class MonitorFederate(HLAFederate):
         self.join_federation(self.config.federation_name)
         logging.info(f"加入联邦 {self.config.federation_name} 成功")
 
-        self.register_object_cls(UnitData, "*", "*")
+        UnitData.rti_register_class(self.rti, "*", "*")
 
         for team, team_config in self.config.team_configs.items():
             for idx in range(team_config.n_unit_federate):
@@ -115,7 +118,10 @@ class MonitorFederate(HLAFederate):
                     config=self.config,
                     name=federate_name,
                     team=team,
-                    unit_datas=self.config.unit_datas,
+                    unit_datas=[
+                        unit_data for unit_data in self.config.unit_datas
+                        if unit_data.team == team
+                    ],
                     barrier=self.barrier
                 )
                 process.start()
@@ -135,3 +141,5 @@ class MonitorFederate(HLAFederate):
 
         while any(f.process.is_alive() for f in self.federates.values()):
             self.rti.evokeCallback(0.1)
+        for handle, unit_data in self.unit_datas.items():
+            logging.info(f"{handle}, {unit_data}")

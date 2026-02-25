@@ -180,54 +180,6 @@ class HLAFederate:
         self.rti.enableTimeConstrained()
         while not self.time_constrained: self.rti.evokeCallback(approx_min_time)
 
-    def register_object_cls(
-        self,
-        object_cls: Type[HLAObject],
-        publish_attributes: Optional[Union[str, Set[str]]] = None,
-        subscribe_attributes: Optional[Union[str, Set[str]]] = None
-    ) -> None:
-        cls_handle = object_cls.rti_register(self.rti)
-        if publish_attributes:
-            if isinstance(publish_attributes, str):
-                if publish_attributes == '*':
-                    publish_attributes = set(object_cls._attrs_to_handles.values())
-                else:
-                    publish_attributes = set(object_cls._attrs_to_handles[publish_attributes])
-            else:
-                publish_attributes = set(
-                    handle for name, handle in object_cls._attrs_to_handles.items()
-                    if name in publish_attributes
-                )
-            self.rti.publishObjectClassAttributes(cls_handle, publish_attributes)
-        if subscribe_attributes:
-            if isinstance(subscribe_attributes, str):
-                if subscribe_attributes == '*':
-                    subscribe_attributes = set(object_cls._attrs_to_handles.values())
-                else:
-                    subscribe_attributes = set(object_cls._attrs_to_handles[subscribe_attributes])
-            else:
-                subscribe_attributes = set(
-                    handle for name, handle in object_cls._attrs_to_handles.items()
-                    if name in subscribe_attributes
-                )
-            self.rti.subscribeObjectClassAttributes(cls_handle, subscribe_attributes)
-
-    def register_object_instance(
-        self,
-        object_instance: HLAObject,
-    ) -> HLAObject:
-        object_instance._instance_handle = self.rti.registerObjectInstance(object_instance._handle)
-        return object_instance
-
-    def update_attr(
-        self,
-        instance: HLAObject,
-        attributes: Dict[str, Any]
-    ) -> None:
-        self.rti.updateAttributeValues(
-            instance._handle
-        )
-
     def _run(self, *args, **kwargs) -> None:
         raise NotImplementedError("请在子类中实现 _run 方法")
 

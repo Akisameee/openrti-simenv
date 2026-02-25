@@ -7,7 +7,7 @@ from typing import Tuple, Dict, ClassVar, Literal, List, Optional, Annotated
 from scipy.spatial.transform import Rotation
 from pyproj import Transformer
 
-from ..hla import (
+from hla import (
     HLAFixedRecord,
     HLARecordMetaField,
     HLARecordAttributeMetaField,

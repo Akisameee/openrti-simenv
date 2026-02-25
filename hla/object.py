@@ -6,22 +6,23 @@ from rti1516e import (
     AttributeHandle,
 )
 import xml.etree.ElementTree as ET
-from typing import Dict, Optional, Set, Tuple, List, Any, ClassVar, Type, Union
+from typing import Dict, Optional, Set, Tuple, List, Any, ClassVar, Type, Union, Callable
 
 from .base import HLABaseModel
 from .types import HLADataType
 from .annotation import HLAObjectClassMetaField, HLAAttributeMetaField
+from .record import HLAFixedRecord
 from .xml_builder import FOMRegistry
 
 
 class HLAObject(HLABaseModel):
     __hla_meta__: ClassVar[HLAObjectClassMetaField]
     __hla_attr_metas__: ClassVar[Dict[str, HLAAttributeMetaField]]
+
     _handle: ClassVar[Optional[ObjectClassHandle]] = None
+    _instance_handle: Optional[ObjectInstanceHandle] = None
     _attrs_to_handles: ClassVar[Dict[str, AttributeHandle]] = {}
     _handles_to_attrs: ClassVar[Dict[AttributeHandle, str]] = {}
-    _attr_data_types: ClassVar[Dict[str, HLADataType]] = {}
-    _instance_handle: Optional[ObjectInstanceHandle] = None
 
     @classmethod
     def __pydantic_init_subclass__(cls, **kwargs):
@@ -48,23 +49,76 @@ class HLAObject(HLABaseModel):
             ET.SubElement(attr, "semantics").text = meta_field.sementics
 
     @classmethod
-    def rti_register(
+    def _attr_names_to_handles(
+        cls,
+        attr_names: Union[str, Set[str]]
+    ) -> Set[AttributeHandle]:
+        if isinstance(attr_names, str):
+            if attr_names == '*':
+                return set(cls._attrs_to_handles.values())
+            else:
+                return set(cls._attrs_to_handles[attr_names])
+        else:
+            return set(
+                handle for name, handle in cls._attrs_to_handles.items()
+                if name in attr_names
+            )
+
+    @classmethod
+    def rti_register_class(
         cls: Type["HLAObject"],
-        rti: RTIambassador
+        rti: RTIambassador,
+        publish_attributes: Optional[Union[str, Set[str]]] = None,
+        subscribe_attributes: Optional[Union[str, Set[str]]] = None
     ) -> ObjectClassHandle:
         cls._handle = rti.getObjectClassHandle(cls.__name__)
-        for name in cls.__pydantic_fields__:
+        for name in cls.__hla_attr_metas__:
             cls._attrs_to_handles[name] = rti.getAttributeHandle(cls._handle, name)
             cls._handles_to_attrs[cls._attrs_to_handles[name]] = name
-            cls._attr_data_types[name] = cls.__hla_attr_metas__[name].data_type
+        
+        if publish_attributes:
+            publish_attributes = cls._attr_names_to_handles(publish_attributes)
+            rti.publishObjectClassAttributes(cls._handle, publish_attributes)
+        if subscribe_attributes:
+            subscribe_attributes = cls._attr_names_to_handles(subscribe_attributes)
+            rti.subscribeObjectClassAttributes(cls._handle, subscribe_attributes)
         return cls._handle
+    
+    def _encode_attr(self, name: str) -> bytes:
+        return self.__hla_attr_metas__[name].data_type.encode(getattr(self, name))
+    
+    def _decode_attr(self, name: str, b: bytes) -> None:
+        data_type = self.__hla_attr_metas__[name].data_type
+        if issubclass(data_type, HLAFixedRecord):
+            value = getattr(self, name) if hasattr(self, name) else None
+            if value is None:
+                self.set_attr_fast(name, data_type.decode(b))
+            else:
+                data_type.decode(b, value)
+        else:
+            self.set_attr_fast(name, data_type.decode(b))
+    
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+    
+    def rti_register_instance(
+        self,
+        rti: RTIambassador
+    ) -> ObjectInstanceHandle:
+        self._instance_handle = rti.registerObjectInstance(self._handle)
+        return self._instance_handle
     
     def encode(
         self: "HLAObject",
-        attributes: Set[str]
+        attributes: Union[str, Set[str]]
     ) -> Dict[AttributeHandle, bytes]:
+        if isinstance(attributes, str):
+            if attributes == "*":
+                attributes = set(self.__hla_attr_metas__.keys())
+            else:
+                attributes = {attributes}
         return {
-            self._attrs_to_handles[attr]: self._attr_data_types[attr].encode(getattr(self, attr))
+            self._attrs_to_handles[attr]: self._encode_attr(attr)
             for attr in attributes if hasattr(self, attr) and getattr(self, attr) is not None
         }
     
@@ -72,10 +126,10 @@ class HLAObject(HLABaseModel):
         self: "HLAObject",
         attribute_values: Dict[AttributeHandle, bytes]
     ) -> None:
-        for attr_handle, value in attribute_values.items():
+        for attr_handle, b in attribute_values.items():
             attr_name = self._handles_to_attrs.get(attr_handle)
             if attr_name is not None:
-                self.set_attr_fast(attr_name, self._attr_data_types[attr_name].decode(value))
+                self._decode_attr(attr_name, b)
     
     @classmethod
     def from_attrs(
@@ -85,7 +139,6 @@ class HLAObject(HLABaseModel):
     ) -> "HLAObject":
         instance: "HLAObject" = cls.__new__(cls)
         instance._instance_handle = handle
-        print(instance, attributes)
         instance.decode(attributes)
         return instance
 
@@ -95,8 +148,6 @@ class HLAObject(HLABaseModel):
         attributes: Union[str, Set[str]],
         target_time: Optional[float] = None
     ) -> None:
-        if isinstance(attributes, str) and attributes == "*":
-            attributes = set(self.__hla_attr_metas__.keys())
         if target_time is None:
             rti.updateAttributeValues(
                 self._instance_handle,

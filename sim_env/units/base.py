@@ -4,7 +4,7 @@ from pydantic import Field
 
 from ..base import Team
 from ..utils import NamedEnumMixin
-from ..hla import (
+from hla import (
     HLABaseModel,
     HLAObject,
     HLAObjectClassMetaField,
@@ -42,4 +42,9 @@ class UnitData(HLAObject, meta_field=HLAObjectClassMetaField()):
     state: Annotated[UnitState, HLAAttributeMetaField(UnitState, sementics="节点状态")] = Field(default=UnitState.IDLE)
     pose: Annotated[Pose, HLAAttributeMetaField(Pose, sementics="节点位置姿态")]
     target: Annotated[Optional[Pose], HLAAttributeMetaField(Pose, sementics="节点目标")] = Field(default=None)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.target is None:
+            self.target = self.pose
     

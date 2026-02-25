@@ -9,9 +9,9 @@ from .base import (
     Pose
 )
 
-# from .manager import (
-#     MobilityManager
-# )
+from .manager import (
+    MobilityManager
+)
 
 from .routes import (
     BaseRoute,
@@ -26,7 +26,7 @@ __all__ = [
     "Position",
     "Attitude",
     "Pose",
-    # "MobilityManager",
+    "MobilityManager",
     "BaseRoute",
     "RouteDeque",
     "DirectRoute",

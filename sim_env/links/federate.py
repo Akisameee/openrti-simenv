@@ -8,7 +8,7 @@ from typing import Optional
 
 from ..configs import SimulationConfig
 from ..base import Team
-from ..hla import HLAFederate
+from hla import HLAFederate
 
 class LinkFederate(HLAFederate):
     def __init__(
