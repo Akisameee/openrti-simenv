@@ -21,6 +21,7 @@ from .types import (
 )
 
 from .federate import (
+    ObjectHandler,
     HLAFederate
 )
 
@@ -57,6 +58,7 @@ __all__ = [
     "HLAunicodeString",
     "HLAIntEnumDataType",
 
+    "ObjectHandler",
     "HLAFederate",
     "HLAFederation",
     "HLAFixedRecord",

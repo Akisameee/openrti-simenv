@@ -10,12 +10,14 @@ from rti1516e import (
 import logging
 import time
 import random
+import time
 import threading
 import multiprocessing
 from typing import Dict, List, Set, Tuple, Optional
 
 from hla import HLAFederate
 from .base import UnitData
+from .handler import UnitDataHandler
 from .base_unit import BaseUnit
 from ..configs import SimulationConfig
 from ..base import Team
@@ -47,28 +49,15 @@ class UnitFederate(HLAFederate):
         self.handle: Optional[FederateHandle] = None
 
         self.init_unit_datas = unit_datas
-        self.unit_datas: Dict[ObjectInstanceHandle, UnitData] = {}
+        self.unit_datas: UnitDataHandler = UnitDataHandler()
         self.units: Dict[int, BaseUnit] = {}
+
         self.mobility_manager: MobilityManager = MobilityManager(
             poses=[unit.data.pose for unit in self.units.values()],
             targets=[unit.data.target for unit in self.units.values()]
         )
 
         self.barrier = barrier
-
-    def discoverObjectInstance(
-        self,
-        theObject: ObjectInstanceHandle,
-        theObjectClass: ObjectClassHandle,
-        theObjectInstanceName: str,
-        *args, **kwargs
-    ) -> None:
-        match theObjectClass:
-            case UnitData._handle:
-                logging.info(f"发现节点实例: {theObjectInstanceName}")
-                self.unit_datas[theObject] = None
-            case _:
-                logging.warning(f"发现未知实例: {theObjectInstanceName}")
 
     def removeObjectInstance(
         self,
@@ -81,25 +70,6 @@ class UnitFederate(HLAFederate):
         theRemoveInfo: Dict
     ) -> None:
         logging.info(f"对象被移除: {theObject}")
-
-    def reflectAttributeValues(
-        self,
-        theObject: ObjectInstanceHandle,
-        theAttributeValues: Set[Tuple[AttributeHandle, bytes]],
-        theUserSuppliedTag: List[bytes],
-        sentOrder: int,
-        theType: int,
-        theTime: Optional[float],
-        receivedOrder: Optional[int],
-        theHandle: Optional[MessageRetractionHandle],
-        theReflectInfo: Dict
-    ) -> None:
-        if theObject in self.unit_datas:
-            if self.unit_datas[theObject] is None:
-                unit_data = UnitData.from_attrs(theAttributeValues, theObject)
-                self.unit_datas[theObject] = unit_data
-            else:
-                self.unit_datas[theObject].decode(theAttributeValues)
     
     def add_unit(self, unit_data: UnitData) -> None:
         unit_data.rti_register_instance(self.rti)
@@ -112,7 +82,7 @@ class UnitFederate(HLAFederate):
 
         self.mobility_manager.add(unit.data.pose, unit.data.target)
 
-    def initialize(self) -> FederateHandle:
+    def initialize(self):
         self.connect()
         logging.info(f"已连接")
         if self.barrier:
@@ -122,6 +92,7 @@ class UnitFederate(HLAFederate):
         logging.info(f"已加入联邦: {self.config.federation_name}, {self.name}")
 
         UnitData.rti_register_class(self.rti, "*", "*")
+        self.add_handler(UnitData._handle, self.unit_datas)
         for unit_data in self.init_unit_datas:
             self.add_unit(unit_data)
         
@@ -129,33 +100,25 @@ class UnitFederate(HLAFederate):
         self.enable_time_regulation(self.config.lookahead)
 
         logging.info(f"初始化完成")
-        return self.handle
 
     def _run(self) -> None:
-        logging.info(f"开始运行")
-        try:
-            self.initialize()
-            self.wait_sync_point("ReadyToRun")
+        self.initialize()
+        self.wait_sync_point("ReadyToRun")
 
-            while True:
-                self.evoke_all_callbacks()
-                target_time = self.time + self.config.update_interval
-                self.mobility_manager.update(self.config.update_interval)
-                for unit in self.units.values():
-                    unit.data.sync_attrs(self.rti, "pose")
-                self.time_advance(target_time)
-                logging.info(f"已推进到 {self.time:.1f}s")
-                if self.time > 1.0:
-                    break
+        while True:
+            self.evoke_all_callbacks()
+            target_time = self.time + self.config.update_interval
 
-        except Exception as e:
-            logging.error(f"运行错误: {e}")
-        finally:
-            try:
-                self.resign()
-                logging.info(f"已退出联邦")
-            except Exception as e:
-                logging.error(f"退出联邦错误: {e}")
+            self.mobility_manager.update(self.config.update_interval)
+            time.sleep(0.1)
+            for unit in self.units.values():
+                unit.data.sync_attrs(self.rti, "pose")
+
+            self.time_advance(target_time)
+            logging.info(f"已推进到 {self.time:.1f}s")
+
+            if self.time > 100.0:
+                break
 
     @classmethod
     def run(

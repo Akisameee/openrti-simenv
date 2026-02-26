@@ -47,4 +47,8 @@ class UnitData(HLAObject, meta_field=HLAObjectClassMetaField()):
         super().__init__(*args, **kwargs)
         if self.target is None:
             self.target = self.pose
+
+    @property
+    def alive(self) -> bool:
+        return self.state != UnitState.DESTROYED
     

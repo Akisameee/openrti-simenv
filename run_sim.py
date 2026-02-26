@@ -15,7 +15,7 @@ if __name__ == '__main__':
                     name="TEST_RED_0",
                     type=UnitType.BASE,
                     team=Team.RED,
-                    pose=Pose.from_pos(Position.from_lla(118.5, 25.6, 1000)),
+                    pose=Pose.from_pos(Position.from_lla(118.6, 25.5, 1000)),
                     target=Pose.from_pos(Position.from_lla(118.5, 25.5, 1000))
                 ),
                 UnitData(
@@ -23,7 +23,7 @@ if __name__ == '__main__':
                     name="TEST_BLUE_1",
                     type=UnitType.BASE,
                     team=Team.BLUE,
-                    pose=Pose.from_pos(Position.from_lla(118.5, 25.4, 1000)),
+                    pose=Pose.from_pos(Position.from_lla(118.4, 25.5, 1000)),
                     target=Pose.from_pos(Position.from_lla(118.5, 25.5, 1000))
                 ),
                 UnitData(
@@ -31,7 +31,7 @@ if __name__ == '__main__':
                     name="TEST_RED_2",
                     type=UnitType.BASE,
                     team=Team.RED,
-                    pose=Pose.from_pos(Position.from_lla(118.5, 25.61, 1000)),
+                    pose=Pose.from_pos(Position.from_lla(118.61, 25.5, 1000)),
                     target=Pose.from_pos(Position.from_lla(118.5, 25.5, 1000))
                 ),
                 UnitData(
@@ -39,7 +39,7 @@ if __name__ == '__main__':
                     name="TEST_BLUE_3",
                     type=UnitType.BASE,
                     team=Team.BLUE,
-                    pose=Pose.from_pos(Position.from_lla(118.5, 25.39, 1000)),
+                    pose=Pose.from_pos(Position.from_lla(118.39, 25.5, 1000)),
                     target=Pose.from_pos(Position.from_lla(118.5, 25.5, 1000))
                 )
             ]
