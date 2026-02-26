@@ -10,7 +10,7 @@ from .utils import NamedEnumMixin
 from hla import HLAIntEnumDataType
 
         
-class Team(HLAIntEnumDataType):
+class Team(NamedEnumMixin, HLAIntEnumDataType):
     RED = 0
     BLUE = 1
 

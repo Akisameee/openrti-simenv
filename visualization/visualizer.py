@@ -49,7 +49,7 @@ class PygameVisualizer(MonitorFederate):
 
         self.link_shapes: Dict[Tuple[int, int], LinkShape] = {}
         self.grid_shape = GridShape(self)
-        # self.contour_shape = ContoursShape(self)
+        self.contour_shape = ContoursShape(self)
         
         # 选择跟踪的单位
         self.selected_units: List[UnitData] = []  # 改为列表，支持多选
@@ -434,7 +434,7 @@ class PygameVisualizer(MonitorFederate):
         self.screen.fill(Color.WHITE.value)
         
         # 绘制等高线
-        # self.contour_shape.draw()
+        self.contour_shape.draw()
         # 绘制网格背景
         self.grid_shape.draw()
 

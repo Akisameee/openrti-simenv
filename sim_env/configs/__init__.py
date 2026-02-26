@@ -3,7 +3,12 @@ from .base import (
     SimulationConfig
 )
 
+from .utils import (
+    get_env
+)
+
 __all__ = [
     "TeamConfig",
-    "SimulationConfig"
+    "SimulationConfig",
+    "get_env"
 ]

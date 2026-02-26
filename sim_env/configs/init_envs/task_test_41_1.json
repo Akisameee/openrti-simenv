@@ -1,0 +1,3198 @@
+{
+    "time": 0.0,
+    "max_run_time": 10000.0,
+    "log_level": 20,
+    "team_configs": {
+        "RED": {
+            "link_update_interval": 10.0,
+            "heartbeat_interval": 5.0,
+            "active_recon_range": 3000.0,
+            "active_recon_width": 6.283185307179586,
+            "active_recon_interval": 5.0,
+            "strike_range": 2000.0,
+            "strike_range_width": 4.71238898038469,
+            "strike_interval": 3.0,
+            "jamming_duration": 10.0,
+            "freq_bands": [
+                {
+                    "name": "LINK11_HF",
+                    "freq_min": 2000000.0,
+                    "freq_max": 29999900.0,
+                    "protocol_type": "LINK11",
+                    "split_interval": 100000.0,
+                    "n_split": 64
+                },
+                {
+                    "name": "LINK11_UHF",
+                    "freq_min": 225000000.0,
+                    "freq_max": 399975000.0,
+                    "protocol_type": "LINK11",
+                    "split_interval": 1000000.0,
+                    "n_split": 64
+                },
+                {
+                    "name": "LINK16_UHF",
+                    "freq_min": 960000000.0,
+                    "freq_max": 1215000000.0,
+                    "protocol_type": "LINK16",
+                    "split_interval": 3000000.0,
+                    "n_split": 64
+                }
+            ],
+            "freq_hop_table_type": "MSEQ",
+            "antenna_config": {
+                "max_gain": 5.0,
+                "min_gain": -13.5,
+                "azimuth_width": 1.5,
+                "elevation_width": 1.0,
+                "azimuth_decay": 0.5,
+                "elevation_decay": 0.5
+            },
+            "task_assign_interval": 20.0,
+            "task_reconstruction_type": null,
+            "topology_construction_type": "MINIMUM_SPANNING_TREE"
+        },
+        "BLUE": {
+            "link_update_interval": 10.0,
+            "heartbeat_interval": 5.0,
+            "active_recon_range": 3000.0,
+            "active_recon_width": 6.283185307179586,
+            "active_recon_interval": 5.0,
+            "strike_range": 2000.0,
+            "strike_range_width": 4.71238898038469,
+            "strike_interval": 3.0,
+            "jamming_duration": 10.0,
+            "freq_bands": [
+                {
+                    "name": "LINK11_HF",
+                    "freq_min": 2000000.0,
+                    "freq_max": 29999900.0,
+                    "protocol_type": "LINK11",
+                    "split_interval": 100000.0,
+                    "n_split": 64
+                },
+                {
+                    "name": "LINK11_UHF",
+                    "freq_min": 225000000.0,
+                    "freq_max": 399975000.0,
+                    "protocol_type": "LINK11",
+                    "split_interval": 1000000.0,
+                    "n_split": 64
+                },
+                {
+                    "name": "LINK16_UHF",
+                    "freq_min": 960000000.0,
+                    "freq_max": 1215000000.0,
+                    "protocol_type": "LINK16",
+                    "split_interval": 3000000.0,
+                    "n_split": 64
+                }
+            ],
+            "freq_hop_table_type": "MSEQ",
+            "antenna_config": {
+                "max_gain": 5.0,
+                "min_gain": -13.5,
+                "azimuth_width": 1.5,
+                "elevation_width": 1.0,
+                "azimuth_decay": 0.5,
+                "elevation_decay": 0.5
+            },
+            "task_assign_interval": 20.0,
+            "task_reconstruction_type": null,
+            "topology_construction_type": "MINIMUM_SPANNING_TREE"
+        }
+    },
+    "unit_datas": [
+        {
+            "uid": 0,
+            "team": "RED",
+            "pose": {
+                "roll": 0.0,
+                "pitch": 0.0,
+                "yaw": 0.0,
+                "lon": 118.6,
+                "lat": 25.5,
+                "alt": 1000.0
+            },
+            "type": "COMMAND",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ],
+            "all_tasks": [
+                {
+                    "type": "STRIKE",
+                    "tid": 0,
+                    "target_uid": 41,
+                    "exec_uids": [],
+                    "position": {
+                        "lon": 118.4,
+                        "lat": 25.5,
+                        "alt": 1000.0
+                    },
+                    "resources": {
+                        "recon": 3.0,
+                        "strike": 3.0,
+                        "jam": 0,
+                        "comm": 1.0
+                    },
+                    "priority": 5
+                },
+                {
+                    "type": "RECON",
+                    "tid": 1,
+                    "target_uid": 41,
+                    "exec_uids": [],
+                    "position": {
+                        "lon": 118.36501383492407,
+                        "lat": 25.560045115215026,
+                        "alt": 1041.585353191942
+                    },
+                    "resources": {
+                        "recon": 3.0,
+                        "strike": 0,
+                        "jam": 0,
+                        "comm": 0
+                    },
+                    "priority": 2
+                },
+                {
+                    "type": "RECON",
+                    "tid": 2,
+                    "target_uid": 41,
+                    "exec_uids": [],
+                    "position": {
+                        "lon": 118.3423988806073,
+                        "lat": 25.537694061090857,
+                        "alt": 938.9257789021358
+                    },
+                    "resources": {
+                        "recon": 2.0,
+                        "strike": 0,
+                        "jam": 0,
+                        "comm": 0
+                    },
+                    "priority": 2
+                },
+                {
+                    "type": "STRIKE",
+                    "tid": 3,
+                    "target_uid": 41,
+                    "exec_uids": [],
+                    "position": {
+                        "lon": 118.38915134268626,
+                        "lat": 25.434823127585005,
+                        "alt": 999.6019102521241
+                    },
+                    "resources": {
+                        "recon": 2.0,
+                        "strike": 2.0,
+                        "jam": 0,
+                        "comm": 1.0
+                    },
+                    "priority": 3
+                },
+                {
+                    "type": "STRIKE",
+                    "tid": 4,
+                    "target_uid": 41,
+                    "exec_uids": [],
+                    "position": {
+                        "lon": 118.3799535277199,
+                        "lat": 25.584310902291776,
+                        "alt": 1031.2131977016106
+                    },
+                    "resources": {
+                        "recon": 1.0,
+                        "strike": 2.0,
+                        "jam": 0,
+                        "comm": 1.0
+                    },
+                    "priority": 3
+                },
+                {
+                    "type": "STRIKE",
+                    "tid": 5,
+                    "target_uid": 41,
+                    "exec_uids": [],
+                    "position": {
+                        "lon": 118.32598474551718,
+                        "lat": 25.456288078563926,
+                        "alt": 1013.8176123481244
+                    },
+                    "resources": {
+                        "recon": 1.0,
+                        "strike": 3.0,
+                        "jam": 0,
+                        "comm": 1.0
+                    },
+                    "priority": 3
+                },
+                {
+                    "type": "JAM",
+                    "tid": 6,
+                    "target_uid": 41,
+                    "exec_uids": [],
+                    "position": {
+                        "lon": 118.3736822768412,
+                        "lat": 25.48198634277393,
+                        "alt": 1030.0307549554855
+                    },
+                    "resources": {
+                        "recon": 1.0,
+                        "strike": 0,
+                        "jam": 2.0,
+                        "comm": 1.0
+                    },
+                    "priority": 1
+                },
+                {
+                    "type": "JAM",
+                    "tid": 7,
+                    "target_uid": 41,
+                    "exec_uids": [],
+                    "position": {
+                        "lon": 118.37682708615957,
+                        "lat": 25.5803531325171,
+                        "alt": 1046.9687919477
+                    },
+                    "resources": {
+                        "recon": 1.0,
+                        "strike": 0,
+                        "jam": 1.0,
+                        "comm": 1.0
+                    },
+                    "priority": 1
+                },
+                {
+                    "type": "JAM",
+                    "tid": 8,
+                    "target_uid": 41,
+                    "exec_uids": [],
+                    "position": {
+                        "lon": 118.42348149485478,
+                        "lat": 25.448430165856443,
+                        "alt": 1070.6188517315313
+                    },
+                    "resources": {
+                        "recon": 1.0,
+                        "strike": 0,
+                        "jam": 2.0,
+                        "comm": 1.0
+                    },
+                    "priority": 1
+                },
+                {
+                    "type": "JAM",
+                    "tid": 9,
+                    "target_uid": 41,
+                    "exec_uids": [],
+                    "position": {
+                        "lon": 118.44830196762128,
+                        "lat": 25.56180558665596,
+                        "alt": 983.0359175372869
+                    },
+                    "resources": {
+                        "recon": 1.0,
+                        "strike": 0,
+                        "jam": 3.0,
+                        "comm": 1.0
+                    },
+                    "priority": 1
+                }
+            ]
+        },
+        {
+            "uid": 1,
+            "team": "RED",
+            "pose": {
+                "roll": 2.9904679940570444,
+                "pitch": -0.6276630849029687,
+                "yaw": -1.837036593578696,
+                "lon": 118.55226562949319,
+                "lat": 25.52246251631025,
+                "alt": 1090.8074286105111
+            },
+            "type": "RECON",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 2,
+            "team": "RED",
+            "pose": {
+                "roll": -0.6077988698415244,
+                "pitch": 1.4504368761319606,
+                "yaw": -3.05879871897887,
+                "lon": 118.68044303080865,
+                "lat": 25.510569574801142,
+                "alt": 982.2754262648523
+            },
+            "type": "RECON",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 3,
+            "team": "RED",
+            "pose": {
+                "roll": 2.1693725945387277,
+                "pitch": -2.72576007886878,
+                "yaw": 0.8854477896646697,
+                "lon": 118.60378910358257,
+                "lat": 25.511375127071283,
+                "alt": 1071.4282385949045
+            },
+            "type": "RECON",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 4,
+            "team": "RED",
+            "pose": {
+                "roll": -0.3703486321875613,
+                "pitch": -1.4952140456587635,
+                "yaw": -2.9280595183999543,
+                "lon": 118.5315984433774,
+                "lat": 25.544419030212907,
+                "alt": 999.1642113830894
+            },
+            "type": "RECON",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 5,
+            "team": "RED",
+            "pose": {
+                "roll": -1.7256046290196378,
+                "pitch": -0.26511828415581995,
+                "yaw": -0.7922868793823867,
+                "lon": 118.65166047441365,
+                "lat": 25.42796704963078,
+                "alt": 1094.9524273984134
+            },
+            "type": "RECON",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 6,
+            "team": "RED",
+            "pose": {
+                "roll": -0.7454761047163325,
+                "pitch": -3.0727370452269294,
+                "yaw": 2.449863593974219,
+                "lon": 118.6119173570761,
+                "lat": 25.55062492742086,
+                "alt": 1090.3175441771746
+            },
+            "type": "RECON",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 7,
+            "team": "RED",
+            "pose": {
+                "roll": -1.9236094520756801,
+                "pitch": 1.1459711584731433,
+                "yaw": -2.0767118881581066,
+                "lon": 118.6176631328673,
+                "lat": 25.451188973707215,
+                "alt": 1035.5839540436864
+            },
+            "type": "RECON",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 8,
+            "team": "RED",
+            "pose": {
+                "roll": -1.886697650616613,
+                "pitch": 2.5532614871916754,
+                "yaw": 2.604782511245112,
+                "lon": 118.54557827718432,
+                "lat": 25.44983545098858,
+                "alt": 1099.186830226332
+            },
+            "type": "RECON",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 9,
+            "team": "RED",
+            "pose": {
+                "roll": -1.7451876595482432,
+                "pitch": -0.7142249594252212,
+                "yaw": -2.6193630608386966,
+                "lon": 118.56456007915655,
+                "lat": 25.576695949572784,
+                "alt": 1037.7113593807444
+            },
+            "type": "RECON",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 10,
+            "team": "RED",
+            "pose": {
+                "roll": -2.0310459639056537,
+                "pitch": 0.060217964729972984,
+                "yaw": -0.6014586832483126,
+                "lon": 118.58841939347005,
+                "lat": 25.455562556239997,
+                "alt": 1076.501227049157
+            },
+            "type": "RECON",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 11,
+            "team": "RED",
+            "pose": {
+                "roll": 2.826500762544378,
+                "pitch": 2.2721200137200706,
+                "yaw": 0.5184014372748917,
+                "lon": 118.52600032911361,
+                "lat": 25.46208270676587,
+                "alt": 1014.3515786509961
+            },
+            "type": "RECON",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 12,
+            "team": "RED",
+            "pose": {
+                "roll": 0.5021341484388477,
+                "pitch": -2.6180858949175074,
+                "yaw": -0.971584290122705,
+                "lon": 118.6843631100898,
+                "lat": 25.48297989803781,
+                "alt": 1056.8145883316174
+            },
+            "type": "RECON",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 13,
+            "team": "RED",
+            "pose": {
+                "roll": 1.0094119419727559,
+                "pitch": 0.9348519653628271,
+                "yaw": -2.365500549319822,
+                "lon": 118.60232897766157,
+                "lat": 25.501780667712826,
+                "alt": 1025.535644615069
+            },
+            "type": "RECON",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 14,
+            "team": "RED",
+            "pose": {
+                "roll": -0.26689832107760614,
+                "pitch": -1.4067076545067136,
+                "yaw": 2.6265467789383914,
+                "lon": 118.56347052568606,
+                "lat": 25.473358016379112,
+                "alt": 1094.0764848990366
+            },
+            "type": "RECON",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 15,
+            "team": "RED",
+            "pose": {
+                "roll": -2.176615872117294,
+                "pitch": -3.041533268231695,
+                "yaw": 1.509535663790193,
+                "lon": 118.58000984094238,
+                "lat": 25.532324748245397,
+                "alt": 978.6830475041643
+            },
+            "type": "RECON",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 16,
+            "team": "RED",
+            "pose": {
+                "roll": 2.7793224193214208,
+                "pitch": 1.8298651926779241,
+                "yaw": -0.2057645264973451,
+                "lon": 118.65066474494496,
+                "lat": 25.573709070547938,
+                "alt": 944.484143470414
+            },
+            "type": "STRIKE",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 17,
+            "team": "RED",
+            "pose": {
+                "roll": -3.0698146384340315,
+                "pitch": 2.7765912620177096,
+                "yaw": -2.487550588965406,
+                "lon": 118.59282094499015,
+                "lat": 25.529406491076717,
+                "alt": 1072.1192732453346
+            },
+            "type": "STRIKE",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 18,
+            "team": "RED",
+            "pose": {
+                "roll": 1.311861413522264,
+                "pitch": -0.6622265718862224,
+                "yaw": -0.13282054613500982,
+                "lon": 118.58218275885682,
+                "lat": 25.57190941414832,
+                "alt": 1009.8366006948054
+            },
+            "type": "STRIKE",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 19,
+            "team": "RED",
+            "pose": {
+                "roll": -0.445868425587852,
+                "pitch": -2.5583063169915814,
+                "yaw": -2.9618482457890116,
+                "lon": 118.58109140954708,
+                "lat": 25.559998045906287,
+                "alt": 1078.964577565901
+            },
+            "type": "STRIKE",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 20,
+            "team": "RED",
+            "pose": {
+                "roll": -2.5335427131715456,
+                "pitch": -1.9798582735768588,
+                "yaw": -1.598352878782966,
+                "lon": 118.64079638596883,
+                "lat": 25.452485079135336,
+                "alt": 982.0999062508345
+            },
+            "type": "STRIKE",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 21,
+            "team": "RED",
+            "pose": {
+                "roll": -0.7079262445307135,
+                "pitch": -2.2044545253076784,
+                "yaw": -2.7712026524906994,
+                "lon": 118.58292206938492,
+                "lat": 25.526371797829125,
+                "alt": 1065.3677173834294
+            },
+            "type": "STRIKE",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 22,
+            "team": "RED",
+            "pose": {
+                "roll": 0.8227022505629211,
+                "pitch": 0.6249599126700196,
+                "yaw": -1.7299443566423962,
+                "lon": 118.60427721008305,
+                "lat": 25.43197828722121,
+                "alt": 1049.7056552739814
+            },
+            "type": "STRIKE",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 23,
+            "team": "RED",
+            "pose": {
+                "roll": 1.3829787749656308,
+                "pitch": 2.5567182268336515,
+                "yaw": 2.7314565782959077,
+                "lon": 118.60843950575742,
+                "lat": 25.53306565396477,
+                "alt": 1188.0
+            },
+            "type": "STRIKE",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 24,
+            "team": "RED",
+            "pose": {
+                "roll": -3.0215440476112003,
+                "pitch": -1.8068944140303809,
+                "yaw": -0.6873197683089831,
+                "lon": 118.55625693847368,
+                "lat": 25.495938664804772,
+                "alt": 1061.2428819779307
+            },
+            "type": "STRIKE",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 25,
+            "team": "RED",
+            "pose": {
+                "roll": 2.4059462776739258,
+                "pitch": -0.21596805026681087,
+                "yaw": 0.3822610218820768,
+                "lon": 118.62017365765865,
+                "lat": 25.448981066183748,
+                "alt": 1056.4481940018013
+            },
+            "type": "STRIKE",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 26,
+            "team": "RED",
+            "pose": {
+                "roll": 1.7983126717091684,
+                "pitch": -1.2780145076190206,
+                "yaw": 2.4512180984811307,
+                "lon": 118.61407764192208,
+                "lat": 25.578640482141772,
+                "alt": 1336.0
+            },
+            "type": "JAM",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 27,
+            "team": "RED",
+            "pose": {
+                "roll": -1.093370480817471,
+                "pitch": 0.8114514326684001,
+                "yaw": -2.95088276870249,
+                "lon": 118.64706451344735,
+                "lat": 25.523913668941923,
+                "alt": 903.6333009684458
+            },
+            "type": "JAM",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 28,
+            "team": "RED",
+            "pose": {
+                "roll": -1.5902968546487974,
+                "pitch": -2.0015705926044767,
+                "yaw": -0.294475600430117,
+                "lon": 118.64076932100193,
+                "lat": 25.55976341785125,
+                "alt": 928.3025210397318
+            },
+            "type": "JAM",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 29,
+            "team": "RED",
+            "pose": {
+                "roll": 0.5410270302555338,
+                "pitch": -2.9866001647426197,
+                "yaw": 0.6412114533135083,
+                "lon": 118.60503215193958,
+                "lat": 25.428916207983782,
+                "alt": 1044.5624883687124
+            },
+            "type": "JAM",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 30,
+            "team": "RED",
+            "pose": {
+                "roll": 1.0509447433004233,
+                "pitch": -0.8031822459816222,
+                "yaw": -3.1338899633207546,
+                "lon": 118.57481336552314,
+                "lat": 25.562417919446997,
+                "alt": 1044.1073133861646
+            },
+            "type": "JAM",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 31,
+            "team": "RED",
+            "pose": {
+                "roll": -2.9241855591340506,
+                "pitch": 1.185591724967182,
+                "yaw": 0.015638005774073704,
+                "lon": 118.61679183001064,
+                "lat": 25.46069694424607,
+                "alt": 974.1162573089823
+            },
+            "type": "JAM",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 32,
+            "team": "RED",
+            "pose": {
+                "roll": 1.1376670906068886,
+                "pitch": -1.9273271936928007,
+                "yaw": -1.4404121721686753,
+                "lon": 118.6088356820858,
+                "lat": 25.425350398154638,
+                "alt": 982.7686976408586
+            },
+            "type": "JAM",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 33,
+            "team": "RED",
+            "pose": {
+                "roll": 0.7718930119791327,
+                "pitch": -1.4782265895193205,
+                "yaw": -1.6439888185785794,
+                "lon": 118.64949689345788,
+                "lat": 25.560962127223092,
+                "alt": 908.7428092621267
+            },
+            "type": "JAM",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 34,
+            "team": "RED",
+            "pose": {
+                "roll": -1.9653265538758147,
+                "pitch": -2.4855141020130818,
+                "yaw": 0.43928269438137724,
+                "lon": 118.56657628388379,
+                "lat": 25.55510331420349,
+                "alt": 1079.1259261602536
+            },
+            "type": "JAM",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 35,
+            "team": "RED",
+            "pose": {
+                "roll": -2.2622387589465562,
+                "pitch": -0.5114973132855347,
+                "yaw": 2.026689216216494,
+                "lon": 118.58021325017134,
+                "lat": 25.552292107264932,
+                "alt": 1099.7114220950752
+            },
+            "type": "JAM",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 36,
+            "team": "RED",
+            "pose": {
+                "roll": -1.608256039159269,
+                "pitch": 2.4240986699025253,
+                "yaw": 1.709734672000435,
+                "lon": 118.55174753781968,
+                "lat": 25.47178026416023,
+                "alt": 937.0564691601321
+            },
+            "type": "COMM",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 37,
+            "team": "RED",
+            "pose": {
+                "roll": -1.827423926624535,
+                "pitch": 0.60887761027857,
+                "yaw": 0.9448194833680095,
+                "lon": 118.65670506379047,
+                "lat": 25.51390756245994,
+                "alt": 1070.7558558220044
+            },
+            "type": "COMM",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 38,
+            "team": "RED",
+            "pose": {
+                "roll": 2.2262950943749438,
+                "pitch": -1.2443135742355074,
+                "yaw": -2.948734673678193,
+                "lon": 118.66070183039521,
+                "lat": 25.54694012355342,
+                "alt": 984.8518934855238
+            },
+            "type": "COMM",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 39,
+            "team": "RED",
+            "pose": {
+                "roll": 2.8006560389272233,
+                "pitch": 1.2503557043178999,
+                "yaw": 1.9513373312875766,
+                "lon": 118.5746442753179,
+                "lat": 25.500060500693657,
+                "alt": 1062.9138763127849
+            },
+            "type": "COMM",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 40,
+            "team": "RED",
+            "pose": {
+                "roll": -0.5076155142439767,
+                "pitch": 0.5986037811831846,
+                "yaw": -1.8901155400768506,
+                "lon": 118.50753492990488,
+                "lat": 25.484320675716635,
+                "alt": 1033.5647190921009
+            },
+            "type": "COMM",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        },
+        {
+            "uid": 41,
+            "team": "BLUE",
+            "pose": {
+                "roll": 0.0,
+                "pitch": 0.0,
+                "yaw": 0.0,
+                "lon": 118.4,
+                "lat": 25.5,
+                "alt": 1000.0
+            },
+            "type": "COMMAND",
+            "antennas": [
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "TRANSMITTER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                },
+                {
+                    "type": "RECEIVER",
+                    "max_gain": 5.0,
+                    "min_gain": -13.5,
+                    "azimuth_width": 1.5,
+                    "elevation_width": 1.0,
+                    "azimuth_decay": 0.5,
+                    "elevation_decay": 0.5
+                }
+            ]
+        }
+    ],
+    "links": [],
+    "max_comm_range": 10000.0,
+    "transmit_interval": 1e-06,
+    "update_interval": 0.1,
+    "simple_record_lifetime": 0.1,
+    "task_lifetime": 200.0,
+    "rocketmq_address": "10.10.20.15:19876",
+    "protocol_sim_address": "10.10.20.15:9000",
+    "enable_protocol_sim": true,
+    "task_assign_address": "192.168.2.26:9200",
+    "topology_construction_address": "10.10.20.15:34561"
+}

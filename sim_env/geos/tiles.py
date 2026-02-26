@@ -2,6 +2,7 @@ import os
 import threading
 from typing import Dict, ClassVar, Optional, Tuple
 from multiprocessing import shared_memory
+from multiprocessing.managers import SharedMemoryManager
 import atexit
 import numpy as np
 import rasterio
@@ -25,6 +26,7 @@ class AsterGDEMTile(BaseModel):
 
     _instances: ClassVar[Dict[str, "AsterGDEMTile"]] = {}
     _lock: ClassVar[threading.Lock] = threading.Lock()
+    _owner_pid: int = PrivateAttr(default_factory=os.getpid)
     
     model_config: ConfigDict = ConfigDict(arbitrary_types_allowed=True)
 
@@ -87,12 +89,12 @@ class AsterGDEMTile(BaseModel):
                 dtype=raw_data.dtype
             )
             
-            # 初始化本地缓存（创建者也需要引用它）
             instance._shm_handle = shm 
             instance._array_cache = shared_arr
+            if os.getpid() == instance._owner_pid:
+                atexit.register(instance.unlink)
             
             cls._instances[name] = instance
-            atexit.register(instance.unlink) 
             return instance
 
     def sample(self, lon: float, lat: float, default_val: float = 0.0) -> float:
@@ -117,7 +119,8 @@ class AsterGDEMTile(BaseModel):
         if self._shm_handle:
             try:
                 self._shm_handle.close()
-                self._shm_handle.unlink()
-                print(f"已释放共享内存 {self._shm_handle.name}")
+                if os.getpid() == self._owner_pid:
+                    self._shm_handle.unlink()
+                    print(f"已释放共享内存 {self._shm_handle.name}")
             except FileNotFoundError:
                 pass

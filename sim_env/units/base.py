@@ -15,7 +15,7 @@ from hla import (
 )
 from ..mobility import Pose
 
-class UnitType(HLAIntEnumDataType):
+class UnitType(NamedEnumMixin, HLAIntEnumDataType):
     """单元类型枚举"""
     BASE = 1
     COMM = 2
@@ -24,7 +24,7 @@ class UnitType(HLAIntEnumDataType):
     STRIKE = 5
     COMMAND = 6
 
-class UnitState(HLAIntEnumDataType):
+class UnitState(NamedEnumMixin, HLAIntEnumDataType):
     """单元状态枚举"""
     IDLE = 0
     MOVING = 1
@@ -36,7 +36,7 @@ class UnitState(HLAIntEnumDataType):
 
 class UnitData(HLAObject, meta_field=HLAObjectClassMetaField()):
     uid: Annotated[int, HLAAttributeMetaField(HLAinteger32BE, sementics="节点ID")]
-    name: Annotated[str, HLAAttributeMetaField(HLAunicodeString, sementics="节点名称")]
+    name: Annotated[Optional[str], HLAAttributeMetaField(HLAunicodeString, sementics="节点名称")] = Field(default=None)
     team: Annotated[Team, HLAAttributeMetaField(Team, sementics="节点所属队伍")]
     type: Annotated[UnitType, HLAAttributeMetaField(UnitType, sementics="节点类型")] = Field(default=UnitType.BASE)
     state: Annotated[UnitState, HLAAttributeMetaField(UnitState, sementics="节点状态")] = Field(default=UnitState.IDLE)
@@ -47,6 +47,8 @@ class UnitData(HLAObject, meta_field=HLAObjectClassMetaField()):
         super().__init__(*args, **kwargs)
         if self.target is None:
             self.target = self.pose
+        if self.name is None:
+            self.name = f"{self.team.name[0]}_{self.type.name}_{self.uid}"
 
     @property
     def alive(self) -> bool:
