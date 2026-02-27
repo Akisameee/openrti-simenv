@@ -73,14 +73,6 @@ class FOMRegistry:
         
         for inter_name, inter_model in cls.interactions.items():
             inter_model.fom_register(interactions_class_root)
-            # interactions_class = ET.SubElement(interactions_class_root, "interactionClass")
-            # ET.SubElement(interactions_class, "name").text = inter_name
-            # ET.SubElement(interactions_class, "sharing").text = "PublishSubscribe"
-            # for field_name, field_info in inter_fields.items():
-            #     actual_type, meta = parse_field_type(field_info.annotation)
-            #     param = ET.SubElement(interactions_class, "parameter")
-            #     ET.SubElement(param, "name").text = field_name
-            #     ET.SubElement(param, "dataType").text = cls.get_hla_type(actual_type)
 
     @classmethod
     def generate_enums(cls: "FOMRegistry", root: ET.Element) -> None:

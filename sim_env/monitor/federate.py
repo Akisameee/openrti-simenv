@@ -9,15 +9,17 @@ from rti1516e import (
     FederationExecutionAlreadyExists
 )
 import logging
+import time
 import multiprocessing
 from pydantic import BaseModel, ConfigDict
 from typing import Dict, List, Tuple, Set, Any, Optional
 
 from hla import HLAFederate
-from .base import Team
-from .configs import SimulationConfig
-from .units import UnitFederate, UnitData, UnitType, UnitDataHandler
-from .links import LinkFederate
+from ..interactions import PlayRequest, PauseRequest, ResetRequest
+from ..base import Team
+from ..configs import SimulationConfig
+from ..units import UnitFederate, UnitData, UnitType, UnitDataHandler
+from ..links import LinkFederate
 
 multiprocessing.set_start_method('spawn', force=True)
 
@@ -47,23 +49,9 @@ class MonitorFederate(HLAFederate):
         self.federates: Dict[str, HLAFederateInstance] = {}
         self.unit_datas: UnitDataHandler = UnitDataHandler()
 
+        self.paused: bool = True
         self.terminated: bool = False
         self.winner: Optional[Team] = None
-
-    def announceSynchronizationPoint(self, label: str, tag: Any):
-        self.rti.synchronizationPointAchieved(label)
-
-    def removeObjectInstance(
-        self,
-        theObject: ObjectInstanceHandle,
-        theUserSuppliedTag: List[bytes],
-        sentOrder: int,
-        theTime: Optional[float],
-        receivedOrder: Optional[int],
-        theHandle: Optional[MessageRetractionHandle],
-        theRemoveInfo: Dict
-    ) -> None:
-        logging.info(f"对象被移除: {theObject}")
 
     @property
     def alive_units(self) -> List[UnitData]:
@@ -75,7 +63,7 @@ class MonitorFederate(HLAFederate):
         unit_type: UnitType = None,
         alive: bool = None
     ) -> List[UnitData]:
-        unit_datas = [d for d in self.unit_datas.values() if d]
+        unit_datas = self.unit_datas.available_units
         if team is not None:
             unit_datas = [unit for unit in unit_datas if unit.team == team]
         if unit_type is not None:
@@ -83,9 +71,23 @@ class MonitorFederate(HLAFederate):
         if alive is not None:
             unit_datas = [unit for unit in unit_datas if unit.alive == alive]
         return unit_datas
+    
+    def play(self) -> None:
+        if self.paused:
+            self.paused = False
+            logging.info("仿真环境开始运行")
+
+    def pause(self) -> None:
+        if not self.paused:
+            self.paused = True
+            logging.info("仿真环境暂停运行")
 
     def initialize(self) -> None:
         self.connect()
+        try:
+            self.destroy_federation(self.config.federation_name)
+            logging.info(f"注销联邦 {self.config.federation_name} 成功")
+        except Exception: pass
         try:
             self.create_federation(self.config.federation_name, self.fom_path)
             logging.info(f"创建联邦 {self.config.federation_name} 成功")
@@ -94,10 +96,8 @@ class MonitorFederate(HLAFederate):
         logging.info(f"加入联邦 {self.config.federation_name} 成功")
 
         UnitData.rti_register_class(self.rti, "*", "*")
-        self.add_handler(UnitData._handle, self.unit_datas)
-        self.enable_time_constrained()
-        self.time_granted = True
-        self.time = 0.0
+        self.bind_discover_instance(UnitData._handle, self.unit_datas.on_discover)
+        self.bind_reflect_attributes(UnitData._handle, self.unit_datas.on_reflect)
 
         for team, team_config in self.config.team_configs.items():
             for idx in range(team_config.n_unit_federate):
@@ -122,15 +122,32 @@ class MonitorFederate(HLAFederate):
                 pass
 
         self.barrier.wait()
+        self.register_sync_point("InitSync")
+        self.wait_sync_point("InitSync")
         self.evoke_all_callbacks()
-        self.register_sync_point("ReadyToRun")
+
+        # 必须在初始数据同步后开启时间约束, 不能让初始数据同步也带上时间标签否则Monitor接收不到
+        self.enable_time_constrained()
+        self.enable_time_regulation(self.config.lookahead)
+
+        self.time_granted = True
+        self.time = 0.0
+        self.register_sync_point("InitComplete")
+        
+        logging.info("初始化完成")
+
+    def resign(self):
+        super().resign()
 
     def _run(self) -> None:
         self.initialize()
-        self.wait_sync_point("ReadyToRun")
+        self.wait_sync_point("InitComplete")
         
         while any(f.process.is_alive() for f in self.federates.values()):
             self.evoke_all_callbacks()
+            if self.paused:
+                time.sleep(0.1)
+                continue
             self.time_advance(self.time + self.config.update_interval)
         for handle, unit_data in self.unit_datas.items():
             logging.info(f"{handle}, {unit_data}")

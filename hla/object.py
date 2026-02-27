@@ -6,13 +6,27 @@ from rti1516e import (
     AttributeHandle,
 )
 import xml.etree.ElementTree as ET
-from typing import Dict, Optional, Set, Tuple, List, Any, ClassVar, Type, Union, Callable
+from typing import Dict, Optional, Set, Tuple, List, Any, ClassVar, Type, Union, TypeVar, Protocol, runtime_checkable
+
 
 from .base import HLABaseModel
 from .types import HLADataType
 from .annotation import HLAObjectClassMetaField, HLAAttributeMetaField
 from .record import HLAFixedRecord
 from .xml_builder import FOMRegistry
+
+
+T = TypeVar("T") 
+
+@runtime_checkable
+class HLAObjectHandler(Protocol[T]):
+    def __getitem__(self, key: ObjectInstanceHandle) -> Optional[T]: ...
+    def __setitem__(self, key: ObjectInstanceHandle, value: Optional[T]) -> None: ...
+    def __contains__(self, key: object) -> bool: ...
+    def __delitem__(self, key: ObjectInstanceHandle) -> None: ...
+    def on_discover(self, handle: ObjectInstanceHandle, name: str): ...
+    def on_remove(self, handle: ObjectInstanceHandle): ...
+    def on_reflect(self, handle: ObjectInstanceHandle, attr_values: Dict[AttributeHandle, bytes]): ...
 
 
 class HLAObject(HLABaseModel):
@@ -110,13 +124,15 @@ class HLAObject(HLABaseModel):
     
     def encode(
         self: "HLAObject",
-        attributes: Union[str, Set[str]]
+        attributes: Union[str, Set[str], Set[AttributeHandle]]
     ) -> Dict[AttributeHandle, bytes]:
         if isinstance(attributes, str):
             if attributes == "*":
                 attributes = set(self.__hla_attr_metas__.keys())
             else:
                 attributes = {attributes}
+        if isinstance(attributes, set) and all(isinstance(attr, AttributeHandle) for attr in attributes):
+            attributes = {self._handles_to_attrs[attr] for attr in attributes}
         return {
             self._attrs_to_handles[attr]: self._encode_attr(attr)
             for attr in attributes if hasattr(self, attr) and getattr(self, attr) is not None
@@ -145,7 +161,7 @@ class HLAObject(HLABaseModel):
     def sync_attrs(
         self,
         rti: RTIambassador,
-        attributes: Union[str, Set[str]],
+        attributes: Union[str, Set[str], Set[AttributeHandle]],
         target_time: Optional[float] = None
     ) -> None:
         if target_time is None:

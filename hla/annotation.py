@@ -22,17 +22,12 @@ HLAUpdateType = Literal["Static", "Periodic", "Conditional", "NA"]
 HLAOwnershipType = Literal["Divest", "Acquire", "DivestAcquire", "NoTransfer"]
 HLASharingType = Literal["Publish", "Subscribe", "PublishSubscribe", "Neither"]
 HLADimensionsType = Union[Literal["NA"], HLADimensionMetaField]
-HLATransportationType = Literal["HLAreliable"]
+HLATransportationType = Literal["HLAreliable", "HLAbestEffort"]
 HLAOrderType = Literal["Receive", "TimeStamp"]
 
 
 @dataclass
 class HLAObjectClassMetaField(HLAMetaField):
-    sementics: Optional[str] = None
-
-
-@dataclass
-class HLAInteractionClassMetaField(HLAMetaField):
     sementics: Optional[str] = None
 
 
@@ -46,11 +41,20 @@ class HLAAttributeMetaField(HLAMetaField):
     transportation: HLATransportationType = "HLAreliable"
     order: HLAOrderType = "TimeStamp"
     sementics: Optional[str] = None
-    
+
+
+@dataclass
+class HLAInteractionClassMetaField(HLAMetaField):
+    sharing: HLASharingType = "PublishSubscribe"
+    transportation: HLATransportationType = "HLAreliable"
+    order: HLAOrderType = "TimeStamp"
+    sementics: Optional[str] = None
+
 
 @dataclass
 class HLAParameterMetaField(HLAMetaField):
     data_type: Type[HLADataType]
+    sementics: Optional[str] = None
 
 
 HLARecordEncodingType = Literal["HLAfixedRecord"]

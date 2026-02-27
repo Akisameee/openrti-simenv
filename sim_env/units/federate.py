@@ -21,7 +21,7 @@ from .handler import UnitDataHandler
 from .base_unit import BaseUnit
 from ..configs import SimulationConfig
 from ..base import Team
-
+from ..interactions import PlayRequest, PauseRequest
 from ..mobility import MobilityManager
 
 logging.basicConfig(
@@ -58,18 +58,6 @@ class UnitFederate(HLAFederate):
         )
 
         self.barrier = barrier
-
-    def removeObjectInstance(
-        self,
-        theObject: ObjectInstanceHandle,
-        theUserSuppliedTag: List[bytes],
-        sentOrder: int,
-        theTime: Optional[float],
-        receivedOrder: Optional[int],
-        theHandle: Optional[MessageRetractionHandle],
-        theRemoveInfo: Dict
-    ) -> None:
-        logging.info(f"对象被移除: {theObject}")
     
     def add_unit(self, unit_data: UnitData) -> None:
         unit_data.rti_register_instance(self.rti)
@@ -85,25 +73,27 @@ class UnitFederate(HLAFederate):
     def initialize(self):
         self.connect()
         logging.info(f"已连接")
-        if self.barrier:
-            self.barrier.wait()
         
         self.handle = self.join_federation(self.config.federation_name)
         logging.info(f"已加入联邦: {self.config.federation_name}, {self.name}")
+        if self.barrier: self.barrier.wait()
 
         UnitData.rti_register_class(self.rti, "*", "*")
-        self.add_handler(UnitData._handle, self.unit_datas)
+        self.bind_discover_instance(UnitData._handle, self.unit_datas.on_discover)
+        self.bind_reflect_attributes(UnitData._handle, self.unit_datas.on_reflect)
+
         for unit_data in self.init_unit_datas:
             self.add_unit(unit_data)
         
+        self.wait_sync_point("InitSync")
         self.enable_time_constrained()
         self.enable_time_regulation(self.config.lookahead)
-
+        
         logging.info(f"初始化完成")
 
     def _run(self) -> None:
         self.initialize()
-        self.wait_sync_point("ReadyToRun")
+        self.wait_sync_point("InitComplete")
 
         while True:
             self.evoke_all_callbacks()

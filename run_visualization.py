@@ -1,7 +1,4 @@
 from hla import FOMRegistry
-from sim_env.mobility import Pose, Position
-from sim_env.units import UnitData, UnitType
-from sim_env.base import Team
 from sim_env.configs import SimulationConfig, get_env
 from visualization import PygameVisualizer
 

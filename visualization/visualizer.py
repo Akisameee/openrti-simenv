@@ -21,12 +21,13 @@ class PygameVisualizer(MonitorFederate):
         self,
         config: SimulationConfig,
         fom_path: str = "./sim_env/simenv.xml",
-        width: int = 2000,
-        height: int = 1200
+        width: int = 2000, height: int = 1200,
+        fps: int = 60
     ) -> None:
         super().__init__(config, fom_path)
         self.width = width
         self.height = height
+        self.fps = fps
         
         # Pygame 初始化
         pygame.init()
@@ -269,6 +270,10 @@ class PygameVisualizer(MonitorFederate):
                     self.camera_follow = False
                 elif event.key == pygame.K_SPACE:
                     self.paused = not self.paused
+                    if self.paused:
+                        self.pause()
+                    else:
+                        self.play()
             
             elif event.type == pygame.MOUSEBUTTONDOWN:
                 if event.button == 1:  # 左键点击
@@ -323,7 +328,7 @@ class PygameVisualizer(MonitorFederate):
         min_distance = float('inf')
         closest_unit: Optional[UnitData] = None
         
-        for unit_data in self.unit_datas.values():
+        for unit_data in self.unit_datas.available_units:
             if unit_data.alive:  # 只选择存活的单位
                 screen_x, screen_y = self.position_to_screen(unit_data.pose)
                 distance = math.sqrt((screen_x - mouse_x)**2 + (screen_y - mouse_y)**2)
@@ -348,7 +353,7 @@ class PygameVisualizer(MonitorFederate):
         if not (pygame.key.get_mods() & pygame.KMOD_CTRL):
             self.selected_units.clear()
         # 检查每个单位是否在选框内
-        for unit_data in self.unit_datas.values():
+        for unit_data in self.unit_datas.available_units:
             if unit_data.alive:
                 screen_x, screen_y = self.position_to_screen(unit_data.pose)
                 if (left <= screen_x <= right and 
@@ -430,6 +435,9 @@ class PygameVisualizer(MonitorFederate):
         
     def render(self) -> None:
         """渲染一帧"""
+        if not self.dirty:
+            return
+        
         # 清屏
         self.screen.fill(Color.WHITE.value)
         
@@ -447,14 +455,15 @@ class PygameVisualizer(MonitorFederate):
         #         except:
         #             pass
         # 绘制所有单位
-        self.unit_shapes = {
-            handle: UnitShape(self, unit_data)
-            for handle, unit_data in self.unit_datas.items()
-            if unit_data is not None
-        }
-        for unit_shape in self.unit_shapes.values():
-            try: unit_shape.draw()
-            except: pass
+        try:
+            self.unit_shapes = {
+                UnitShape(self, unit_data)
+                for unit_data in self.unit_datas.available_units
+            }
+            for unit_shape in self.unit_shapes:
+                try: unit_shape.draw()
+                except: pass
+        except: pass
         
         # 绘制选择框（如果正在拖拽）
         self.draw_selection_box()
@@ -505,17 +514,18 @@ class PygameVisualizer(MonitorFederate):
         self.dirty = True
     
     def _run(self) -> None:
-        """运行可视化主循环"""
         running = True
-        self.paused = False
         self.initialize()
+        self.wait_sync_point("InitComplete")
         
         while running and any(f.process.is_alive() for f in self.federates.values()):
             self.evoke_all_callbacks()
-            if self.time_granted:
-                self.time_advance(self.time + self.config.update_interval, wait=False)
+            if self.paused:
+                time.sleep(1.0 / self.fps)
+            else:
+                if self.time_granted:
+                    self.time_advance(self.time + self.config.update_interval, wait=False)
             running = self.handle_events()
-            if not self.paused and self.dirty:
-                self.render()
-            self.clock.tick(60)
+            self.render()
+            self.clock.tick(self.fps)
         pygame.quit()

@@ -4,46 +4,42 @@ from rti1516e import (
     ObjectInstanceHandle,
     AttributeHandle,
     InteractionClassHandle,
+    ParameterHandle,
     MessageRetractionHandle,
     RTIambassador,
-
-    FederationExecutionAlreadyExists,
     DELETE_OBJECTS
 )
+import sys
+import signal
 import logging
 import multiprocessing
 from pathlib import Path
-from typing import Dict, Optional, Set, Tuple, List, Type, Any, Union, Protocol, TypeVar, runtime_checkable
-
-from .object import HLAObject
+from typing import Dict, Optional, Set, Tuple, List, Type, Any, Callable
 
 
 def _federate_worker(cls: Type["HLAFederate"], args: Any, kwargs: Any) -> None:
+    federate = None
+    def _federate_resign():
+        if federate:
+            try:
+                federate.resign()
+                logging.info(f"已退出联邦")
+            except Exception as e:
+                logging.error(f"退出联邦错误: {e}")
     try:
         federate = cls(*args, **kwargs)
         federate._run()
     except Exception as e:
         logging.error(f"运行错误: {e}")
     finally:
-        try:
-            federate.resign()
-            logging.info(f"已退出联邦")
-        except Exception as e:
-            logging.error(f"退出联邦错误: {e}")
+        _federate_resign()
 
 
-T = TypeVar("T") 
-
-@runtime_checkable
-class ObjectHandler(Protocol[T]):
-    def __getitem__(self, key: ObjectInstanceHandle) -> Optional[T]: ...
-    def __setitem__(self, key: ObjectInstanceHandle, value: Optional[T]) -> None: ...
-    def __contains__(self, key: object) -> bool: ...
-    def __delitem__(self, key: ObjectInstanceHandle) -> None: ...
-    def on_discover(self, handle: ObjectInstanceHandle, name: str): ...
-    def on_remove(self, handle: ObjectInstanceHandle): ...
-    def on_reflect(self, handle: ObjectInstanceHandle, attr_values: Set[Tuple[AttributeHandle, bytes]]): ...
-
+DiscoverInstanceHandler = Callable[["HLAFederate", ObjectInstanceHandle, str], None]
+RemoveInstanceHandler = Callable[["HLAFederate", ObjectInstanceHandle], None]
+ReflectAttributesHandler = Callable[["HLAFederate", ObjectInstanceHandle, Dict[AttributeHandle, bytes]], None]
+ProvideAttributesHandler = Callable[["HLAFederate", ObjectInstanceHandle, Dict[AttributeHandle, bytes]], None]
+ReceiveInteractionHandler = Callable[["HLAFederate", Dict[ParameterHandle, bytes]], None]
 
 class HLAFederate:
     def __init__(
@@ -67,10 +63,14 @@ class HLAFederate:
         self.sync_announced: bool = False
         self.sync_complete: bool = False
 
-        self._handlers: Dict[ObjectClassHandle, ObjectHandler[Any]] = {}
-        self._instance_to_handler: Dict[ObjectInstanceHandle, ObjectHandler[Any]] = {}
+        self._instance_to_class: Dict[ObjectInstanceHandle, ObjectClassHandle] = {}
+        self._discover_instance_handlers: Dict[ObjectClassHandle, DiscoverInstanceHandler] = {}
+        self._remove_instance_handlers: Dict[ObjectClassHandle, RemoveInstanceHandler] = {}
+        self._reflect_attributes_handlers: Dict[ObjectInstanceHandle, ReflectAttributesHandler] = {}
+        self._provide_attributes_handlers: Dict[ObjectInstanceHandle, ReflectAttributesHandler] = {}
+        self._receive_interaction_handlers: Dict[InteractionClassHandle, ReceiveInteractionHandler] = {}
 
-    # --- 同步点回调 ---
+    # --- Synchronization Callbacks ---
     def announceSynchronizationPoint(self, label: str, tag) -> None:
         logging.info(f"收到同步点公告: {label}")
         self.sync_announced = True
@@ -85,7 +85,7 @@ class HLAFederate:
         logging.info(f"联邦已完成同步: {label}")
         self.sync_complete = True
 
-    # --- 时间管理回调 ---
+    # --- Time Regulation Callbacks ---
     def timeRegulationEnabled(self, time: float) -> None:
         self.time_regulating = True
         self.time = time
@@ -98,7 +98,7 @@ class HLAFederate:
         self.time_granted = True
         self.time = time
 
-    # --- 对象管理回调 ---
+    # --- Object Update Callbacks ---
     def discoverObjectInstance(
         self,
         theObject: ObjectInstanceHandle,
@@ -106,10 +106,10 @@ class HLAFederate:
         theObjectInstanceName: str,
         *args
     ) -> None:
-        handler = self._handlers.get(theObjectClass)
+        handler = self._discover_instance_handlers.get(theObjectClass)
         if handler is not None:
-            self._instance_to_handler[theObject] = handler
-            handler.on_discover(theObject, theObjectInstanceName)
+            self._instance_to_class[theObject] = theObjectClass
+            handler(self, theObject, theObjectInstanceName)
         
     def removeObjectInstance(
         self,
@@ -121,9 +121,11 @@ class HLAFederate:
         theHandle: Optional[MessageRetractionHandle],
         theRemoveInfo: Dict
     ) -> None:
-        handler = self._instance_to_handler.get(theObject)
-        if handler is not None:
-            handler.on_remove(theObject)
+        cls = self._instance_to_class.get(theObject)
+        if cls is not None:
+            handler = self._discover_instance_handlers.get(cls)
+            if handler is not None:
+                handler(self, theObject)
 
     def reflectAttributeValues(
         self,
@@ -137,9 +139,11 @@ class HLAFederate:
         theHandle: Optional[MessageRetractionHandle],
         theReflectInfo: Dict
     ) -> None:
-        handler = self._instance_to_handler.get(theObject)
-        if handler is not None:
-            handler.on_reflect(theObject, theAttributeValues)
+        cls = self._instance_to_class.get(theObject)
+        if cls is not None:
+            handler = self._reflect_attributes_handlers.get(cls)
+            if handler is not None:
+                handler(self, theObject, theAttributeValues)
 
     def receiveInteraction(
         self,
@@ -152,17 +156,48 @@ class HLAFederate:
         receivedOrder: Optional[int],
         theHandle: Optional[MessageRetractionHandle],
         theReceiveInfo: Dict
-    ) -> None: ...
+    ) -> None:
+        handler = self._receive_interaction_handlers.get(theInteraction)
+        if handler is not None:
+            handler(self, theParameterValues)
 
-    # --- Python 接口 ---
-    def add_handler(self, class_handle: ObjectClassHandle, handler: ObjectHandler[Any]) -> None:
-        self._handlers[class_handle] = handler
+    def provideAttributeValueUpdate(
+        self,
+        theObject: ObjectInstanceHandle,
+        theAttributes: Set[AttributeHandle],
+        theUserSuppliedTag: List[bytes]
+    ) -> None:
+        cls = self._instance_to_class.get(theObject)
+        if cls is not None:
+            handler = self._provide_attributes_handlers.get(cls)
+            if handler is not None:
+                handler(self, theObject, theAttributes)
 
+    # --- Bind Callbacks ---
+    def bind_discover_instance(self, class_handle: ObjectClassHandle, handler: DiscoverInstanceHandler) -> None:
+        self._discover_instance_handlers[class_handle] = handler
+
+    def bind_remove_instance(self, class_handle: InteractionClassHandle, handler: RemoveInstanceHandler) -> None:
+        self._remove_instance_handlers[class_handle] = handler
+
+    def bind_reflect_attributes(self, instance_handle: ObjectInstanceHandle, handler: ReflectAttributesHandler) -> None:
+        self._reflect_attributes_handlers[instance_handle] = handler
+
+    def bind_provide_attributes(self, instance_handle: ObjectInstanceHandle, handler: ProvideAttributesHandler) -> None:
+        self._provide_attributes_handlers[instance_handle] = handler
+
+    def bind_receive_interaction(self, interaction_handle: InteractionClassHandle, handler: ReceiveInteractionHandler) -> None:
+        self._receive_interaction_handlers[interaction_handle] = handler
+
+    # --- Python Interfaces ---
     def connect(self) -> None:
         self.rti.connect(self, "HLA_EVOKED", self.rtinode_address)
 
     def create_federation(self, federation_name: str, fom_path: Path) -> None:
         self.rti.createFederationExecution(federation_name, fom_path)
+
+    def destroy_federation(self, federation_name: str) -> None:
+        self.rti.destroyFederationExecution(federation_name)
 
     def join_federation(self, federation_name: str) -> FederateHandle:
         return self.rti.joinFederationExecution(self.name, federation_name)

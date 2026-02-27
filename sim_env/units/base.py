@@ -35,13 +35,48 @@ class UnitState(NamedEnumMixin, HLAIntEnumDataType):
 
 
 class UnitData(HLAObject, meta_field=HLAObjectClassMetaField()):
-    uid: Annotated[int, HLAAttributeMetaField(HLAinteger32BE, sementics="节点ID")]
-    name: Annotated[Optional[str], HLAAttributeMetaField(HLAunicodeString, sementics="节点名称")] = Field(default=None)
-    team: Annotated[Team, HLAAttributeMetaField(Team, sementics="节点所属队伍")]
-    type: Annotated[UnitType, HLAAttributeMetaField(UnitType, sementics="节点类型")] = Field(default=UnitType.BASE)
-    state: Annotated[UnitState, HLAAttributeMetaField(UnitState, sementics="节点状态")] = Field(default=UnitState.IDLE)
-    pose: Annotated[Pose, HLAAttributeMetaField(Pose, sementics="节点位置姿态")]
-    target: Annotated[Optional[Pose], HLAAttributeMetaField(Pose, sementics="节点目标")] = Field(default=None)
+    uid: Annotated[int, HLAAttributeMetaField(
+        HLAinteger32BE,
+        transportation="HLAbestEffort",
+        order="Receive",
+        sementics="节点ID"
+    )]
+    name: Annotated[Optional[str], HLAAttributeMetaField(
+        HLAunicodeString,
+        transportation="HLAbestEffort",
+        order="Receive",
+        sementics="节点名称"
+    )] = Field(default=None)
+    team: Annotated[Team, HLAAttributeMetaField(
+        Team,
+        transportation="HLAbestEffort",
+        order="Receive",
+        sementics="节点所属队伍"
+    )]
+    type: Annotated[UnitType, HLAAttributeMetaField(
+        UnitType,
+        transportation="HLAbestEffort",
+        order="Receive",
+        sementics="节点类型"
+    )] = Field(default=UnitType.BASE)
+    state: Annotated[UnitState, HLAAttributeMetaField(
+        UnitState,
+        transportation="HLAbestEffort",
+        order="Receive",
+        sementics="节点状态"
+    )] = Field(default=UnitState.IDLE)
+    pose: Annotated[Pose, HLAAttributeMetaField(
+        Pose,
+        transportation="HLAbestEffort",
+        order="Receive",
+        sementics="节点位置姿态"
+    )]
+    target: Annotated[Optional[Pose], HLAAttributeMetaField(
+        Pose,
+        transportation="HLAbestEffort",
+        order="Receive",
+        sementics="节点目标"
+    )] = Field(default=None)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

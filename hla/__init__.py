@@ -4,10 +4,10 @@ from .base import (
 )
 
 from .annotation import (
-    HLAAttributeMetaField,
-    HLAParameterMetaField,
     HLAObjectClassMetaField,
+    HLAAttributeMetaField,
     HLAInteractionClassMetaField,
+    HLAParameterMetaField,
     HLARecordMetaField,
     HLARecordAttributeMetaField
 )
@@ -21,7 +21,6 @@ from .types import (
 )
 
 from .federate import (
-    ObjectHandler,
     HLAFederate
 )
 
@@ -34,7 +33,13 @@ from .record import (
 )
 
 from .object import (
-    HLAObject
+    HLAObject,
+    HLAObjectHandler,
+)
+
+from .interaction import (
+    HLAInteraction,
+    HLAInteractionHandler
 )
 
 from .xml_builder import (
@@ -45,10 +50,10 @@ __all__ = [
     "HLABaseModel",
     "HLAMetaField",
 
-    "HLAAttributeMetaField",
-    "HLAParameterMetaField",
     "HLAObjectClassMetaField",
+    "HLAAttributeMetaField",
     "HLAInteractionClassMetaField",
+    "HLAParameterMetaField",
     "HLARecordMetaField",
     "HLARecordAttributeMetaField",
     
@@ -58,11 +63,13 @@ __all__ = [
     "HLAunicodeString",
     "HLAIntEnumDataType",
 
-    "ObjectHandler",
     "HLAFederate",
     "HLAFederation",
     "HLAFixedRecord",
     "HLAObject",
+    "HLAObjectHandler",
+    "HLAInteraction",
+    "HLAInteractionHandler",
 
     "FOMRegistry",
 ]
