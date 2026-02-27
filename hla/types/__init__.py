@@ -13,11 +13,16 @@ from .enum import (
     HLAIntEnumDataType
 )
 
+from .array import (
+    HLAvariableArray
+)
+
 __all__ = [
     "HLADataType",
     "HLAPrimitiveDataType",
     "HLAinteger32BE",
     "HLAfloat64BE",
     "HLAunicodeString",
-    "HLAIntEnumDataType"
+    "HLAIntEnumDataType",
+    "HLAvariableArray"
 ]

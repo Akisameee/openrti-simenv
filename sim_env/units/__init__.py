@@ -12,10 +12,16 @@ from .handler import (
     UnitDataHandler
 )
 
+from .base_unit import (
+    BaseUnit
+)
+
+
 __all__ = [
     "UnitType",
     "UnitState",
     "UnitData",
     "UnitFederate",
-    "UnitDataHandler"
+    "UnitDataHandler",
+    "BaseUnit"
 ]

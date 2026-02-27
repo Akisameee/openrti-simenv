@@ -15,8 +15,9 @@ from pydantic import BaseModel, ConfigDict
 from typing import Dict, List, Tuple, Set, Any, Optional
 
 from hla import HLAFederate
-from ..interactions import PlayRequest, PauseRequest, ResetRequest
+from ..interactions import SetWayponitRequest
 from ..base import Team
+from ..mobility import Pose
 from ..configs import SimulationConfig
 from ..units import UnitFederate, UnitData, UnitType, UnitDataHandler
 from ..links import LinkFederate
@@ -82,6 +83,13 @@ class MonitorFederate(HLAFederate):
             self.paused = True
             logging.info("仿真环境暂停运行")
 
+    def set_waypoint(self, uids: List[int], waypoint: Pose) -> None:
+        interaction = SetWayponitRequest(
+            uids=uids,
+            waypoint=waypoint
+        )
+        interaction.send(self.rti)
+
     def initialize(self) -> None:
         self.connect()
         try:
@@ -98,6 +106,8 @@ class MonitorFederate(HLAFederate):
         UnitData.rti_register_class(self.rti, "*", "*")
         self.bind_discover_instance(UnitData._handle, self.unit_datas.on_discover)
         self.bind_reflect_attributes(UnitData._handle, self.unit_datas.on_reflect)
+        SetWayponitRequest.rti_register_class(self.rti, publish=True, subscribe=False)
+        self.bind_receive_interaction(SetWayponitRequest._handle, SetWayponitRequest.on_receive)
 
         for team, team_config in self.config.team_configs.items():
             for idx in range(team_config.n_unit_federate):

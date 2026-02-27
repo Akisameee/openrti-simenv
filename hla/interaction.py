@@ -6,7 +6,7 @@ from rti1516e import (
     MessageRetractionHandle
 )
 import xml.etree.ElementTree as ET
-from typing import TYPE_CHECKING, Dict, Optional, Set, Tuple, List, Any, ClassVar, Type, Union, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Dict, Optional, Set, Tuple, List, TypeVar, ClassVar, Type, Union, Protocol, runtime_checkable
 if TYPE_CHECKING:
     from .federate import HLAFederate
 
@@ -21,6 +21,8 @@ from .xml_builder import FOMRegistry
 class HLAInteractionHandler(Protocol):
     def on_receive(self, federate: "HLAFederate", attr_values: Dict[ParameterHandle, bytes]) -> None: ...
 
+
+T = TypeVar("T", bound="HLAInteraction")
 
 class HLAInteraction(HLABaseModel):
     __hla_meta__: ClassVar[HLAInteractionClassMetaField]
@@ -37,7 +39,7 @@ class HLAInteraction(HLABaseModel):
     
     @classmethod
     def fom_register(
-        cls: Type["HLAInteraction"],
+        cls: Type[T],
         root: ET.Element
     ) -> None:
         node = ET.SubElement(root, "interactionClass")
@@ -72,7 +74,7 @@ class HLAInteraction(HLABaseModel):
 
     @classmethod
     def rti_register_class(
-        cls: Type["HLAInteraction"],
+        cls: Type[T],
         rti: RTIambassador,
         publish: bool = True,
         subscribe: bool = True,
@@ -106,7 +108,7 @@ class HLAInteraction(HLABaseModel):
         super().__init__(*args, **kwargs)
     
     def encode(
-        self: "HLAInteraction",
+        self: T,
         attributes: Union[str, Set[str]]
     ) -> Dict[ParameterHandle, bytes]:
         if isinstance(attributes, str):
@@ -120,7 +122,7 @@ class HLAInteraction(HLABaseModel):
         }
     
     def decode(
-        self: "HLAInteraction",
+        self: T,
         attribute_values: Dict[ParameterHandle, bytes]
     ) -> None:
         for attr_handle, b in attribute_values.items():
@@ -130,10 +132,10 @@ class HLAInteraction(HLABaseModel):
     
     @classmethod
     def from_attrs(
-        cls: Type["HLAInteraction"],
+        cls: Type[T],
         attributes: Dict[ParameterHandle, bytes]
-    ) -> "HLAInteraction":
-        instance: "HLAInteraction" = cls.__new__(cls)
+    ) -> T:
+        instance: T = cls.__new__(cls)
         instance.decode(attributes)
         return instance
 

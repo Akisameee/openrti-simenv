@@ -1,32 +1,38 @@
 from rti1516e import (
+    ObjectInstanceHandle,
     InteractionClassHandle,
     ParameterHandle,
     MessageRetractionHandle
 )
 import logging
-from typing import TYPE_CHECKING, Dict, Annotated
+from typing import TYPE_CHECKING, Dict, Annotated, Set, List, Protocol, runtime_checkable
 if TYPE_CHECKING:
-    from .monitor.federate import MonitorFederate
+    from .units import BaseUnit
 
-from hla import HLAInteraction, HLAInteractionClassMetaField, HLAParameterMetaField, HLAfloat64BE
+from hla import (
+    HLAFederate,
+    HLAInteraction,
+    HLAInteractionClassMetaField,
+    HLAParameterMetaField,
+    HLAfloat64BE,
+    HLAinteger32BE,
+    HLAvariableArray
+)
+from .mobility import Pose, Position
+
+@runtime_checkable
+class UnitDataFederateProtocol(Protocol):
+    units: Dict[int, "BaseUnit"]
 
 
-class PlayRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField(order="Receive")):
-    time: Annotated[float, HLAParameterMetaField(HLAfloat64BE)] = 0.0
+class SetWayponitRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField(order="Receive")):
+    uids: Annotated[List[int], HLAParameterMetaField(HLAvariableArray[HLAinteger32BE])]
+    waypoint: Annotated[Position, HLAParameterMetaField(Position)]
     @classmethod
-    def on_receive(cls, federate: "MonitorFederate", attr_values: Dict[ParameterHandle, bytes]) -> None:
-        if federate.paused:
-            federate.paused = False
-            logging.info("开始运行")
-
-
-class PauseRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField()):
-    time: Annotated[float, HLAParameterMetaField(HLAfloat64BE)] = 0.0
-    @classmethod
-    def on_receive(cls, federate: "MonitorFederate", attr_values: Dict[ParameterHandle, bytes]) -> None:
-        if not federate.paused:
-            federate.paused = True
-            logging.info("暂停运行")
-
-
-class ResetRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField()): pass
+    def on_receive(cls, federate: UnitDataFederateProtocol, attr_values: Dict[ParameterHandle, bytes]) -> None:
+        instance = cls.from_attrs(attr_values)
+        for uid in instance.uids:
+            if uid in federate.units:
+                unit = federate.units[uid]
+                unit.set_force_waypoint(instance.waypoint)
+                logging.info(f"节点: {uid}, 设置路径点: {instance.waypoint}")

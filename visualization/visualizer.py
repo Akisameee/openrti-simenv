@@ -368,14 +368,13 @@ class PygameVisualizer(MonitorFederate):
         # 将屏幕坐标转换为世界坐标
         target_lon, target_lat = self.screen_to_ll(pos[0], pos[1])
         # 为每个选中的单位设置路径点
-        for unit_data in self.selected_units:
-            target_position = Position.from_lla(
-                target_lon, target_lat, unit_data.pose.alt
-            )
-            if (pygame.key.get_mods() & pygame.KMOD_CTRL):
-                unit_data.add_force_waypoint(target_position)
-            else:
-                unit_data.set_force_waypoint(target_position)
+        target_position = Position.from_lla(
+            target_lon, target_lat, 1000
+        )
+        if (pygame.key.get_mods() & pygame.KMOD_CTRL):
+            self.add_waypoint([data.uid for data in self.selected_units], target_position)
+        else:
+            self.set_waypoint([data.uid for data in self.selected_units], target_position)
 
     def drag_map(self, current_pos: Tuple[int, int]) -> None:
         """拖拽地图移动"""
@@ -456,10 +455,10 @@ class PygameVisualizer(MonitorFederate):
         #             pass
         # 绘制所有单位
         try:
-            self.unit_shapes = {
+            self.unit_shapes = [
                 UnitShape(self, unit_data)
                 for unit_data in self.unit_datas.available_units
-            }
+            ]
             for unit_shape in self.unit_shapes:
                 try: unit_shape.draw()
                 except: pass

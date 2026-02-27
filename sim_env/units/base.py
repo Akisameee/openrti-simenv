@@ -81,7 +81,7 @@ class UnitData(HLAObject, meta_field=HLAObjectClassMetaField()):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if self.target is None:
-            self.target = self.pose
+            self.target = self.pose.model_copy()
         if self.name is None:
             self.name = f"{self.team.name[0]}_{self.type.name}_{self.uid}"
 

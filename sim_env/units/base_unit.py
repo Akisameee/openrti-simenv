@@ -191,11 +191,19 @@ class BaseUnit:
     #     self.state = UnitState.DESTROYED
     #     self.logger.info(f"{self.name} 已被摧毁")
 
+    def update(self) -> None:
+        self._handle_mobility_update()
+        step_handler = getattr(self, f"step_{self.state.value}", None)
+        if step_handler: step_handler()
+        if not self.alive:
+            self.state = UnitState.DESTROYED
+            logging.info(f"{self.data.name} 已被摧毁")
+
     def _handle_mobility_update(self) -> None:
         if self.current_route:
             next_target = self.current_route.next_waypoint
             if next_target:
-                self.data.target = next_target
+                self.data.target.patch(next_target)
                 # self.mobility_manager.set_target(next_target)
         # self.mobility_manager.update(self.federate.config.update_interval)
 
@@ -215,7 +223,7 @@ class BaseUnit:
     # --- IDLE 状态 ---
     def on_enter_idle(self, old_state: UnitState):
         self.current_route = None
-        self.mobility_manager.set_target(self.pose.model_copy())
+        self.data.target = self.data.pose.model_copy()
 
     def step_idle(self):
         new_state = self.get_switch_state()
@@ -272,7 +280,7 @@ class BaseUnit:
         task = self.current_task
         self.current_route = DirectRoute(
             self.federate.querier,
-            self.pose,
+            self.data.pose,
             task.position
         )
         logging.debug(
@@ -303,6 +311,12 @@ class BaseUnit:
         if not self.destroy_event.triggered:
             self.destroy_event.succeed()
 
+    def _ensure_posture(self, target: Union[Position, Pose]) -> Pose:
+        if isinstance(target, Position) and not isinstance(target, Pose):
+            target = Pose.from_pos(target, *self.data.pose.rpy)
+            target.azim_elev = self.data.pose.azim_elev_to(target)
+        return target
+    
     def add_force_waypoint(self, target: Union[Position, Pose]) -> None:
         """添加路径点到队列末尾"""
         self.force_moving_routes.append(AirRoute(
@@ -314,13 +328,15 @@ class BaseUnit:
 
     def set_force_waypoint(self, target: Union[Position, Pose]) -> None:
         """覆盖当前路径点，前往新目标"""
-        self.force_moving_routes.clear()
-        self.force_moving_routes.append(DirectRoute(
-            self.federate.querier,
-            self.data.pose,
-            target
-        ))
-        self.state = self.get_switch_state()
+        self.data.target.patch(self._ensure_posture(target))
+        self.data.sync_attrs(self.federate.rti, "target")
+        # self.force_moving_routes.clear()
+        # self.force_moving_routes.append(DirectRoute(
+        #     self.federate.querier,
+        #     self.data.pose,
+        #     target
+        # ))
+        # self.state = self.get_switch_state()
     
     # =========================================================================
     # 通信行为

@@ -8,8 +8,6 @@ from pydantic.fields import FieldInfo
 import xml.etree.ElementTree as ET
 from xml.dom import minidom
 
-from .base import HLABaseModel
-
 T = TypeVar("T", bound=BaseModel)
 
 
@@ -24,7 +22,7 @@ class FOMRegistry:
     objects: Dict[str, Type[FOMRegisterable]] = {}
     interactions: Dict[str, Type[FOMRegisterable]] = {}
     enums: Dict[str, Type[FOMRegisterable]] = {}
-    arrays = {}
+    arrays: Dict[str, Type[FOMRegisterable]] = {}
     
     @classmethod
     def generate_xml(cls: "FOMRegistry", file_path: Path) -> None:
@@ -50,7 +48,7 @@ class FOMRegistry:
     @classmethod
     def generate_records(cls: "FOMRegistry", root: ET.Element) -> None:
         records_root = ET.SubElement(root, "fixedRecordDataTypes")
-        for rec_name, rec_model in cls.records.items():
+        for name, rec_model in cls.records.items():
             rec_model.fom_register(records_root)
 
         
@@ -61,7 +59,7 @@ class FOMRegistry:
         object_class_root = ET.SubElement(objects_root, "objectClass")
         ET.SubElement(object_class_root, "name").text = "HLAobjectRoot"
 
-        for obj_name, obj_model in cls.objects.items():
+        for name, obj_model in cls.objects.items():
             obj_model.fom_register(object_class_root)
 
     @classmethod
@@ -71,7 +69,7 @@ class FOMRegistry:
         interactions_class_root = ET.SubElement(interactions_root, "interactionClass")
         ET.SubElement(interactions_class_root, "name").text = "HLAinteractionRoot"
         
-        for inter_name, inter_model in cls.interactions.items():
+        for name, inter_model in cls.interactions.items():
             inter_model.fom_register(interactions_class_root)
 
     @classmethod
@@ -85,9 +83,5 @@ class FOMRegistry:
     def generate_arrays(cls: "FOMRegistry", root: ET.Element) -> None:
         if not cls.arrays: return
         arr_root = ET.SubElement(root, "arrayDataTypes")
-        for arr_name, item_hla in cls.arrays.items():
-            ad = ET.SubElement(arr_root, "arrayData")
-            ET.SubElement(ad, "name").text = arr_name
-            ET.SubElement(ad, "dataType").text = item_hla
-            ET.SubElement(ad, "cardinality").text = "Dynamic"
-            ET.SubElement(ad, "encoding").text = "HLAvariableArray"
+        for name, array_type in cls.arrays.items():
+            array_type.fom_register(arr_root)

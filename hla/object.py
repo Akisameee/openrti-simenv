@@ -16,17 +16,17 @@ from .record import HLAFixedRecord
 from .xml_builder import FOMRegistry
 
 
-T = TypeVar("T") 
+T = TypeVar("T", bound="HLAObject") 
 
-@runtime_checkable
-class HLAObjectHandler(Protocol[T]):
-    def __getitem__(self, key: ObjectInstanceHandle) -> Optional[T]: ...
-    def __setitem__(self, key: ObjectInstanceHandle, value: Optional[T]) -> None: ...
-    def __contains__(self, key: object) -> bool: ...
-    def __delitem__(self, key: ObjectInstanceHandle) -> None: ...
-    def on_discover(self, handle: ObjectInstanceHandle, name: str): ...
-    def on_remove(self, handle: ObjectInstanceHandle): ...
-    def on_reflect(self, handle: ObjectInstanceHandle, attr_values: Dict[AttributeHandle, bytes]): ...
+# @runtime_checkable
+# class HLAObjectHandler(Protocol[T]):
+#     def __getitem__(self, key: ObjectInstanceHandle) -> Optional[T]: ...
+#     def __setitem__(self, key: ObjectInstanceHandle, value: Optional[T]) -> None: ...
+#     def __contains__(self, key: object) -> bool: ...
+#     def __delitem__(self, key: ObjectInstanceHandle) -> None: ...
+#     def on_discover(self, handle: ObjectInstanceHandle, name: str): ...
+#     def on_remove(self, handle: ObjectInstanceHandle): ...
+#     def on_reflect(self, handle: ObjectInstanceHandle, attr_values: Dict[AttributeHandle, bytes]): ...
 
 
 class HLAObject(HLABaseModel):
@@ -45,7 +45,7 @@ class HLAObject(HLABaseModel):
     
     @classmethod
     def fom_register(
-        cls: Type["HLAObject"],
+        cls: Type[T],
         root: ET.Element
     ) -> None:
         node = ET.SubElement(root, "objectClass")
@@ -80,7 +80,7 @@ class HLAObject(HLABaseModel):
 
     @classmethod
     def rti_register_class(
-        cls: Type["HLAObject"],
+        cls: Type[T],
         rti: RTIambassador,
         publish_attributes: Optional[Union[str, Set[str]]] = None,
         subscribe_attributes: Optional[Union[str, Set[str]]] = None
@@ -123,7 +123,7 @@ class HLAObject(HLABaseModel):
         return self._instance_handle
     
     def encode(
-        self: "HLAObject",
+        self: T,
         attributes: Union[str, Set[str], Set[AttributeHandle]]
     ) -> Dict[AttributeHandle, bytes]:
         if isinstance(attributes, str):
@@ -139,7 +139,7 @@ class HLAObject(HLABaseModel):
         }
     
     def decode(
-        self: "HLAObject",
+        self: T,
         attribute_values: Dict[AttributeHandle, bytes]
     ) -> None:
         for attr_handle, b in attribute_values.items():
@@ -149,11 +149,11 @@ class HLAObject(HLABaseModel):
     
     @classmethod
     def from_attrs(
-        cls: Type["HLAObject"],
+        cls: Type[T],
         attributes: Dict[AttributeHandle, bytes],
         handle: Optional[ObjectInstanceHandle]
-    ) -> "HLAObject":
-        instance: "HLAObject" = cls.__new__(cls)
+    ) -> T:
+        instance: T = cls.__new__(cls)
         instance._instance_handle = handle
         instance.decode(attributes)
         return instance

@@ -21,8 +21,9 @@ from .handler import UnitDataHandler
 from .base_unit import BaseUnit
 from ..configs import SimulationConfig
 from ..base import Team
-from ..interactions import PlayRequest, PauseRequest
+from ..interactions import SetWayponitRequest
 from ..mobility import MobilityManager
+from ..geos import AsterGDEMQuerier
 
 logging.basicConfig(
     level=logging.INFO,
@@ -56,7 +57,8 @@ class UnitFederate(HLAFederate):
             poses=[unit.data.pose for unit in self.units.values()],
             targets=[unit.data.target for unit in self.units.values()]
         )
-
+        self.querier = AsterGDEMQuerier()
+        
         self.barrier = barrier
     
     def add_unit(self, unit_data: UnitData) -> None:
@@ -81,11 +83,14 @@ class UnitFederate(HLAFederate):
         UnitData.rti_register_class(self.rti, "*", "*")
         self.bind_discover_instance(UnitData._handle, self.unit_datas.on_discover)
         self.bind_reflect_attributes(UnitData._handle, self.unit_datas.on_reflect)
+        SetWayponitRequest.rti_register_class(self.rti, publish=False, subscribe=True)
+        self.bind_receive_interaction(SetWayponitRequest._handle, SetWayponitRequest.on_receive)
 
         for unit_data in self.init_unit_datas:
             self.add_unit(unit_data)
         
         self.wait_sync_point("InitSync")
+        self.evoke_all_callbacks()
         self.enable_time_constrained()
         self.enable_time_regulation(self.config.lookahead)
         
@@ -102,6 +107,8 @@ class UnitFederate(HLAFederate):
             self.mobility_manager.update(self.config.update_interval)
             time.sleep(0.1)
             for unit in self.units.values():
+                # unit.update()
+                # unit._handle_mobility_update()
                 unit.data.sync_attrs(self.rti, "pose")
 
             self.time_advance(target_time)

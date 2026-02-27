@@ -151,30 +151,18 @@
         <interactionClass>
             <name>HLAinteractionRoot</name>
             <interactionClass>
-                <name>PlayRequest</name>
+                <name>SetWayponitRequest</name>
                 <sharing>PublishSubscribe</sharing>
                 <transportation>HLAreliable</transportation>
                 <order>Receive</order>
                 <parameter>
-                    <name>time</name>
-                    <dataType>HLAfloat64BE</dataType>
+                    <name>uids</name>
+                    <dataType>HLAinteger32BEArray</dataType>
                 </parameter>
-            </interactionClass>
-            <interactionClass>
-                <name>PauseRequest</name>
-                <sharing>PublishSubscribe</sharing>
-                <transportation>HLAreliable</transportation>
-                <order>TimeStamp</order>
                 <parameter>
-                    <name>time</name>
-                    <dataType>HLAfloat64BE</dataType>
+                    <name>waypoint</name>
+                    <dataType>Position</dataType>
                 </parameter>
-            </interactionClass>
-            <interactionClass>
-                <name>ResetRequest</name>
-                <sharing>PublishSubscribe</sharing>
-                <transportation>HLAreliable</transportation>
-                <order>TimeStamp</order>
             </interactionClass>
         </interactionClass>
     </interactions>
@@ -249,5 +237,13 @@
                 </enumerator>
             </enumeratedData>
         </enumeratedDataTypes>
+        <arrayDataTypes>
+            <arrayData>
+                <name>HLAinteger32BEArray</name>
+                <dataType>HLAinteger32BE</dataType>
+                <cardinality>Dynamic</cardinality>
+                <encoding>HLAvariableArray</encoding>
+            </arrayData>
+        </arrayDataTypes>
     </dataTypes>
 </objectModel>

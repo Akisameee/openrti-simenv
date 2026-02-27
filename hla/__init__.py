@@ -18,6 +18,7 @@ from .types import (
     HLAfloat64BE,
     HLAunicodeString,
     HLAIntEnumDataType,
+    HLAvariableArray
 )
 
 from .federate import (
@@ -33,8 +34,7 @@ from .record import (
 )
 
 from .object import (
-    HLAObject,
-    HLAObjectHandler,
+    HLAObject
 )
 
 from .interaction import (
@@ -62,12 +62,12 @@ __all__ = [
     "HLAfloat64BE",
     "HLAunicodeString",
     "HLAIntEnumDataType",
+    "HLAvariableArray",
 
     "HLAFederate",
     "HLAFederation",
     "HLAFixedRecord",
     "HLAObject",
-    "HLAObjectHandler",
     "HLAInteraction",
     "HLAInteractionHandler",
 

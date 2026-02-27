@@ -13,9 +13,24 @@ from typing import Dict, List, Set, Tuple, Optional
 from hla import HLAFederate
 from .base import UnitData
 
+class UIDProxy:
+    def __init__(self, handler: "UnitDataHandler"):
+        self._handler = handler
+        self._uid_map = handler._uid_map
+
+    def __getitem__(self, uid: str) -> Optional[UnitData]:
+        handle = self._uid_map.get(uid)
+        return self._handler.get(handle)
+    
+    def __contains__(self, uid: str) -> bool:
+        return uid in self._uid_map
+    
+
 class UnitDataHandler(dict[ObjectInstanceHandle, Optional[UnitData]]):
     def __init__(self):
         super().__init__()
+        self._uid_map: Dict[int, UnitData] = {}
+        self.uid_map = UIDProxy(self)
 
     @property
     def available_units(self) -> List[UnitData]:
@@ -38,7 +53,12 @@ class UnitDataHandler(dict[ObjectInstanceHandle, Optional[UnitData]]):
     ) -> None:
         if handle in self:
             if self[handle] is None:
-                self[handle] = UnitData.from_attrs(attr_values, handle)
+                instance = UnitData.from_attrs(attr_values, handle)
+                self[handle] = instance
+                if hasattr(instance, "uid"):
+                    self._uid_map[instance.uid] = self[handle]
+                else:
+                    logging.error(f"无效的节点实例: {instance}")
             else:
                 self[handle].decode(attr_values)
 

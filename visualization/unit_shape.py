@@ -212,14 +212,14 @@ class UnitShape:
                 surface, self.color.alpha(0.5),
                 screen_pos, waypoint_screen_pos, 2
             )
-            # if self.unit_data.current_route:
-            #     if isinstance(self.unit_data.current_route, BaseRoute):
-            #         target_screen_pos = self.position_to_screen(self.unit_data.current_route.target)
-            #         if target_screen_pos != waypoint_screen_pos:
-            #             draw_dashed_line(
-            #                 surface, self.color.alpha(0.5),
-            #                 screen_pos, target_screen_pos
-            #             )
+            if self.unit_data.target:
+                # if isinstance(self.unit_data.current_route, BaseRoute):
+                target_screen_pos = self.position_to_screen(self.unit_data.target)
+                if target_screen_pos != waypoint_screen_pos:
+                    draw_dashed_line(
+                        surface, self.color.alpha(0.5),
+                        screen_pos, target_screen_pos
+                    )
             #     elif isinstance(self.unit_data.current_route, RouteDeque):
             #         last_target_screen_pos = screen_pos
             #         for route in self.unit_data.current_route:
@@ -239,6 +239,6 @@ class UnitShape:
             self.draw_yaw(self.visualizer.screen, unit_screen_pos)
             # if self.unit_data.type != UnitType.JAM:
             #     self.draw_range(self.visualizer.screen, unit_screen_pos)
-            if self.unit_data.uid in self.visualizer.selected_units:
+            if self.unit_data in self.visualizer.selected_units:
                 self.draw_selected(self.visualizer.screen, unit_screen_pos)
             # self.draw_records(self.visualizer.screen, unit_screen_pos)

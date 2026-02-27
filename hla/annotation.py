@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Optional, Annotated, Literal, Union, Type
 
-from .types.primitive import HLADataType
+from .types.base import HLADataType
 from .base import HLAMetaField
 
 
@@ -58,6 +58,7 @@ class HLAParameterMetaField(HLAMetaField):
 
 
 HLARecordEncodingType = Literal["HLAfixedRecord"]
+HLAvariableArrayEncodingType = Literal["HLAvariableArray"]
 
 
 @dataclass
@@ -68,4 +69,14 @@ class HLARecordMetaField(HLAMetaField):
 @dataclass
 class HLARecordAttributeMetaField(HLAMetaField):
     data_type: Type[HLADataType]
+
+HLAVariableArrayCardinalityType = Literal["Dynamic"]
+
+
+@dataclass
+class HLAVariableArrayMetaField(HLAMetaField):
+    data_type: Type[HLADataType]
+    cardinality: HLAVariableArrayCardinalityType = "Dynamic"
+    encoding: HLAvariableArrayEncodingType = "HLAvariableArray"
+    sementics: Optional[str] = None
 
