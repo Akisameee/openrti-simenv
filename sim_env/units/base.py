@@ -37,43 +37,43 @@ class UnitState(NamedEnumMixin, HLAIntEnumDataType):
 class UnitData(HLAObject, meta_field=HLAObjectClassMetaField()):
     uid: Annotated[int, HLAAttributeMetaField(
         HLAinteger32BE,
-        transportation="HLAbestEffort",
+        # transportation="HLAbestEffort",
         order="Receive",
         sementics="节点ID"
     )]
     name: Annotated[Optional[str], HLAAttributeMetaField(
         HLAunicodeString,
-        transportation="HLAbestEffort",
+        # transportation="HLAbestEffort",
         order="Receive",
         sementics="节点名称"
     )] = Field(default=None)
     team: Annotated[Team, HLAAttributeMetaField(
         Team,
-        transportation="HLAbestEffort",
+        # transportation="HLAbestEffort",
         order="Receive",
         sementics="节点所属队伍"
     )]
     type: Annotated[UnitType, HLAAttributeMetaField(
         UnitType,
-        transportation="HLAbestEffort",
+        # transportation="HLAbestEffort",
         order="Receive",
         sementics="节点类型"
     )] = Field(default=UnitType.BASE)
     state: Annotated[UnitState, HLAAttributeMetaField(
         UnitState,
-        transportation="HLAbestEffort",
+        # transportation="HLAbestEffort",
         order="Receive",
         sementics="节点状态"
     )] = Field(default=UnitState.IDLE)
     pose: Annotated[Pose, HLAAttributeMetaField(
         Pose,
-        transportation="HLAbestEffort",
+        # transportation="HLAbestEffort",
         order="Receive",
         sementics="节点位置姿态"
     )]
     target: Annotated[Optional[Pose], HLAAttributeMetaField(
         Pose,
-        transportation="HLAbestEffort",
+        # transportation="HLAbestEffort",
         order="Receive",
         sementics="节点目标"
     )] = Field(default=None)

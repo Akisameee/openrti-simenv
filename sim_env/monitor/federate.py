@@ -103,12 +103,6 @@ class MonitorFederate(HLAFederate):
         self.join_federation(self.config.federation_name)
         logging.info(f"加入联邦 {self.config.federation_name} 成功")
 
-        UnitData.rti_register_class(self.rti, "*", "*")
-        self.bind_discover_instance(UnitData._handle, self.unit_datas.on_discover)
-        self.bind_reflect_attributes(UnitData._handle, self.unit_datas.on_reflect)
-        SetWayponitRequest.rti_register_class(self.rti, publish=True, subscribe=False)
-        self.bind_receive_interaction(SetWayponitRequest._handle, SetWayponitRequest.on_receive)
-
         for team, team_config in self.config.team_configs.items():
             for idx in range(team_config.n_unit_federate):
                 federate_name = f"{self.name}_UnitFederate_{team.name}_{idx}"
@@ -130,8 +124,16 @@ class MonitorFederate(HLAFederate):
                 logging.info(f"启动单元联邦 {federate_name} 成功")
             for idx in range(team_config.n_link_federate):
                 pass
+        
 
+        UnitData.rti_register_class(self.rti, "*", "*")
+        self.bind_discover_instance(UnitData._handle, self.unit_datas.on_discover)
+        self.bind_reflect_attributes(UnitData._handle, self.unit_datas.on_reflect)
+        SetWayponitRequest.rti_register_class(self.rti, publish=True, subscribe=False)
+        self.bind_receive_interaction(SetWayponitRequest._handle, SetWayponitRequest.on_receive)
+        
         self.barrier.wait()
+        
         self.register_sync_point("InitSync")
         self.wait_sync_point("InitSync")
         self.evoke_all_callbacks()
@@ -139,6 +141,7 @@ class MonitorFederate(HLAFederate):
         # 必须在初始数据同步后开启时间约束, 不能让初始数据同步也带上时间标签否则Monitor接收不到
         self.enable_time_constrained()
         self.enable_time_regulation(self.config.lookahead)
+        self.evoke_all_callbacks()
 
         self.time_granted = True
         self.time = 0.0

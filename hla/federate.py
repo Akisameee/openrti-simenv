@@ -123,7 +123,7 @@ class HLAFederate:
     ) -> None:
         cls = self._instance_to_class.get(theObject)
         if cls is not None:
-            handler = self._discover_instance_handlers.get(cls)
+            handler = self._remove_instance_handlers.get(cls)
             if handler is not None:
                 handler(self, theObject)
 
@@ -144,6 +144,10 @@ class HLAFederate:
             handler = self._reflect_attributes_handlers.get(cls)
             if handler is not None:
                 handler(self, theObject, theAttributeValues)
+            else:
+                logging.warning(f"[reflectAttributeValues] Unrecognizable Class: {cls}")
+        else:
+            logging.warning(f"[reflectAttributeValues] Unrecognizable Instance: {theObject}")
 
     def receiveInteraction(
         self,

@@ -1,21 +1,25 @@
 import numpy as np
 from pyproj import Transformer
-from typing import List, Dict, Optional
+from typing import TYPE_CHECKING, List, Dict, Optional
+if TYPE_CHECKING:
+    from ..units import UnitData
 
 from .base import Pose
 
 class MobilityManager:
     def __init__(
         self,
-        poses: List[Pose],
-        targets: List[Optional[Pose]],
+        # poses: List[Pose],
+        # targets: List[Optional[Pose]],
+        unit_datas: List["UnitData"],
         kp_rho: float = 1.0,    # 距离增益
         kp_alpha: float = 3.0,  # 目标方向夹角增益
         kp_beta: float = -0.5,  # 最终朝向偏差增益
         kp_z: float = 2.0       # 高度 P 控制增益
     ):
-        self.poses = poses
-        self.targets = targets
+        # self.poses = poses
+        # self.targets = targets
+        self.unit_datas = unit_datas
 
         self._lla_to_utm: Transformer = Pose._lla_to_utm
         self._utm_to_lla: Transformer = Pose._utm_to_lla
@@ -25,9 +29,11 @@ class MobilityManager:
         self.kp_beta = kp_beta
         self.kp_z = kp_z
     
-    def add(self, pose: Pose, target: Optional[Pose] = None) -> None:
-        self.poses.append(pose)
-        self.targets.append(target)
+    # def add(self, pose: Pose, target: Optional[Pose] = None) -> None:
+    #     self.poses.append(pose)
+    #     self.targets.append(target)
+    def add(self, unit_data: "UnitData") -> None:
+        self.unit_datas.append(unit_data)
 
     @staticmethod
     def _normalize_angle(angle: np.ndarray) -> np.ndarray:
@@ -38,28 +44,28 @@ class MobilityManager:
         """
         使用 NumPy 批量更新所有 Pose 的位置和姿态
         """
-        n = len(self.poses)
+        n = len(self.unit_datas)
         if n == 0:
             return
 
         # 1. 提取当前状态矩阵 (N, 6) -> x, y, z, roll, pitch, yaw
         # 注：这里使用 .enu 属性获取投影坐标
         states = np.zeros((n, 6))
-        valid_mask = np.array([t is not None for t in self.targets])
+        valid_mask = np.array([data.target is not None for data in self.unit_datas])
         
         if not np.any(valid_mask):
             return
 
-        for i, p in enumerate(self.poses):
-            states[i, :3] = p.enu
-            states[i, 3:] = p.rpy
+        for i, data in enumerate(self.unit_datas):
+            states[i, :3] = data.pose.enu
+            states[i, 3:] = data.pose.rpy
 
         # 2. 提取目标状态矩阵
         targets_mat = np.zeros((n, 4)) # target_x, target_y, target_z, target_yaw
-        for i, t in enumerate(self.targets):
-            if t is not None:
-                targets_mat[i, :3] = t.enu
-                targets_mat[i, 3] = t.yaw
+        for i, data in enumerate(self.unit_datas):
+            if data.target is not None:
+                targets_mat[i, :3] = data.target.enu
+                targets_mat[i, 3] = data.target.yaw
 
         # 仅对有目标的 Pose 进行计算
         curr = states[valid_mask]
@@ -114,8 +120,20 @@ class MobilityManager:
         new_pitch = np.zeros_like(new_z) # 简化
 
         # 6. 写回数据到 Pose 对象
-        updated_indices = np.where(valid_mask)[0]
+        updated_indices: List[int] = np.where(valid_mask)[0]
         for idx, i in enumerate(updated_indices):
             # 更新 ENU 会自动通过 setter 触发 LLA 变换
-            self.poses[i].enu = (new_x[idx], new_y[idx], new_z[idx])
-            self.poses[i].rpy = (new_roll[idx], new_pitch[idx], new_yaw[idx])
+            self.unit_datas[i].pose.enu = (new_x[idx], new_y[idx], new_z[idx])
+            self.unit_datas[i].pose.rpy = (new_roll[idx], new_pitch[idx], new_yaw[idx])
+
+    # def update(self, interval: float, speed: float = 5.0) -> None:
+    #     """
+    #     测试用：匀速直线运动
+    #     所有 Pose 将以固定 speed (m/s) 向目标直线移动
+    #     """
+    #     n = len(self.poses)
+    #     if n == 0:
+    #         return
+
+    #     for i, p in enumerate(self.poses):
+    #         self.targets[i].patch(p)

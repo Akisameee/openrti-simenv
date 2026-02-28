@@ -35,4 +35,4 @@ class SetWayponitRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField
             if uid in federate.units:
                 unit = federate.units[uid]
                 unit.set_force_waypoint(instance.waypoint)
-                logging.info(f"节点: {uid}, 设置路径点: {instance.waypoint}")
+                logging.info(f"设置路径点: {uid} -> {instance.waypoint}")

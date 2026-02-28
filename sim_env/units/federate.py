@@ -53,10 +53,7 @@ class UnitFederate(HLAFederate):
         self.unit_datas: UnitDataHandler = UnitDataHandler()
         self.units: Dict[int, BaseUnit] = {}
 
-        self.mobility_manager: MobilityManager = MobilityManager(
-            poses=[unit.data.pose for unit in self.units.values()],
-            targets=[unit.data.target for unit in self.units.values()]
-        )
+        self.mobility_manager: MobilityManager = MobilityManager([])
         self.querier = AsterGDEMQuerier()
         
         self.barrier = barrier
@@ -70,7 +67,7 @@ class UnitFederate(HLAFederate):
         unit = BaseUnit.from_data(self, unit_data)
         self.units[unit.data.uid] = unit
 
-        self.mobility_manager.add(unit.data.pose, unit.data.target)
+        self.mobility_manager.add(unit.data)
 
     def initialize(self):
         self.connect()
@@ -78,7 +75,6 @@ class UnitFederate(HLAFederate):
         
         self.handle = self.join_federation(self.config.federation_name)
         logging.info(f"已加入联邦: {self.config.federation_name}, {self.name}")
-        if self.barrier: self.barrier.wait()
 
         UnitData.rti_register_class(self.rti, "*", "*")
         self.bind_discover_instance(UnitData._handle, self.unit_datas.on_discover)
@@ -86,14 +82,16 @@ class UnitFederate(HLAFederate):
         SetWayponitRequest.rti_register_class(self.rti, publish=False, subscribe=True)
         self.bind_receive_interaction(SetWayponitRequest._handle, SetWayponitRequest.on_receive)
 
+        if self.barrier: self.barrier.wait()
         for unit_data in self.init_unit_datas:
             self.add_unit(unit_data)
         
         self.wait_sync_point("InitSync")
         self.evoke_all_callbacks()
+
         self.enable_time_constrained()
         self.enable_time_regulation(self.config.lookahead)
-        
+        self.evoke_all_callbacks()
         logging.info(f"初始化完成")
 
     def _run(self) -> None:
@@ -110,7 +108,6 @@ class UnitFederate(HLAFederate):
                 # unit.update()
                 # unit._handle_mobility_update()
                 unit.data.sync_attrs(self.rti, "pose")
-
             self.time_advance(target_time)
             logging.info(f"已推进到 {self.time:.1f}s")
 

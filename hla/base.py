@@ -37,6 +37,8 @@ class FastBaseModel(BaseModel):
     def patch(self, model: Type[T]) -> None:
         for name in self.__dict__:
             self.set_attr_fast(name, getattr(model, name))
+        for name in self.__pydantic_private__:
+            self.set_private_attr_fast(name, getattr(model, name))
 
 @dataclass
 class HLAMetaField: pass

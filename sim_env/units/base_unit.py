@@ -223,7 +223,7 @@ class BaseUnit:
     # --- IDLE 状态 ---
     def on_enter_idle(self, old_state: UnitState):
         self.current_route = None
-        self.data.target = self.data.pose.model_copy()
+        # self.data.target.patch(self.data.pose)
 
     def step_idle(self):
         new_state = self.get_switch_state()

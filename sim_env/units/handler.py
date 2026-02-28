@@ -34,7 +34,11 @@ class UnitDataHandler(dict[ObjectInstanceHandle, Optional[UnitData]]):
 
     @property
     def available_units(self) -> List[UnitData]:
-        return [unit for unit in self.values() if unit]
+        return [
+            unit for unit in self.values()
+            # if unit and hasattr(unit, "uid")
+            if unit
+        ]
 
     def on_discover(
         self,
@@ -57,6 +61,7 @@ class UnitDataHandler(dict[ObjectInstanceHandle, Optional[UnitData]]):
                 self[handle] = instance
                 if hasattr(instance, "uid"):
                     self._uid_map[instance.uid] = self[handle]
+                    logging.info(f"已创建节点实例: {instance.uid}")
                 else:
                     logging.error(f"无效的节点实例: {instance}")
             else:
