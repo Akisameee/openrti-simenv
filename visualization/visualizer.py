@@ -188,10 +188,10 @@ class PygameVisualizer(MonitorFederate):
         self.screen.blit(time_text, (self.width - 200, 20))
         
         # 单位数量统计
-        red_alive = len(self.get_units(team=Team.RED, alive=True))
-        blue_alive = len(self.get_units(team=Team.BLUE, alive=True))
-        red_total = len(self.get_units(team=Team.RED))
-        blue_total = len(self.get_units(team=Team.BLUE))
+        red_alive = len(self.unit_datas.get_units(team=Team.RED, alive=True))
+        blue_alive = len(self.unit_datas.get_units(team=Team.BLUE, alive=True))
+        red_total = len(self.unit_datas.get_units(team=Team.RED))
+        blue_total = len(self.unit_datas.get_units(team=Team.BLUE))
         
         count_text = self.font.render(
             f"Red: {red_alive}/{red_total} Blue: {blue_alive}/{blue_total}",
@@ -208,7 +208,7 @@ class PygameVisualizer(MonitorFederate):
                     f"Selected: {selected_unit.name}",
                     True, Color.BLACK.value
                 )
-                self.screen.blit(info_text, (self.width - 350, 80))
+                self.screen.blit(info_text, (self.width - 400, 80))
 
                 lon, lat, alt = selected_unit.pose.lla
                 roll, pitch, yaw = selected_unit.pose.rpy
@@ -217,7 +217,7 @@ class PygameVisualizer(MonitorFederate):
                     f"rpy({roll:.2f}, {pitch:.2f}, {yaw:.2f})",
                     True, Color.BLACK.value
                 )
-                self.screen.blit(unit_info_text, (self.width - 350, 100))
+                self.screen.blit(unit_info_text, (self.width - 400, 100))
 
                 target_lon, target_lat, target_alt = selected_unit.target.lla
                 target_roll, target_pitch, target_yaw = selected_unit.target.rpy
@@ -226,16 +226,16 @@ class PygameVisualizer(MonitorFederate):
                     f"rpy({target_roll:.2f}, {target_pitch:.2f}, {target_yaw:.2f})",
                     True, Color.BLACK.value
                 )
-                self.screen.blit(unit_info_text, (self.width - 350, 120))
+                self.screen.blit(unit_info_text, (self.width - 400, 120))
 
                 unit_info_text = self.font.render(
                     f"State: {selected_unit.state.name}",
                     True, Color.BLACK.value
                 )
-                self.screen.blit(unit_info_text, (self.width - 350, 140))
+                self.screen.blit(unit_info_text, (self.width - 400, 140))
             else:
                 info_text = self.font.render(f"Selected: {selected_count} units", True, Color.BLACK.value)
-            self.screen.blit(info_text, (self.width - 350, 80))
+                self.screen.blit(info_text, (self.width - 400, 80))
         
         # 仿真状态
         if self.terminated:
@@ -270,10 +270,8 @@ class PygameVisualizer(MonitorFederate):
                     self.camera_follow = False
                 elif event.key == pygame.K_SPACE:
                     self.paused = not self.paused
-                    if self.paused:
-                        self.pause()
-                    else:
-                        self.play()
+                    if self.paused: self.pause()
+                    else: self.play()
             
             elif event.type == pygame.MOUSEBUTTONDOWN:
                 if event.button == 1:  # 左键点击
@@ -368,8 +366,9 @@ class PygameVisualizer(MonitorFederate):
         # 将屏幕坐标转换为世界坐标
         target_lon, target_lat = self.screen_to_ll(pos[0], pos[1])
         # 为每个选中的单位设置路径点
+        alt = self.contour_shape.querier.query_point(target_lon, target_lat) + 50.0
         target_position = Position.from_lla(
-            target_lon, target_lat, 1000
+            target_lon, target_lat, alt
         )
         if (pygame.key.get_mods() & pygame.KMOD_CTRL):
             self.add_waypoint([data.uid for data in self.selected_units], target_position)
@@ -513,18 +512,20 @@ class PygameVisualizer(MonitorFederate):
         self.dirty = True
     
     def _run(self) -> None:
-        running = True
         self.initialize()
         self.wait_sync_point("InitComplete")
         
-        while running and any(f.process.is_alive() for f in self.federates.values()):
+        while not self.terminated and any(f.process.is_alive() for f in self.federates.values()):
             self.evoke_all_callbacks()
             if self.paused:
                 time.sleep(1.0 / self.fps)
             else:
                 if self.time_granted:
                     self.time_advance(self.time + self.config.update_interval, wait=False)
+            
             running = self.handle_events()
+            if not running: self.terminate()
+
             self.render()
             self.clock.tick(self.fps)
         pygame.quit()

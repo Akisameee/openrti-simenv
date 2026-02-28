@@ -28,10 +28,9 @@ class UnitState(NamedEnumMixin, HLAIntEnumDataType):
     """单元状态枚举"""
     IDLE = 0
     MOVING = 1
-    FORCE_MOVING = 2
-    RTB = 3
-    EXECUTING = 4
-    DESTROYED = 5
+    RTB = 2
+    EXECUTING = 3
+    DESTROYED = 4
 
 
 class UnitData(HLAObject, meta_field=HLAObjectClassMetaField()):

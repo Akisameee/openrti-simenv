@@ -21,7 +21,11 @@ from .handler import UnitDataHandler
 from .base_unit import BaseUnit
 from ..configs import SimulationConfig
 from ..base import Team
-from ..interactions import SetWayponitRequest
+from ..interactions import (
+    TerminationEvent,
+    SetWaypointRequest,
+    AddWaypointRequest
+)
 from ..mobility import MobilityManager
 from ..geos import AsterGDEMQuerier
 
@@ -53,10 +57,11 @@ class UnitFederate(HLAFederate):
         self.unit_datas: UnitDataHandler = UnitDataHandler()
         self.units: Dict[int, BaseUnit] = {}
 
-        self.mobility_manager: MobilityManager = MobilityManager([])
+        self.mobility_manager: MobilityManager = MobilityManager()
         self.querier = AsterGDEMQuerier()
         
         self.barrier = barrier
+        self.terminated: bool = False
     
     def add_unit(self, unit_data: UnitData) -> None:
         unit_data.rti_register_instance(self.rti)
@@ -67,7 +72,7 @@ class UnitFederate(HLAFederate):
         unit = BaseUnit.from_data(self, unit_data)
         self.units[unit.data.uid] = unit
 
-        self.mobility_manager.add(unit.data)
+        self.mobility_manager.add(unit.data.pose, unit.data.target)
 
     def initialize(self):
         self.connect()
@@ -79,8 +84,12 @@ class UnitFederate(HLAFederate):
         UnitData.rti_register_class(self.rti, "*", "*")
         self.bind_discover_instance(UnitData._handle, self.unit_datas.on_discover)
         self.bind_reflect_attributes(UnitData._handle, self.unit_datas.on_reflect)
-        SetWayponitRequest.rti_register_class(self.rti, publish=False, subscribe=True)
-        self.bind_receive_interaction(SetWayponitRequest._handle, SetWayponitRequest.on_receive)
+        TerminationEvent.rti_register_class(self.rti, publish=False, subscribe=True)
+        self.bind_receive_interaction(TerminationEvent._handle, TerminationEvent.on_receive)
+        SetWaypointRequest.rti_register_class(self.rti, publish=False, subscribe=True)
+        self.bind_receive_interaction(SetWaypointRequest._handle, SetWaypointRequest.on_receive)
+        AddWaypointRequest.rti_register_class(self.rti, publish=False, subscribe=True)
+        self.bind_receive_interaction(AddWaypointRequest._handle, AddWaypointRequest.on_receive)
 
         if self.barrier: self.barrier.wait()
         for unit_data in self.init_unit_datas:
@@ -98,21 +107,20 @@ class UnitFederate(HLAFederate):
         self.initialize()
         self.wait_sync_point("InitComplete")
 
-        while True:
+        while not self.terminated:
             self.evoke_all_callbacks()
             target_time = self.time + self.config.update_interval
+            if target_time > self.config.max_run_time:
+                break
 
             self.mobility_manager.update(self.config.update_interval)
-            time.sleep(0.1)
+            # time.sleep(0.1)
             for unit in self.units.values():
-                # unit.update()
+                unit.update()
                 # unit._handle_mobility_update()
                 unit.data.sync_attrs(self.rti, "pose")
             self.time_advance(target_time)
-            logging.info(f"已推进到 {self.time:.1f}s")
-
-            if self.time > 100.0:
-                break
+            logging.debug(f"已推进到 {self.time:.1f}s")
 
     @classmethod
     def run(

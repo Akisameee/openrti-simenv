@@ -15,7 +15,11 @@ from pydantic import BaseModel, ConfigDict
 from typing import Dict, List, Tuple, Set, Any, Optional
 
 from hla import HLAFederate
-from ..interactions import SetWayponitRequest
+from ..interactions import (
+    TerminationEvent,
+    SetWaypointRequest,
+    AddWaypointRequest
+)
 from ..base import Team
 from ..mobility import Pose
 from ..configs import SimulationConfig
@@ -57,21 +61,6 @@ class MonitorFederate(HLAFederate):
     @property
     def alive_units(self) -> List[UnitData]:
         return [unit for unit in self.unit_datas.values() if unit.alive]
-
-    def get_units(
-        self,
-        team: Team = None,
-        unit_type: UnitType = None,
-        alive: bool = None
-    ) -> List[UnitData]:
-        unit_datas = self.unit_datas.available_units
-        if team is not None:
-            unit_datas = [unit for unit in unit_datas if unit.team == team]
-        if unit_type is not None:
-            unit_datas = [unit for unit in unit_datas if unit.type == unit_type]
-        if alive is not None:
-            unit_datas = [unit for unit in unit_datas if unit.alive == alive]
-        return unit_datas
     
     def play(self) -> None:
         if self.paused:
@@ -83,8 +72,21 @@ class MonitorFederate(HLAFederate):
             self.paused = True
             logging.info("仿真环境暂停运行")
 
+    def terminate(self) -> None:
+        if not self.terminated:
+            TerminationEvent().send(self.rti)
+            self.terminated = True
+            logging.info("仿真环境终止运行")
+
     def set_waypoint(self, uids: List[int], waypoint: Pose) -> None:
-        interaction = SetWayponitRequest(
+        interaction = SetWaypointRequest(
+            uids=uids,
+            waypoint=waypoint
+        )
+        interaction.send(self.rti)
+
+    def add_waypoint(self, uids: List[int], waypoint: Pose) -> None:
+        interaction = AddWaypointRequest(
             uids=uids,
             waypoint=waypoint
         )
@@ -129,9 +131,13 @@ class MonitorFederate(HLAFederate):
         UnitData.rti_register_class(self.rti, "*", "*")
         self.bind_discover_instance(UnitData._handle, self.unit_datas.on_discover)
         self.bind_reflect_attributes(UnitData._handle, self.unit_datas.on_reflect)
-        SetWayponitRequest.rti_register_class(self.rti, publish=True, subscribe=False)
-        self.bind_receive_interaction(SetWayponitRequest._handle, SetWayponitRequest.on_receive)
-        
+        TerminationEvent.rti_register_class(self.rti, publish=True, subscribe=False)
+        self.bind_receive_interaction(TerminationEvent._handle, TerminationEvent.on_receive)
+        SetWaypointRequest.rti_register_class(self.rti, publish=True, subscribe=False)
+        self.bind_receive_interaction(SetWaypointRequest._handle, SetWaypointRequest.on_receive)
+        AddWaypointRequest.rti_register_class(self.rti, publish=True, subscribe=False)
+        self.bind_receive_interaction(AddWaypointRequest._handle, AddWaypointRequest.on_receive)
+
         self.barrier.wait()
         
         self.register_sync_point("InitSync")
@@ -162,5 +168,3 @@ class MonitorFederate(HLAFederate):
                 time.sleep(0.1)
                 continue
             self.time_advance(self.time + self.config.update_interval)
-        for handle, unit_data in self.unit_datas.items():
-            logging.info(f"{handle}, {unit_data}")

@@ -1,4 +1,5 @@
 import numpy as np
+from numpy.typing import NDArray
 from pyproj import Transformer
 from typing import TYPE_CHECKING, List, Dict, Optional
 if TYPE_CHECKING:
@@ -6,134 +7,158 @@ if TYPE_CHECKING:
 
 from .base import Pose
 
+def _normalize_angle_array(angle: NDArray[np.float64]) -> NDArray[np.float64]:
+    """批量归一化角度到 [-pi, pi]"""
+    return (angle + np.pi) % (2 * np.pi) - np.pi
+
+def _compute_kinematics_batch(
+    curr_x: np.ndarray, curr_y: np.ndarray, curr_z: np.ndarray, 
+    curr_yaw: np.ndarray, curr_pitch: np.ndarray,  # [新增] 传入当前 pitch
+    tx: np.ndarray, ty: np.ndarray, tz: np.ndarray, targ_yaw: np.ndarray,
+    kp_rho: np.ndarray, kp_alpha: np.ndarray, kp_beta: np.ndarray, kp_z: np.ndarray,
+    v_max: np.ndarray, interval: float
+):
+    # 计算空间差值
+    dx = tx - curr_x
+    dy = ty - curr_y
+    dz = tz - curr_z
+    rho = np.hypot(dx, dy)
+    dist = np.hypot(rho, dz) # [修改] 真实的 3D 距离，用于计算速度
+
+    # 水平面目标方位角
+    gamma = np.arctan2(dy, dx)
+    alpha = _normalize_angle_array(gamma - curr_yaw)
+    beta = _normalize_angle_array(targ_yaw - gamma)
+
+    # 倒车判定
+    # backwards_mask = np.abs(alpha) > np.pi / 2
+
+    # ==========================================
+    # 核心修改：真实的 Pitch 控制与 Z 轴运动学
+    # ==========================================
+    # 1. 计算目标俯仰角：直行时仰头(pitch>0)上坡；倒车时车尾上坡，车头需要朝下(pitch<0)
+    target_pitch = np.arctan2(dz, rho)
+    # target_pitch[backwards_mask] = np.arctan2(-dz[backwards_mask], rho[backwards_mask])
+
+    # 2. 将原来的 kp_z 作为 Pitch 的 P 控制器增益
+    pitch_error = _normalize_angle_array(target_pitch - curr_pitch)
+    w_pitch = kp_z * pitch_error
+    new_pitch = curr_pitch + w_pitch * interval
+    # 限制 pitch 在垂直范围内，防止翻转死锁
+    new_pitch = np.clip(new_pitch, -np.pi/2 + 0.01, np.pi/2 - 0.01)
+
+    # ==========================================
+    # 速度与航向计算
+    # ==========================================
+    v = kp_rho * dist
+    v = np.minimum(v, v_max)
+    
+    # 倒车逻辑处理
+    # v[backwards_mask] *= -1
+    # alpha[backwards_mask] = _normalize_angle_array(alpha[backwards_mask] + np.pi)
+    # beta[backwards_mask] = _normalize_angle_array(beta[backwards_mask] + np.pi)
+
+    w_yaw = kp_alpha * alpha + kp_beta * beta
+    new_yaw = _normalize_angle_array(curr_yaw + w_yaw * interval)
+
+    # ==========================================
+    # 3D 运动学位置更新
+    # ==========================================
+    # 此时 v 是沿着车头指向的纵向速度。需通过 pitch 分解到水平面 (v_xy) 和垂直轴 (v_z)
+    v_xy = v * np.cos(new_pitch)
+    v_z = v * np.sin(new_pitch)
+
+    new_x = curr_x + v_xy * np.cos(curr_yaw) * interval
+    new_y = curr_y + v_xy * np.sin(curr_yaw) * interval
+    new_z = curr_z + v_z * interval  # Z 轴不再是瞬移，而是受制于俯仰角和车速
+
+    # 模拟转弯倾斜
+    new_roll = -0.5 * w_yaw
+
+    return new_x, new_y, new_z, new_yaw, new_roll, new_pitch
+
+# ==========================================
+# 重构后的 MobilityManager
+# ==========================================
+
 class MobilityManager:
-    def __init__(
-        self,
-        # poses: List[Pose],
-        # targets: List[Optional[Pose]],
-        unit_datas: List["UnitData"],
-        kp_rho: float = 1.0,    # 距离增益
-        kp_alpha: float = 3.0,  # 目标方向夹角增益
-        kp_beta: float = -0.5,  # 最终朝向偏差增益
-        kp_z: float = 2.0       # 高度 P 控制增益
-    ):
-        # self.poses = poses
-        # self.targets = targets
-        self.unit_datas = unit_datas
+    def __init__(self):
+        self.poses: List[Pose] = []
+        self.targets: List[Pose] = []
+        
+        # 将超参数改为列表存储，与 poses 一一对应
+        self.kp_rhos: List[float] = []
+        self.kp_alphas: List[float] = []
+        self.kp_betas: List[float] = []
+        self.kp_zs: List[float] = []
+        self.v_maxs: List[float] = []
 
         self._lla_to_utm: Transformer = Pose._lla_to_utm
         self._utm_to_lla: Transformer = Pose._utm_to_lla
-        # 控制参数
-        self.kp_rho = kp_rho
-        self.kp_alpha = kp_alpha
-        self.kp_beta = kp_beta
-        self.kp_z = kp_z
     
-    # def add(self, pose: Pose, target: Optional[Pose] = None) -> None:
-    #     self.poses.append(pose)
-    #     self.targets.append(target)
-    def add(self, unit_data: "UnitData") -> None:
-        self.unit_datas.append(unit_data)
-
-    @staticmethod
-    def _normalize_angle(angle: np.ndarray) -> np.ndarray:
-        """批量归一化角度到 [-pi, pi]"""
-        return (angle + np.pi) % (2 * np.pi) - np.pi
+    def add(
+        self, 
+        pose: Pose, 
+        target: Pose, 
+        kp_rho: float = 1.0, 
+        kp_alpha: float = 3.0, 
+        kp_beta: float = -0.5, 
+        kp_z: float = 2.0,
+        v_max: float = 200.0  # 新增默认最大速度，可自定义
+    ) -> None:
+        """
+        添加一对 Pose 和 Target 时，一并记录它专属的控制参数。
+        """
+        self.poses.append(pose)
+        self.targets.append(target)
+        
+        self.kp_rhos.append(kp_rho)
+        self.kp_alphas.append(kp_alpha)
+        self.kp_betas.append(kp_beta)
+        self.kp_zs.append(kp_z)
+        self.v_maxs.append(v_max)
 
     def update(self, interval: float) -> None:
-        """
-        使用 NumPy 批量更新所有 Pose 的位置和姿态
-        """
-        n = len(self.unit_datas)
+        n = len(self.poses)
         if n == 0:
             return
 
-        # 1. 提取当前状态矩阵 (N, 6) -> x, y, z, roll, pitch, yaw
-        # 注：这里使用 .enu 属性获取投影坐标
-        states = np.zeros((n, 6))
-        valid_mask = np.array([data.target is not None for data in self.unit_datas])
-        
-        if not np.any(valid_mask):
-            return
+        # 1. 批量提取 LLA 和姿态数据 (指定 dtype 有助于 Numba 类型推导)
+        curr_lla = np.array([p.lla for p in self.poses], dtype=np.float64)
+        curr_rpy = np.array([p.rpy for p in self.poses], dtype=np.float64)
+        targ_lla = np.array([t.lla for t in self.targets], dtype=np.float64)
+        targ_yaw = np.array([t.yaw for t in self.targets], dtype=np.float64)
 
-        for i, data in enumerate(self.unit_datas):
-            states[i, :3] = data.pose.enu
-            states[i, 3:] = data.pose.rpy
+        curr_yaw = curr_rpy[:, 2]
+        curr_pitch = curr_rpy[:, 1]
 
-        # 2. 提取目标状态矩阵
-        targets_mat = np.zeros((n, 4)) # target_x, target_y, target_z, target_yaw
-        for i, data in enumerate(self.unit_datas):
-            if data.target is not None:
-                targets_mat[i, :3] = data.target.enu
-                targets_mat[i, 3] = data.target.yaw
+        # 2. LLA -> UTM
+        curr_x, curr_y, curr_z = self._lla_to_utm.transform(
+            curr_lla[:, 0], curr_lla[:, 1], curr_lla[:, 2]
+        )
+        tx, ty, tz = self._lla_to_utm.transform(
+            targ_lla[:, 0], targ_lla[:, 1], targ_lla[:, 2]
+        )
 
-        # 仅对有目标的 Pose 进行计算
-        curr = states[valid_mask]
-        targ = targets_mat[valid_mask]
-        
-        x, y, z = curr[:, 0], curr[:, 1], curr[:, 2]
-        yaw = curr[:, 5]
-        
-        tx, ty, tz = targ[:, 0], targ[:, 1], targ[:, 2]
-        tyaw = targ[:, 3]
+        # 3. 准备超参数数组
+        arr_kp_rho = np.array(self.kp_rhos, dtype=np.float64)
+        arr_kp_alpha = np.array(self.kp_alphas, dtype=np.float64)
+        arr_kp_beta = np.array(self.kp_betas, dtype=np.float64)
+        arr_kp_z = np.array(self.kp_zs, dtype=np.float64)
+        arr_v_max = np.array(self.v_maxs, dtype=np.float64)
 
-        # 3. 计算误差变量 (MoveToPose 核心)
-        dx = tx - x
-        dy = ty - y
-        rho = np.hypot(dx, dy)
-        
-        # 目标方位角
-        gamma = np.arctan2(dy, dx)
-        
-        # alpha: 目标方向与当前车头的夹角
-        alpha = self._normalize_angle(gamma - yaw)
-        
-        # beta: 目标最终朝向与目标方向的夹角
-        beta = self._normalize_angle(tyaw - gamma)
+        # 4. 调用独立的计算函数 (完美兼容 Numba 编译)
+        new_x, new_y, new_z, new_yaw, new_roll, new_pitch = _compute_kinematics_batch(
+            curr_x, curr_y, curr_z, curr_yaw, curr_pitch,
+            tx, ty, tz, targ_yaw,
+            arr_kp_rho, arr_kp_alpha, arr_kp_beta, arr_kp_z,
+            arr_v_max, interval
+        )
 
-        # 4. 计算控制律 v, w
-        # 允许倒车逻辑：如果 alpha 超过 90 度，反向行驶
-        v = self.kp_rho * rho
-        
-        # 限制 alpha 在 [-pi/2, pi/2] 以支持倒车
-        backwards_mask = np.abs(alpha) > np.pi / 2
-        v[backwards_mask] *= -1
-        # 调整 alpha 以便在倒车时也能正确转向
-        alpha[backwards_mask] = self._normalize_angle(alpha[backwards_mask] + np.pi)
-        beta[backwards_mask] = self._normalize_angle(beta[backwards_mask] + np.pi)
-
-        w = self.kp_alpha * alpha + self.kp_beta * beta
-
-        # 5. 运动学模型积分更新
-        # 更新朝向
-        new_yaw = self._normalize_angle(yaw + w * interval)
-        
-        # 更新位置 (严格受控于当前朝向)
-        new_x = x + v * np.cos(yaw) * interval
-        new_y = y + v * np.sin(yaw) * interval
-        
-        # 垂直位置 P 控制
-        new_z = z + (tz - z) * self.kp_z * interval
-
-        # 更新 Roll/Pitch (根据要求模拟倾斜)
-        new_roll = -0.5 * w  # 模拟转弯时的协调转弯倾斜
-        new_pitch = np.zeros_like(new_z) # 简化
+        # 5. UTM -> LLA
+        new_lla_0, new_lla_1, new_lla_2 = self._utm_to_lla.transform(new_x, new_y, new_z)
 
         # 6. 写回数据到 Pose 对象
-        updated_indices: List[int] = np.where(valid_mask)[0]
-        for idx, i in enumerate(updated_indices):
-            # 更新 ENU 会自动通过 setter 触发 LLA 变换
-            self.unit_datas[i].pose.enu = (new_x[idx], new_y[idx], new_z[idx])
-            self.unit_datas[i].pose.rpy = (new_roll[idx], new_pitch[idx], new_yaw[idx])
-
-    # def update(self, interval: float, speed: float = 5.0) -> None:
-    #     """
-    #     测试用：匀速直线运动
-    #     所有 Pose 将以固定 speed (m/s) 向目标直线移动
-    #     """
-    #     n = len(self.poses)
-    #     if n == 0:
-    #         return
-
-    #     for i, p in enumerate(self.poses):
-    #         self.targets[i].patch(p)
+        for i in range(n):
+            self.poses[i].lla = (new_lla_0[i], new_lla_1[i], new_lla_2[i])
+            self.poses[i].rpy = (new_roll[i], new_pitch[i], new_yaw[i])

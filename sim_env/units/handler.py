@@ -11,7 +11,8 @@ import logging
 from typing import Dict, List, Set, Tuple, Optional
 
 from hla import HLAFederate
-from .base import UnitData
+from .base import UnitData, UnitType
+from ..base import Team
 
 class UIDProxy:
     def __init__(self, handler: "UnitDataHandler"):
@@ -35,10 +36,23 @@ class UnitDataHandler(dict[ObjectInstanceHandle, Optional[UnitData]]):
     @property
     def available_units(self) -> List[UnitData]:
         return [
-            unit for unit in self.values()
-            # if unit and hasattr(unit, "uid")
-            if unit
+            unit for unit in self.values() if unit
         ]
+    
+    def get_units(
+        self,
+        team: Team = None,
+        unit_type: UnitType = None,
+        alive: bool = None
+    ) -> List[UnitData]:
+        unit_datas = self.available_units
+        if team is not None:
+            unit_datas = [unit for unit in unit_datas if unit.team == team]
+        if unit_type is not None:
+            unit_datas = [unit for unit in unit_datas if unit.type == unit_type]
+        if alive is not None:
+            unit_datas = [unit for unit in unit_datas if unit.alive == alive]
+        return unit_datas
 
     def on_discover(
         self,

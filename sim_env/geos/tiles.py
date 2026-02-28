@@ -73,6 +73,7 @@ class AsterGDEMTile(BaseModel):
 
             try:
                 shm = shared_memory.SharedMemory(name=name)
+                shared_arr = np.ndarray(raw_data.shape, dtype=raw_data.dtype, buffer=shm.buf)
                 print(f"已连接共享内存 {shm.name}")
             except FileNotFoundError:
                 shm = shared_memory.SharedMemory(create=True, size=raw_data.nbytes, name=name)

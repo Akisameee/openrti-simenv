@@ -45,15 +45,16 @@ class BaseUnit:
 
         self.current_route: Optional[Union[BaseRoute, RouteDeque[BaseRoute]]] = None
         self.moving_routes: RouteDeque[BaseRoute] = RouteDeque(self)
-        self.force_moving_routes: RouteDeque[BaseRoute] = RouteDeque(self)
 
         self.hp: float = 100.0
-        self._running: bool = False
+        self.step_handler: Callable[[], None] = None
+        self.set_state(self.data.state)
+        self._alley_uids = None
         # self.destroy_event: simpy.Event = env.event()
 
         # self.resources: Resources = Resources()
         # self.records: RecordDeque[Record] = RecordDeque(env)
-        # self.tasks: RecordDeque[Task] = RecordDeque(env, trigger_destroy_event=False)
+        self.tasks: List[Task] = []
         
         # self.allies_pos: RecordDict[int, PositionRecord] = RecordDict(env)
         # self.enemies_pos: RecordDict[int, PositionRecord] = RecordDict(env)
@@ -70,16 +71,7 @@ class BaseUnit:
 
         # self.packet_queue: simpy.Store = simpy.Store(env)
         # self.relay_records: RecordDeque[PacketRecord] = RecordDeque(env)
-    
-    def run(self) -> None:
-        if self._running: return
-        # self.command_uid = self.federate.command_units[self.team].uid
-        self.state = UnitState.IDLE
-        # self.federate.process(self.update_loop())
-        # self.federate.process(self.heartbeat_loop())
-        # self.federate.process(self.action_loop())
-        self._running = True
-        self._alley_uids = None
+        
 
     @property
     def alive(self) -> bool:
@@ -94,7 +86,9 @@ class BaseUnit:
     def check_allies(self, uid: int) -> bool:
         """检查是否是盟友"""
         if not self._alley_uids:
-            self._alley_uids = [unit.uid for unit in self.federate.get_units(team=self.team)]
+            self._alley_uids = [
+                unit.uid for unit in self.federate.unit_datas.get_units(team=self.data.team)
+            ]
         return uid in self._alley_uids
     
     def distance(self, other: 'BaseUnit') -> float:
@@ -166,18 +160,21 @@ class BaseUnit:
     def state(self) -> UnitState:
         return self.data.state
 
-    @state.setter
-    def state(self, new_state: UnitState):
+    def set_state(self, new_state: UnitState):
         if self.data.state == UnitState.DESTROYED:
             print(f"{self.data.name} 已被摧毁, 状态转换失败")
             return
         old_state = self.data.state
-        exit_handler = getattr(self, f"on_exit_{old_state.value}", None)
+        exit_handler = getattr(self, f"on_exit_{old_state.name.lower()}", None)
         if exit_handler: exit_handler()
 
         self.data.state = new_state
-        enter_handler = getattr(self, f"on_enter_{new_state.value}", None)
+        enter_handler = getattr(self, f"on_enter_{new_state.name.lower()}", None)
         if enter_handler: enter_handler(old_state)
+
+        self.step_handler = getattr(self, f"step_{new_state.name.lower()}", None)
+        if new_state != old_state:
+            self.data.sync_attrs(self.federate.rti, "state")
 
     # def update_loop(self) -> Generator[simpy.Timeout, Any, None]:
     #     """统一的主循环: 根据当前状态分发逻辑"""
@@ -193,10 +190,10 @@ class BaseUnit:
 
     def update(self) -> None:
         self._handle_mobility_update()
-        step_handler = getattr(self, f"step_{self.state.value}", None)
-        if step_handler: step_handler()
+        if self.step_handler: self.step_handler()
+        else: self.step_idle()
         if not self.alive:
-            self.state = UnitState.DESTROYED
+            self.set_state(UnitState.DESTROYED)
             logging.info(f"{self.data.name} 已被摧毁")
 
     def _handle_mobility_update(self) -> None:
@@ -204,31 +201,30 @@ class BaseUnit:
             next_target = self.current_route.next_waypoint
             if next_target:
                 self.data.target.patch(next_target)
+                self.data.sync_attrs(self.federate.rti, "target")
                 # self.mobility_manager.set_target(next_target)
         # self.mobility_manager.update(self.federate.config.update_interval)
 
     def get_switch_state(self) -> UnitState:
         """切换状态"""
-        if self.check_enter_force_moving(self.state):
-            return UnitState.FORCE_MOVING
-        if self.check_enter_executing(self.state):
-            return UnitState.EXECUTING
         if self.check_enter_moving(self.state):
             return UnitState.MOVING
-        if self.check_enter_rtb(self.state):
-            return UnitState.RTB
+        if self.check_enter_executing(self.state):
+            return UnitState.EXECUTING
+        # if self.check_enter_rtb(self.state):
+        #     return UnitState.RTB
         else:
             return UnitState.IDLE
 
     # --- IDLE 状态 ---
     def on_enter_idle(self, old_state: UnitState):
         self.current_route = None
-        # self.data.target.patch(self.data.pose)
+        self.data.target.patch(self.data.pose)
 
     def step_idle(self):
         new_state = self.get_switch_state()
         if new_state != self.state:
-            self.state = new_state
+            self.set_state(new_state)
 
     # --- MOVING 状态 ---
     def check_enter_moving(self, old_state: UnitState) -> bool:
@@ -240,19 +236,7 @@ class BaseUnit:
     def step_moving(self):
         new_state = self.get_switch_state()
         if new_state != self.state:
-            self.state = new_state
-
-    # --- FORCE_MOVING 状态 ---
-    def check_enter_force_moving(self, old_state: UnitState) -> bool:
-        return len(self.force_moving_routes) > 0
-    
-    def on_enter_force_moving(self, old_state: UnitState):
-        self.current_route = self.force_moving_routes
-    
-    def step_force_moving(self):
-        new_state = self.get_switch_state()
-        if new_state != self.state:
-            self.state = new_state
+            self.set_state(new_state)
 
     # --- RTB 状态 ---
     def check_enter_rtb(self, old_state: UnitState) -> bool:
@@ -270,7 +254,7 @@ class BaseUnit:
     def step_rtb(self):
         new_state = self.get_switch_state()
         if new_state != self.state:
-            self.state = new_state
+            self.set_state(new_state)
 
     # --- EXECUTING 状态 ---
     def check_enter_executing(self, old_state: UnitState) -> bool:
@@ -284,7 +268,7 @@ class BaseUnit:
             task.position
         )
         logging.debug(
-            f"{self.name} 执行任务 {task.tid}: {task.type.name}[{task.target_uid}]" + \
+            f"{self.data.name} 执行任务 {task.tid}: {task.type.name}[{task.target_uid}]" + \
             f"({task.position.lon:.2f}, " + \
             f"{task.position.lat:.2f}, " + \
             f"{task.position.alt:.2f})"
@@ -293,7 +277,7 @@ class BaseUnit:
     def step_executing(self):
         new_state = self.get_switch_state()
         if new_state != self.state:
-            self.state = new_state
+            self.set_state(new_state)
 
     # --- DESTROYED 状态 ---
     def on_enter_destroyed(self, old_state: UnitState):
@@ -317,26 +301,24 @@ class BaseUnit:
             target.azim_elev = self.data.pose.azim_elev_to(target)
         return target
     
-    def add_force_waypoint(self, target: Union[Position, Pose]) -> None:
+    def add_waypoint(self, target: Union[Position, Pose]) -> None:
         """添加路径点到队列末尾"""
-        self.force_moving_routes.append(AirRoute(
+        self.moving_routes.append(AirRoute(
             self.federate.querier,
             self.data.pose,
             target
         ))
-        self.state = self.get_switch_state()
+        self.set_state(self.get_switch_state())
 
-    def set_force_waypoint(self, target: Union[Position, Pose]) -> None:
+    def set_waypoint(self, target: Union[Position, Pose]) -> None:
         """覆盖当前路径点，前往新目标"""
-        self.data.target.patch(self._ensure_posture(target))
-        self.data.sync_attrs(self.federate.rti, "target")
-        # self.force_moving_routes.clear()
-        # self.force_moving_routes.append(DirectRoute(
-        #     self.federate.querier,
-        #     self.data.pose,
-        #     target
-        # ))
-        # self.state = self.get_switch_state()
+        self.moving_routes.clear()
+        self.moving_routes.append(AirRoute(
+            self.federate.querier,
+            self.data.pose,
+            target
+        ))
+        self.set_state(self.get_switch_state())
     
     # =========================================================================
     # 通信行为

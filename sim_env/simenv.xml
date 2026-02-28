@@ -151,7 +151,27 @@
         <interactionClass>
             <name>HLAinteractionRoot</name>
             <interactionClass>
-                <name>SetWayponitRequest</name>
+                <name>TerminationEvent</name>
+                <sharing>PublishSubscribe</sharing>
+                <transportation>HLAreliable</transportation>
+                <order>TimeStamp</order>
+            </interactionClass>
+            <interactionClass>
+                <name>SetWaypointRequest</name>
+                <sharing>PublishSubscribe</sharing>
+                <transportation>HLAreliable</transportation>
+                <order>Receive</order>
+                <parameter>
+                    <name>uids</name>
+                    <dataType>HLAinteger32BEArray</dataType>
+                </parameter>
+                <parameter>
+                    <name>waypoint</name>
+                    <dataType>Position</dataType>
+                </parameter>
+            </interactionClass>
+            <interactionClass>
+                <name>AddWaypointRequest</name>
                 <sharing>PublishSubscribe</sharing>
                 <transportation>HLAreliable</transportation>
                 <order>Receive</order>
@@ -220,20 +240,16 @@
                     <value>1</value>
                 </enumerator>
                 <enumerator>
-                    <name>FORCE_MOVING</name>
+                    <name>RTB</name>
                     <value>2</value>
                 </enumerator>
                 <enumerator>
-                    <name>RTB</name>
+                    <name>EXECUTING</name>
                     <value>3</value>
                 </enumerator>
                 <enumerator>
-                    <name>EXECUTING</name>
-                    <value>4</value>
-                </enumerator>
-                <enumerator>
                     <name>DESTROYED</name>
-                    <value>5</value>
+                    <value>4</value>
                 </enumerator>
             </enumeratedData>
         </enumeratedDataTypes>
