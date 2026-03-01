@@ -10,15 +10,15 @@ from pyproj import Transformer
 from hla import (
     HLAFixedRecord,
     HLARecordMetaField,
-    HLARecordAttributeMetaField,
+    HLARecordFieldMetaField,
     HLAfloat64BE
 )
 
 class Position(HLAFixedRecord, meta_field=HLARecordMetaField()):
     """坐标"""
-    lon: Annotated[float, HLARecordAttributeMetaField(HLAfloat64BE)]
-    lat: Annotated[float, HLARecordAttributeMetaField(HLAfloat64BE)]
-    alt: Annotated[float, HLARecordAttributeMetaField(HLAfloat64BE)]
+    lon: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE)]
+    lat: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE)]
+    alt: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE)]
     _enu_cached: Optional[Tuple[float, float, float]] = PrivateAttr(default=None)
     
     _lla_to_utm: ClassVar[Transformer] = Transformer.from_crs("EPSG:4326", "EPSG:32650", always_xy=True)
@@ -118,9 +118,9 @@ class Position(HLAFixedRecord, meta_field=HLARecordMetaField()):
 
 class Attitude(HLAFixedRecord, meta_field=HLARecordMetaField()):
     """姿态"""
-    roll: Annotated[float, HLARecordAttributeMetaField(HLAfloat64BE)]
-    pitch: Annotated[float, HLARecordAttributeMetaField(HLAfloat64BE)]
-    yaw: Annotated[float, HLARecordAttributeMetaField(HLAfloat64BE)]
+    roll: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE)]
+    pitch: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE)]
+    yaw: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE)]
     # rpy旋转顺序, 大写表示内旋, 小写表示外旋
     rot_seq: Literal["ZYX", "XYZ", "zyx", "xyz"] = Field(default="ZYX", exclude=True)
     _init_heading: ClassVar[List[float]] = [1.0, 0.0, 0.0]

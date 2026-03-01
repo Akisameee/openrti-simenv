@@ -67,7 +67,7 @@ class HLARecordMetaField(HLAMetaField):
 
 
 @dataclass
-class HLARecordAttributeMetaField(HLAMetaField):
+class HLARecordFieldMetaField(HLAMetaField):
     data_type: Type[HLADataType]
 
 HLAVariableArrayCardinalityType = Literal["Dynamic"]

@@ -1,4 +1,4 @@
-from sim_env.hla import FOMRegistry
+from hla import FOMRegistry
 from sim_env.mobility import Pose, Position
 from sim_env.units import UnitData, UnitType
 from sim_env.base import Team

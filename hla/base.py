@@ -75,3 +75,6 @@ class HLABaseModel(FastBaseModel, metaclass=HLAMetaclass):
                 continue
             meta: HLAMetaField = metadata[0]
             cls.__hla_attr_metas__[field_name] = meta
+
+    def model_dump_hla(self) -> Dict[str, Any]:
+        return {name: self.__dict__[name] for name in self.__hla_attr_metas__}

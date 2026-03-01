@@ -8,25 +8,14 @@ from rti1516e import (
 import xml.etree.ElementTree as ET
 from typing import Dict, Optional, Set, Tuple, List, Any, ClassVar, Type, Union, TypeVar, Protocol, runtime_checkable
 
-
 from .base import HLABaseModel
-from .types import HLADataType
+from .types import HLADataType, HLAvariableArray
 from .annotation import HLAObjectClassMetaField, HLAAttributeMetaField
 from .record import HLAFixedRecord
 from .xml_builder import FOMRegistry
 
 
 T = TypeVar("T", bound="HLAObject") 
-
-# @runtime_checkable
-# class HLAObjectHandler(Protocol[T]):
-#     def __getitem__(self, key: ObjectInstanceHandle) -> Optional[T]: ...
-#     def __setitem__(self, key: ObjectInstanceHandle, value: Optional[T]) -> None: ...
-#     def __contains__(self, key: object) -> bool: ...
-#     def __delitem__(self, key: ObjectInstanceHandle) -> None: ...
-#     def on_discover(self, handle: ObjectInstanceHandle, name: str): ...
-#     def on_remove(self, handle: ObjectInstanceHandle): ...
-#     def on_reflect(self, handle: ObjectInstanceHandle, attr_values: Dict[AttributeHandle, bytes]): ...
 
 
 class HLAObject(HLABaseModel):
@@ -103,7 +92,7 @@ class HLAObject(HLABaseModel):
     
     def _decode_attr(self, name: str, b: bytes) -> None:
         data_type = self.__hla_attr_metas__[name].data_type
-        if issubclass(data_type, HLAFixedRecord):
+        if issubclass(data_type, (HLAFixedRecord, HLAvariableArray)):
             value = getattr(self, name) if hasattr(self, name) else None
             if value is None:
                 self.set_attr_fast(name, data_type.decode(b))

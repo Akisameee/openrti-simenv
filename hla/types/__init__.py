@@ -1,8 +1,5 @@
 from .base import (
-    HLADataType
-)
-
-from .primitive import (
+    HLADataType,
     HLAPrimitiveDataType,
     HLAinteger32BE,
     HLAfloat64BE,

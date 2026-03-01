@@ -61,6 +61,46 @@
                 <dataType>HLAfloat64BE</dataType>
             </field>
         </fixedRecord>
+        <fixedRecord>
+            <name>Antenna</name>
+            <encoding>HLAfixedRecord</encoding>
+            <field>
+                <name>type</name>
+                <dataType>AntennaType</dataType>
+            </field>
+            <field>
+                <name>attitude</name>
+                <dataType>Attitude</dataType>
+            </field>
+            <field>
+                <name>max_gain</name>
+                <dataType>HLAfloat64BE</dataType>
+            </field>
+            <field>
+                <name>min_gain</name>
+                <dataType>HLAfloat64BE</dataType>
+            </field>
+            <field>
+                <name>azimuth_width</name>
+                <dataType>HLAfloat64BE</dataType>
+            </field>
+            <field>
+                <name>elevation_width</name>
+                <dataType>HLAfloat64BE</dataType>
+            </field>
+            <field>
+                <name>azimuth_decay</name>
+                <dataType>HLAfloat64BE</dataType>
+            </field>
+            <field>
+                <name>elevation_decay</name>
+                <dataType>HLAfloat64BE</dataType>
+            </field>
+            <field>
+                <name>ptr</name>
+                <dataType>HLAinteger32BE</dataType>
+            </field>
+        </fixedRecord>
     </fixedRecordDataTypes>
     <objects>
         <objectClass>
@@ -144,6 +184,17 @@
                     <order>Receive</order>
                     <semantics>节点目标</semantics>
                 </attribute>
+                <attribute>
+                    <name>antennas</name>
+                    <dataType>AntennaArray</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>NoTransfer</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>节点天线</semantics>
+                </attribute>
             </objectClass>
         </objectClass>
     </objects>
@@ -201,6 +252,30 @@
                 </enumerator>
             </enumeratedData>
             <enumeratedData>
+                <name>AntennaType</name>
+                <representation>HLAinteger32BE</representation>
+                <enumerator>
+                    <name>BASE</name>
+                    <value>0</value>
+                </enumerator>
+                <enumerator>
+                    <name>TRANSMITTER</name>
+                    <value>1</value>
+                </enumerator>
+                <enumerator>
+                    <name>RECEIVER</name>
+                    <value>2</value>
+                </enumerator>
+                <enumerator>
+                    <name>RADAR</name>
+                    <value>3</value>
+                </enumerator>
+                <enumerator>
+                    <name>JAMMER</name>
+                    <value>4</value>
+                </enumerator>
+            </enumeratedData>
+            <enumeratedData>
                 <name>UnitType</name>
                 <representation>HLAinteger32BE</representation>
                 <enumerator>
@@ -254,6 +329,12 @@
             </enumeratedData>
         </enumeratedDataTypes>
         <arrayDataTypes>
+            <arrayData>
+                <name>AntennaArray</name>
+                <dataType>Antenna</dataType>
+                <cardinality>Dynamic</cardinality>
+                <encoding>HLAvariableArray</encoding>
+            </arrayData>
             <arrayData>
                 <name>HLAinteger32BEArray</name>
                 <dataType>HLAinteger32BE</dataType>

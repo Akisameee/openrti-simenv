@@ -1,19 +1,19 @@
-from enum import Enum, IntEnum
-from typing import Annotated, Optional
 from pydantic import Field
+from typing import Annotated, Optional, List
 
 from ..base import Team
 from ..utils import NamedEnumMixin
 from hla import (
-    HLABaseModel,
     HLAObject,
     HLAObjectClassMetaField,
     HLAAttributeMetaField,
     HLAinteger32BE,
     HLAunicodeString,
-    HLAIntEnumDataType
+    HLAIntEnumDataType,
+    HLAvariableArray
 )
 from ..mobility import Pose
+from ..radios import Antenna
 
 class UnitType(NamedEnumMixin, HLAIntEnumDataType):
     """单元类型枚举"""
@@ -76,6 +76,11 @@ class UnitData(HLAObject, meta_field=HLAObjectClassMetaField()):
         order="Receive",
         sementics="节点目标"
     )] = Field(default=None)
+    antennas: Annotated[List[Antenna], HLAAttributeMetaField(
+        HLAvariableArray[Antenna],
+        order="Receive",
+        sementics="节点天线"
+    )] = Field(default_factory=list)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

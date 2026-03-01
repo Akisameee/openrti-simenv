@@ -1,8 +1,8 @@
-from typing import Type, Union, Dict, Any, TypeVar
 from enum import IntEnum
 import xml.etree.ElementTree as ET
+from typing import Type, Union, Dict, Any, TypeVar
 
-from .primitive import (
+from .base import (
     HLAinteger32BE,
 )
 from ..xml_builder import FOMRegistry
@@ -13,6 +13,7 @@ class HLAIntEnumDataType(IntEnum):
     @classmethod
     def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
+        cls._construct = HLAinteger32BE._construct
         FOMRegistry.enums[cls.__name__] = cls
 
     @classmethod

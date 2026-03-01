@@ -9,7 +9,7 @@ from .annotation import (
     HLAInteractionClassMetaField,
     HLAParameterMetaField,
     HLARecordMetaField,
-    HLARecordAttributeMetaField
+    HLARecordFieldMetaField
 )
 
 from .types import (
@@ -23,10 +23,6 @@ from .types import (
 
 from .federate import (
     HLAFederate
-)
-
-from .federation import (
-    HLAFederation
 )
 
 from .record import (
@@ -55,7 +51,7 @@ __all__ = [
     "HLAInteractionClassMetaField",
     "HLAParameterMetaField",
     "HLARecordMetaField",
-    "HLARecordAttributeMetaField",
+    "HLARecordFieldMetaField",
     
     "HLADataType",
     "HLAinteger32BE",
@@ -65,7 +61,6 @@ __all__ = [
     "HLAvariableArray",
 
     "HLAFederate",
-    "HLAFederation",
     "HLAFixedRecord",
     "HLAObject",
     "HLAInteraction",

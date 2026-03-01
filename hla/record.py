@@ -5,51 +5,57 @@ from rti1516e import (
     ObjectInstanceHandle,
     AttributeHandle,
 )
-import struct
+import construct as cs
 import xml.etree.ElementTree as ET
-from typing import Dict, Iterable, Optional, Set, Tuple, List, Any, ClassVar, Type, TypeVar
+from typing import Dict, Optional, Set, Tuple, List, Any, ClassVar, Type, TypeVar
 
 from .base import HLABaseModel
-from .types import HLADataType, HLAPrimitiveDataType
-from .annotation import HLARecordMetaField, HLARecordAttributeMetaField
+from .types import HLADataType
+from .annotation import HLARecordMetaField, HLARecordFieldMetaField
 from .xml_builder import FOMRegistry
+    
+
+class RecordStructAdapter(cs.Adapter):
+    def __init__(self, subcon, model_cls: Type[HLABaseModel]):
+        super().__init__(subcon)
+        self.model_cls = model_cls
+
+    def _encode(self, obj: HLABaseModel, context, path) -> Dict[str, Any]:
+        return obj.model_dump_hla()
+
+    def _decode(self, obj: Dict[str, Any], context: Dict[str, Any], path) -> Dict[str, Any]:
+        target: Optional[HLABaseModel] = context.get("target")
+        if target is not None:
+            for name, value in obj.items():
+                target.set_attr_fast(name, value)
+            return target
+        else:
+            return self.model_cls(**obj)
     
 
 class HLAFixedRecord(HLABaseModel):
     __hla_meta__: ClassVar[HLARecordMetaField]
-    __hla_attr_metas__: ClassVar[Dict[str, HLARecordAttributeMetaField]]
+    __hla_attr_metas__: ClassVar[Dict[str, HLARecordFieldMetaField]]
     _handle: ClassVar[Optional[AttributeHandle]] = None
+    _construct: cs.Construct
 
     @classmethod
     def __pydantic_init_subclass__(cls: Type["HLAFixedRecord"], **kwargs: Any):
         super().__pydantic_init_subclass__(**kwargs)
-        cls.fmt = ">"
-        cls.size = 0
-        for attr_name, meta in cls.__hla_attr_metas__.items():
-            data_type = meta.data_type
-            if issubclass(data_type, HLAPrimitiveDataType):
-                cls.fmt += data_type.fmt.lstrip("<>!@=") 
-                cls.size += data_type.size
-            else:
-                raise ValueError(f"字段 {attr_name} 的 DataType 必须为 HLAPrimitiveDataType")
+        fields = []
+        for field_name, meta_field in cls.__hla_attr_metas__.items():
+            if isinstance(meta_field.data_type, HLADataType):
+                fields.append(field_name / meta_field.data_type._construct)
+        cls._construct = RecordStructAdapter(cs.Struct(*fields), cls).compile()
         FOMRegistry.records[cls.__name__] = cls
     
     @classmethod
     def encode(cls, model: "HLAFixedRecord") -> bytes:
-        # 按元数据的定义顺序，从 Pydantic 模型中提取值
-        values = [getattr(model, attr_name) for attr_name in cls.__hla_attr_metas__]
-        return struct.pack(cls.fmt, *values)
+        return cls._construct.build(model)
 
     @classmethod
     def decode(cls, b: bytes, target: "HLAFixedRecord" = None) -> "HLAFixedRecord":
-        unpacked_values = struct.unpack(cls.fmt, b[:cls.size])
-        kwargs = dict(zip(cls.__hla_attr_metas__.keys(), unpacked_values))
-        if target is not None:
-            for k, v in kwargs.items():
-                setattr(target, k, v)
-            return target
-        else:
-            return cls(**kwargs)
+        return cls._construct.parse(b, target=target)
 
     @classmethod
     def fom_register(
@@ -72,3 +78,4 @@ class HLAFixedRecord(HLABaseModel):
     ) -> AttributeHandle:
         cls._handle = rti.getAttributeHandle(object_cls_handle, cls.__name__)
         return cls._handle
+    
