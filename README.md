@@ -84,7 +84,6 @@ python3 -c "import rti1516e; print('Python 1516e 模块加载成功！')"
 export PYTHONPATH=/usr/local/lib/python3.12/site-packages:$PYTHONPATH
 ```
 
-
 * **报错 `ImportError` (undefined symbol)**:
 这是由于符号链接加载问题，执行:
 ```bash
@@ -92,10 +91,9 @@ export LD_PRELOAD=/usr/local/lib/libfedtime1516e.so
 ```
 
 
+**永久配置环境变量：**
 
-### 5. 永久配置环境变量
-
-将配置写入 `~/.bashrc`:
+* **将配置写入 `~/.bashrc`**:
 
 ```bash
 echo 'export PYTHONPATH=/usr/local/lib/python3.12/site-packages:$PYTHONPATH' >> ~/.bashrc
