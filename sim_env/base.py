@@ -14,6 +14,7 @@ class Team(NamedEnumMixin, HLAIntEnumDataType):
     RED = 0
     BLUE = 1
 
+
 class Resources(BaseModel):
     recon: float = 0
     strike: float = 0
@@ -76,11 +77,13 @@ class Resources(BaseModel):
     def __eq__(self, other: 'Resources'):
         return self.to_array() == other.to_array()
 
-class TaskType(NamedEnumMixin, IntEnum):
+
+class TaskType(NamedEnumMixin, HLAIntEnumDataType):
     MOVE = 0
     RECON = 1
     STRIKE = 2
     JAM = 3
+
 
 class Task(BaseModel):
     type: TaskType
@@ -115,7 +118,8 @@ class Task(BaseModel):
             self.modified_resources.unallocate(resources)
         except: pass
 
-class ProtocolType(NamedEnumMixin, IntEnum):
+
+class ProtocolType(NamedEnumMixin, HLAIntEnumDataType):
     BASE = 0
     UNKNOWN = 1
     LINK11 = 2
@@ -130,6 +134,12 @@ class ProtocolType(NamedEnumMixin, IntEnum):
         return False
 
 
+class CastType(NamedEnumMixin, HLAIntEnumDataType):
+    UNICAST = 0
+    BROADCAST = 1
+    MULTICAST = 2
+
+
 class TaskAssignmentType(NamedEnumMixin, IntEnum):
     """任务分配类型枚举"""
     NONE = 0
@@ -137,12 +147,14 @@ class TaskAssignmentType(NamedEnumMixin, IntEnum):
     COALITION = 2
     HEURISTIC = 3
 
+
 class TaskReconstructionType(NamedEnumMixin, IntEnum):
     """任务重建类型枚举"""
     NONE = 0
     RANDOM = 1
     QUICK_ADJUSTMENT = 2
     PRIORITY_BASED = 3
+
 
 class TopologyConstructionType(NamedEnumMixin, IntEnum):
     """拓扑构造类型枚举"""

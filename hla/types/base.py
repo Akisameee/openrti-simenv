@@ -4,7 +4,7 @@ from typing import Any, List, Tuple, Union, Protocol, Type, runtime_checkable
 
 @runtime_checkable
 class HLADataType(Protocol):
-    _construct: Any
+    _construct: cs.Construct
     @classmethod
     def encode(cls, value: Any) -> bytes: ...
     @classmethod

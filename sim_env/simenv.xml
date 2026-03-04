@@ -67,34 +67,42 @@
             <field>
                 <name>type</name>
                 <dataType>AntennaType</dataType>
+                <semantics>天线类型</semantics>
             </field>
             <field>
                 <name>attitude</name>
                 <dataType>Attitude</dataType>
+                <semantics>天线姿态</semantics>
             </field>
             <field>
                 <name>max_gain</name>
                 <dataType>HLAfloat64BE</dataType>
+                <semantics>最大增益 (dBi)</semantics>
             </field>
             <field>
                 <name>min_gain</name>
                 <dataType>HLAfloat64BE</dataType>
+                <semantics>最小增益 (dBi)</semantics>
             </field>
             <field>
                 <name>azimuth_width</name>
                 <dataType>HLAfloat64BE</dataType>
+                <semantics>方位角主瓣宽度 (弧度制)</semantics>
             </field>
             <field>
                 <name>elevation_width</name>
                 <dataType>HLAfloat64BE</dataType>
+                <semantics>俯仰角主瓣宽度 (弧度制)</semantics>
             </field>
             <field>
                 <name>azimuth_decay</name>
                 <dataType>HLAfloat64BE</dataType>
+                <semantics>方位角旁瓣衰减因子</semantics>
             </field>
             <field>
                 <name>elevation_decay</name>
                 <dataType>HLAfloat64BE</dataType>
+                <semantics>俯仰角旁瓣衰减因子</semantics>
             </field>
             <field>
                 <name>ptr</name>
@@ -196,6 +204,108 @@
                     <semantics>节点天线</semantics>
                 </attribute>
             </objectClass>
+            <objectClass>
+                <name>LinkData</name>
+                <attribute>
+                    <name>lid</name>
+                    <dataType>HLAinteger32BE</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>NoTransfer</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>链路ID</semantics>
+                </attribute>
+                <attribute>
+                    <name>name</name>
+                    <dataType>HLAunicodeString</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>NoTransfer</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>链路名称</semantics>
+                </attribute>
+                <attribute>
+                    <name>from_uid</name>
+                    <dataType>HLAinteger32BE</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>NoTransfer</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>起始节点ID</semantics>
+                </attribute>
+                <attribute>
+                    <name>to_uid</name>
+                    <dataType>HLAinteger32BE</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>NoTransfer</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>目标节点ID</semantics>
+                </attribute>
+                <attribute>
+                    <name>protocol_type</name>
+                    <dataType>HLAinteger32BE</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>NoTransfer</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>链路协议类型</semantics>
+                </attribute>
+                <attribute>
+                    <name>distance</name>
+                    <dataType>HLAfloat64BE</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>NoTransfer</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>距离</semantics>
+                </attribute>
+                <attribute>
+                    <name>freq</name>
+                    <dataType>HLAfloat64BE</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>NoTransfer</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>工作频率</semantics>
+                </attribute>
+                <attribute>
+                    <name>path_loss</name>
+                    <dataType>HLAfloat64BE</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>NoTransfer</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>路损</semantics>
+                </attribute>
+                <attribute>
+                    <name>sinr</name>
+                    <dataType>HLAfloat64BE</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>NoTransfer</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>信噪比</semantics>
+                </attribute>
+            </objectClass>
         </objectClass>
     </objects>
     <interactions>
@@ -235,6 +345,36 @@
                     <dataType>Position</dataType>
                 </parameter>
             </interactionClass>
+            <interactionClass>
+                <name>TransmissionRequest</name>
+                <sharing>PublishSubscribe</sharing>
+                <transportation>HLAreliable</transportation>
+                <order>TimeStamp</order>
+                <parameter>
+                    <name>time</name>
+                    <dataType>HLAfloat64BE</dataType>
+                </parameter>
+                <parameter>
+                    <name>from_uid</name>
+                    <dataType>HLAinteger32BE</dataType>
+                </parameter>
+                <parameter>
+                    <name>to_uid</name>
+                    <dataType>HLAinteger32BE</dataType>
+                </parameter>
+                <parameter>
+                    <name>cast_type</name>
+                    <dataType>CastType</dataType>
+                </parameter>
+                <parameter>
+                    <name>payload</name>
+                    <dataType>HLAbyte</dataType>
+                </parameter>
+                <parameter>
+                    <name>path</name>
+                    <dataType>HLAinteger32BEArray</dataType>
+                </parameter>
+            </interactionClass>
         </interactionClass>
     </interactions>
     <dataTypes>
@@ -249,6 +389,66 @@
                 <enumerator>
                     <name>BLUE</name>
                     <value>1</value>
+                </enumerator>
+            </enumeratedData>
+            <enumeratedData>
+                <name>TaskType</name>
+                <representation>HLAinteger32BE</representation>
+                <enumerator>
+                    <name>MOVE</name>
+                    <value>0</value>
+                </enumerator>
+                <enumerator>
+                    <name>RECON</name>
+                    <value>1</value>
+                </enumerator>
+                <enumerator>
+                    <name>STRIKE</name>
+                    <value>2</value>
+                </enumerator>
+                <enumerator>
+                    <name>JAM</name>
+                    <value>3</value>
+                </enumerator>
+            </enumeratedData>
+            <enumeratedData>
+                <name>ProtocolType</name>
+                <representation>HLAinteger32BE</representation>
+                <enumerator>
+                    <name>BASE</name>
+                    <value>0</value>
+                </enumerator>
+                <enumerator>
+                    <name>UNKNOWN</name>
+                    <value>1</value>
+                </enumerator>
+                <enumerator>
+                    <name>LINK11</name>
+                    <value>2</value>
+                </enumerator>
+                <enumerator>
+                    <name>LINK16</name>
+                    <value>3</value>
+                </enumerator>
+                <enumerator>
+                    <name>CONVERTER</name>
+                    <value>4</value>
+                </enumerator>
+            </enumeratedData>
+            <enumeratedData>
+                <name>CastType</name>
+                <representation>HLAinteger32BE</representation>
+                <enumerator>
+                    <name>UNICAST</name>
+                    <value>0</value>
+                </enumerator>
+                <enumerator>
+                    <name>BROADCAST</name>
+                    <value>1</value>
+                </enumerator>
+                <enumerator>
+                    <name>MULTICAST</name>
+                    <value>2</value>
                 </enumerator>
             </enumeratedData>
             <enumeratedData>

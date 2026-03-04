@@ -49,7 +49,7 @@ class HLAObject(HLABaseModel):
             ET.SubElement(attr, "dimensions").text = meta_field.dimensions
             ET.SubElement(attr, "transportation").text = meta_field.transportation
             ET.SubElement(attr, "order").text = meta_field.order
-            ET.SubElement(attr, "semantics").text = meta_field.sementics
+            ET.SubElement(attr, "semantics").text = meta_field.semantics
 
     @classmethod
     def _attr_names_to_handles(

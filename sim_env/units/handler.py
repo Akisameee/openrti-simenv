@@ -14,7 +14,8 @@ from hla import HLAFederate
 from .base import UnitData, UnitType
 from ..base import Team
 
-class UIDProxy:
+
+class IDProxy:
     def __init__(self, handler: "UnitDataHandler"):
         self._handler = handler
         self._uid_map = handler._uid_map
@@ -31,7 +32,7 @@ class UnitDataHandler(dict[ObjectInstanceHandle, Optional[UnitData]]):
     def __init__(self):
         super().__init__()
         self._uid_map: Dict[int, UnitData] = {}
-        self.uid_map = UIDProxy(self)
+        self.uid_map = IDProxy(self)
 
     @property
     def available_units(self) -> List[UnitData]:
@@ -60,7 +61,7 @@ class UnitDataHandler(dict[ObjectInstanceHandle, Optional[UnitData]]):
         handle: ObjectInstanceHandle,
         name: str,
     ) -> None:
-        logging.info(f"发现节点实例: {name} ({handle})")
+        logging.info(f"发现节点实例: {handle}")
         self[handle] = None
 
     def on_reflect(

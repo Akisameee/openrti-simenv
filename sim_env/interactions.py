@@ -16,9 +16,11 @@ from hla import (
     HLAParameterMetaField,
     HLAfloat64BE,
     HLAinteger32BE,
+    HLAbyte,
     HLAvariableArray
 )
 from .mobility import Pose, Position
+from .base import CastType
 
 @runtime_checkable
 class RunningFederateProtocol(Protocol):
@@ -41,11 +43,13 @@ class SetWaypointRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField
     @classmethod
     def on_receive(cls, federate: UnitDataFederateProtocol, attr_values: Dict[ParameterHandle, bytes]) -> None:
         instance = cls.from_attrs(attr_values)
+        uids: List[int] = []
         for uid in instance.uids:
             if uid in federate.units:
                 unit = federate.units[uid]
                 unit.set_waypoint(instance.waypoint)
-                logging.info(f"设置路径点: {uid} -> {instance.waypoint}")
+                uids.append(uid)
+        if uids: logging.info(f"设置路径点: {uids} -> {instance.waypoint}")
 
 class AddWaypointRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField(order="Receive")):
     uids: Annotated[List[int], HLAParameterMetaField(HLAvariableArray[HLAinteger32BE])]
@@ -53,8 +57,24 @@ class AddWaypointRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField
     @classmethod
     def on_receive(cls, federate: UnitDataFederateProtocol, attr_values: Dict[ParameterHandle, bytes]) -> None:
         instance = cls.from_attrs(attr_values)
+        uids: List[int] = []
         for uid in instance.uids:
             if uid in federate.units:
                 unit = federate.units[uid]
                 unit.add_waypoint(instance.waypoint)
-                logging.info(f"添加路径点: {uid} -> {instance.waypoint}")
+        if uids: logging.info(f"添加路径点: {uids} -> {instance.waypoint}")
+
+
+class LinkFederateProtocol(Protocol): pass
+
+class TransmissionRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField(order="TimeStamp")):
+    time: Annotated[float, HLAParameterMetaField(HLAfloat64BE)]
+    from_uid: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
+    to_uid: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
+    cast_type: Annotated[CastType, HLAParameterMetaField(CastType)]
+    payload: Annotated[bytes, HLAParameterMetaField(HLAbyte)]
+    path: Annotated[List[int], HLAParameterMetaField(HLAvariableArray[HLAinteger32BE])]
+    @classmethod
+    def on_receive(cls, federate: RunningFederateProtocol, attr_values: Dict[ParameterHandle, bytes]) -> None:
+        instance = cls.from_attrs(attr_values)
+        print(instance)

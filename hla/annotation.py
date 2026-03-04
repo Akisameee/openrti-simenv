@@ -28,7 +28,7 @@ HLAOrderType = Literal["Receive", "TimeStamp"]
 
 @dataclass
 class HLAObjectClassMetaField(HLAMetaField):
-    sementics: Optional[str] = None
+    semantics: Optional[str] = None
 
 
 @dataclass
@@ -40,7 +40,7 @@ class HLAAttributeMetaField(HLAMetaField):
     dimensions: HLADimensionsType = "NA"
     transportation: HLATransportationType = "HLAreliable"
     order: HLAOrderType = "TimeStamp"
-    sementics: Optional[str] = None
+    semantics: Optional[str] = None
 
 
 @dataclass
@@ -48,13 +48,13 @@ class HLAInteractionClassMetaField(HLAMetaField):
     sharing: HLASharingType = "PublishSubscribe"
     transportation: HLATransportationType = "HLAreliable"
     order: HLAOrderType = "TimeStamp"
-    sementics: Optional[str] = None
+    semantics: Optional[str] = None
 
 
 @dataclass
 class HLAParameterMetaField(HLAMetaField):
     data_type: Type[HLADataType]
-    sementics: Optional[str] = None
+    semantics: Optional[str] = None
 
 
 HLARecordEncodingType = Literal["HLAfixedRecord"]
@@ -64,11 +64,13 @@ HLAvariableArrayEncodingType = Literal["HLAvariableArray"]
 @dataclass
 class HLARecordMetaField(HLAMetaField):
     encoding: HLARecordEncodingType = "HLAfixedRecord"
+    semantics: Optional[str] = None
 
 
 @dataclass
 class HLARecordFieldMetaField(HLAMetaField):
     data_type: Type[HLADataType]
+    semantics: Optional[str] = None
 
 HLAVariableArrayCardinalityType = Literal["Dynamic"]
 
@@ -78,5 +80,5 @@ class HLAVariableArrayMetaField(HLAMetaField):
     data_type: Type[HLADataType]
     cardinality: HLAVariableArrayCardinalityType = "Dynamic"
     encoding: HLAvariableArrayEncodingType = "HLAvariableArray"
-    sementics: Optional[str] = None
+    semantics: Optional[str] = None
 

@@ -47,14 +47,14 @@ class HLAInteraction(HLABaseModel):
         ET.SubElement(node, "sharing").text = cls.__hla_meta__.sharing
         ET.SubElement(node, "transportation").text = cls.__hla_meta__.transportation
         ET.SubElement(node, "order").text = cls.__hla_meta__.order
-        if cls.__hla_meta__.sementics:
-            ET.SubElement(node, "semantics").text = cls.__hla_meta__.sementics
+        if cls.__hla_meta__.semantics:
+            ET.SubElement(node, "semantics").text = cls.__hla_meta__.semantics
         for name, meta_field in cls.__hla_attr_metas__.items():
             attr = ET.SubElement(node, "parameter")
             ET.SubElement(attr, "name").text = name
             ET.SubElement(attr, "dataType").text = meta_field.data_type.__name__
-            if meta_field.sementics:
-                ET.SubElement(attr, "semantics").text = meta_field.sementics
+            if meta_field.semantics:
+                ET.SubElement(attr, "semantics").text = meta_field.semantics
 
     @classmethod
     def _attr_names_to_handles(

@@ -3,6 +3,7 @@ from .base import (
     HLAPrimitiveDataType,
     HLAinteger32BE,
     HLAfloat64BE,
+    HLAbyte,
     HLAunicodeString
 )
 
@@ -19,6 +20,7 @@ __all__ = [
     "HLAPrimitiveDataType",
     "HLAinteger32BE",
     "HLAfloat64BE",
+    "HLAbyte",
     "HLAunicodeString",
     "HLAIntEnumDataType",
     "HLAvariableArray"

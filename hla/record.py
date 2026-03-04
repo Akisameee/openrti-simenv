@@ -69,6 +69,8 @@ class HLAFixedRecord(HLABaseModel):
             attr = ET.SubElement(node, "field")
             ET.SubElement(attr, "name").text = name
             ET.SubElement(attr, "dataType").text = meta_field.data_type.__name__
+            if meta_field.semantics:
+                ET.SubElement(attr, "semantics").text = meta_field.semantics
 
     @classmethod
     def rti_register(

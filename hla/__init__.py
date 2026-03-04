@@ -16,6 +16,7 @@ from .types import (
     HLADataType,
     HLAinteger32BE,
     HLAfloat64BE,
+    HLAbyte,
     HLAunicodeString,
     HLAIntEnumDataType,
     HLAvariableArray
@@ -56,6 +57,7 @@ __all__ = [
     "HLADataType",
     "HLAinteger32BE",
     "HLAfloat64BE",
+    "HLAbyte",
     "HLAunicodeString",
     "HLAIntEnumDataType",
     "HLAvariableArray",

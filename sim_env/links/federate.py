@@ -3,11 +3,20 @@ from rti1516e import (
     FederateHandle
 )
 import threading
-from typing import Optional
+import multiprocessing
+from typing import Optional, List, Dict
 
-
+from .base import LinkData
+from .handler import LinkDataHandler
+from ..radios import RadioManager
+from ..geos import AsterGDEMQuerier
 from ..configs import SimulationConfig
 from ..base import Team
+from ..units import UnitData, UnitDataHandler
+from ..interactions import (
+    TerminationEvent,
+    TransmissionRequest
+)
 from hla import HLAFederate
 
 class LinkFederate(HLAFederate):
@@ -16,34 +25,97 @@ class LinkFederate(HLAFederate):
         config: SimulationConfig,
         name: str,
         team: Team,
-        barrier: Optional[threading.Barrier]
+        link_datas: Optional[List[LinkData]] = None,
+        barrier: Optional[threading.Barrier] = None,
     ) -> None:
         self.config = config
         super().__init__(
             name = name,
-            rtinode_address = self.config.rtinode_address,
-            logger = logging.getLogger(name)
+            rtinode_address = config.rtinode_address,
         )
         self.team = team
-        self.team_config = self.config.team_configs[self.team]
+        self.team_config = config.team_configs[self.team]
+        self.handle: Optional[FederateHandle] = None
 
+        self.init_link_datas = link_datas
+        self.unit_datas: UnitDataHandler = UnitDataHandler()
+        self.link_datas: LinkDataHandler = LinkDataHandler()
+
+        self.querier = AsterGDEMQuerier()
+        self.radio_manager = RadioManager(self.querier)
+        
         self.barrier = barrier
-        self.initialized = False
+        self.terminated: bool = False
         
-    def initialize(self) -> FederateHandle:
-        if self.initialized:
-            return self.handle
-        self.connect()
-        if self.barrier:
-            self.barrier.wait()
-        self.handle = self.join_federation(self.config.federation_name)
-        self.sync("ReadyToRun")
-        self.initialized = True
-        return self.handle
+    def add_link(self, link_data: LinkData) -> None:
+        link_data.rti_register_instance(self.rti)
+        logging.info(f"注册实例: {link_data.name} ({link_data._instance_handle})")
+        link_data.sync_attrs(self.rti, "*")
+        self.link_datas[link_data._instance_handle] = link_data
 
-    def run(self) -> None:
-        if not self.initialized:
-            self.initialize()
+    def calc_path_loss(self, link_data: LinkData) -> float:
+        from_unit = self.unit_datas.uid_map[link_data.from_uid]
+        to_unit = self.unit_datas.uid_map[link_data.to_uid]
+        path_loss = self.radio_manager.get_path_loss(from_unit.pose, to_unit.pose, link_data.freq)
+        link_data.path_loss = path_loss
+        link_data.sync_attrs(self.rti, "path_loss")
+        return path_loss
+
+    def initialize(self):
+        self.connect()
+        logging.info(f"已连接")
         
-        target_time = self.time + self.config.update_interval
-        self.time_advance(target_time)
+        self.handle = self.join_federation(self.config.federation_name)
+        logging.info(f"已加入联邦: {self.config.federation_name}, {self.name}")
+
+        UnitData.rti_register_class(self.rti, None, "*")
+        self.bind_discover_instance(UnitData._handle, self.unit_datas.on_discover)
+        self.bind_reflect_attributes(UnitData._handle, self.unit_datas.on_reflect)
+        LinkData.rti_register_class(self.rti, "*", "*")
+        self.bind_discover_instance(LinkData._handle, self.link_datas.on_discover)
+        self.bind_reflect_attributes(LinkData._handle, self.link_datas.on_reflect)
+        TerminationEvent.rti_register_class(self.rti, publish=False, subscribe=True)
+        self.bind_receive_interaction(TerminationEvent._handle, TerminationEvent.on_receive)
+        TransmissionRequest.rti_register_class(self.rti, publish=True, subscribe=True)
+        self.bind_receive_interaction(TransmissionRequest._handle, TransmissionRequest.on_receive)
+
+        if self.barrier: self.barrier.wait()
+        for link_data in self.init_link_datas:
+            self.add_link(link_data)
+        
+        self.wait_sync_point("InitSync")
+        self.evoke_all_callbacks()
+
+        self.enable_time_constrained()
+        self.enable_time_regulation(self.config.lookahead)
+        self.evoke_all_callbacks()
+        logging.info(f"初始化完成")
+
+    def _run(self) -> None:
+        self.initialize()
+        self.wait_sync_point("InitComplete")
+
+        while not self.terminated:
+            self.evoke_all_callbacks()
+            target_time = self.time + self.config.update_interval
+            if target_time > self.config.max_run_time:
+                break
+            self.time_advance(target_time)
+            logging.debug(f"已推进到 {self.time:.1f}s")
+
+    @classmethod
+    def run(
+        cls,
+        config: SimulationConfig,
+        name: str,
+        team: Team,
+        link_datas: Optional[List[LinkData]] = None,
+        barrier: Optional[threading.Barrier] = None,
+    ) -> multiprocessing.Process:
+        return super().run(
+            config = config,
+            name = name,
+            team = team,
+            link_datas = link_datas,
+            barrier = barrier,
+        )

@@ -38,48 +38,48 @@ class UnitData(HLAObject, meta_field=HLAObjectClassMetaField()):
         HLAinteger32BE,
         # transportation="HLAbestEffort",
         order="Receive",
-        sementics="节点ID"
+        semantics="节点ID"
     )]
     name: Annotated[Optional[str], HLAAttributeMetaField(
         HLAunicodeString,
         # transportation="HLAbestEffort",
         order="Receive",
-        sementics="节点名称"
+        semantics="节点名称"
     )] = Field(default=None)
     team: Annotated[Team, HLAAttributeMetaField(
         Team,
         # transportation="HLAbestEffort",
         order="Receive",
-        sementics="节点所属队伍"
+        semantics="节点所属队伍"
     )]
     type: Annotated[UnitType, HLAAttributeMetaField(
         UnitType,
         # transportation="HLAbestEffort",
         order="Receive",
-        sementics="节点类型"
+        semantics="节点类型"
     )] = Field(default=UnitType.BASE)
     state: Annotated[UnitState, HLAAttributeMetaField(
         UnitState,
         # transportation="HLAbestEffort",
         order="Receive",
-        sementics="节点状态"
+        semantics="节点状态"
     )] = Field(default=UnitState.IDLE)
     pose: Annotated[Pose, HLAAttributeMetaField(
         Pose,
         # transportation="HLAbestEffort",
         order="Receive",
-        sementics="节点位置姿态"
+        semantics="节点位置姿态"
     )]
     target: Annotated[Optional[Pose], HLAAttributeMetaField(
         Pose,
         # transportation="HLAbestEffort",
         order="Receive",
-        sementics="节点目标"
+        semantics="节点目标"
     )] = Field(default=None)
     antennas: Annotated[List[Antenna], HLAAttributeMetaField(
         HLAvariableArray[Antenna],
         order="Receive",
-        sementics="节点天线"
+        semantics="节点天线"
     )] = Field(default_factory=list)
 
     def __init__(self, *args, **kwargs):

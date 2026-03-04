@@ -3,13 +3,12 @@ from pathlib import Path
 from pyproj import Geod
 from typing import TYPE_CHECKING, Dict, Optional
 if TYPE_CHECKING:
-    from ..units.base_unit import BaseUnit
+    from ..units.base import UnitData
 
-from sim_env.base import *
-from sim_env.geos import AsterGDEMQuerier, geod
-from concurrent.futures import ProcessPoolExecutor
-
+from ..base import *
+from ..geos import AsterGDEMQuerier, geod
 from .core import *
+from .antenna import Antenna, AntennaType
 
 
 class RadioManager:
@@ -19,30 +18,30 @@ class RadioManager:
 
     def get_sinr(
         self,
-        from_unit: 'BaseUnit',
-        to_unit: 'BaseUnit',
+        from_unit: 'UnitData',
+        to_unit: 'UnitData',
         freq: float
     ) -> float:
         """计算 SINR"""
         # 计算信号功率/路损
         signal_tx_power_dbm = from_unit.antenna_manager.get_tx_power(to_unit.pose, freq)
         signal_rx_gain_db = to_unit.antenna_manager.get_rx_gain(from_unit.pose, freq)
-        signal_path_loss_db = self.get_path_loss(from_unit, to_unit, freq)
+        signal_path_loss_db = self.get_path_loss(from_unit.pose, to_unit.pose, freq)
         # 获取干扰单元
-        interf_units: List['BaseUnit'] = []
+        interf_units: List['UnitData'] = []
         interf_tx_powers_dbm, interf_path_losses_db, interf_rx_gains_db = [], [], []
-        for record in list(self.records) + list(self.jam_records):
-            if round(record.freq) == round(freq):
-                if record.from_uid not in self.env.units:
-                    continue
-                interf_unit = self.env.units[record.from_uid]
-                interf_units.append(interf_unit)
-                interf_tx_power_dbm = interf_unit.antenna_manager.get_tx_power(to_unit.pose, freq)
-                interf_tx_powers_dbm.append(interf_tx_power_dbm)
-                interf_rx_gain_db = to_unit.antenna_manager.get_rx_gain(interf_unit.pose, freq)
-                interf_rx_gains_db.append(interf_rx_gain_db)
-                interf_path_loss_db = self.get_path_loss(interf_unit, to_unit, freq)
-                interf_path_losses_db.append(interf_path_loss_db)
+        # for record in list(self.records) + list(self.jam_records):
+        #     if round(record.freq) == round(freq):
+        #         if record.from_uid not in self.env.units:
+        #             continue
+        #         interf_unit = self.env.units[record.from_uid]
+        #         interf_units.append(interf_unit)
+        #         interf_tx_power_dbm = interf_unit.antenna_manager.get_tx_power(to_unit.pose, freq)
+        #         interf_tx_powers_dbm.append(interf_tx_power_dbm)
+        #         interf_rx_gain_db = to_unit.antenna_manager.get_rx_gain(interf_unit.pose, freq)
+        #         interf_rx_gains_db.append(interf_rx_gain_db)
+        #         interf_path_loss_db = self.get_path_loss(interf_unit, to_unit, freq)
+        #         interf_path_losses_db.append(interf_path_loss_db)
         sinr = calculate_sinr_ratio(
             signal_tx_power_dbm=signal_tx_power_dbm,
             signal_rx_gain_db=signal_rx_gain_db,
@@ -52,21 +51,20 @@ class RadioManager:
             interf_rx_gains_db=np.array(interf_rx_gains_db),
             interf_path_losses_db=np.array(interf_path_losses_db),
         )
-        if self.logger.isEnabledFor(logging.DEBUG):
-            interf_str = ""
-            for u, tx_p, rx_g, pl in zip(interf_units, interf_tx_powers_dbm, interf_rx_gains_db, interf_path_losses_db):
-                interf_str += f"[INTERF {u.name}] " + \
-                    f"tx_power: {tx_p:.3f}(dBm), " + \
-                    f"rx_gain: {rx_g:.3f}(dB), " + \
-                    f"path_loss: {pl:.3f}(dB)\n"
-            self.logger.debug(
-                f"[{from_unit.name}->{to_unit.name}]\n" + interf_str + \
-                f"[SIGNAL] " + \
-                f"distance: {from_unit.pose.distance(to_unit.pose):.3f}(m), " + \
-                f"tx_power: {signal_tx_power_dbm:.3f}(dBm), " + \
-                f"rx_gain: {signal_rx_gain_db:.3f}(dB), " + \
-                f"path_loss: {signal_path_loss_db:.3f}(dB), " + \
-                f"sinr: {sinr}"
+        interf_str = ""
+        for u, tx_p, rx_g, pl in zip(interf_units, interf_tx_powers_dbm, interf_rx_gains_db, interf_path_losses_db):
+            interf_str += f"[INTERF {u.name}] " + \
+                f"tx_power: {tx_p:.3f}(dBm), " + \
+                f"rx_gain: {rx_g:.3f}(dB), " + \
+                f"path_loss: {pl:.3f}(dB)\n"
+        logging.info(
+            f"[{from_unit.name}->{to_unit.name}]\n" + interf_str + \
+            f"[SIGNAL] " + \
+            f"distance: {from_unit.pose.distance(to_unit.pose):.3f}(m), " + \
+            f"tx_power: {signal_tx_power_dbm:.3f}(dBm), " + \
+            f"rx_gain: {signal_rx_gain_db:.3f}(dB), " + \
+            f"path_loss: {signal_path_loss_db:.3f}(dB), " + \
+            f"sinr: {sinr}"
             )
         return sinr
         
@@ -90,7 +88,7 @@ class RadioManager:
             points.append((lon, lat))
         return points, total_distance
 
-    def _get_path_loss(
+    def get_path_loss(
         self,
         from_pos: Position,
         to_pos: Position,

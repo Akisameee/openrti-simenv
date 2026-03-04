@@ -65,7 +65,7 @@ class UnitFederate(HLAFederate):
     
     def add_unit(self, unit_data: UnitData) -> None:
         unit_data.rti_register_instance(self.rti)
-        logging.info(f"注册实例: {unit_data.name}({unit_data._instance_handle})")
+        logging.info(f"注册实例: {unit_data.name} ({unit_data._instance_handle})")
         unit_data.sync_attrs(self.rti, "*")
         self.unit_datas[unit_data._instance_handle] = unit_data
 
@@ -94,6 +94,7 @@ class UnitFederate(HLAFederate):
         if self.barrier: self.barrier.wait()
         for unit_data in self.init_unit_datas:
             self.add_unit(unit_data)
+        del self.init_unit_datas
         
         self.wait_sync_point("InitSync")
         self.evoke_all_callbacks()
@@ -114,7 +115,6 @@ class UnitFederate(HLAFederate):
                 break
 
             self.mobility_manager.update(self.config.update_interval)
-            # time.sleep(0.1)
             for unit in self.units.values():
                 unit.update()
                 # unit._handle_mobility_update()
