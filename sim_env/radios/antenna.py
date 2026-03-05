@@ -54,7 +54,8 @@ class Antenna(HLAFixedRecord, meta_field=HLARecordMetaField()):
         return self._freq_scource.get_freq(self.ptr) if self._freq_scource else None
 
     def get_gain(self, azimuth: float, elevation: float) -> float:
-        """根据方位角和俯仰角计算天线增益 (dBi)"""
+        if self.azimuth_decay == 0.0 and self.elevation_decay == 0.0:
+            return self.max_gain
         return get_antenna_gain(
             max_gain=self.max_gain,
             min_gain=self.min_gain,

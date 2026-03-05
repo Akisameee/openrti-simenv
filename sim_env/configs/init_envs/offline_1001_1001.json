@@ -1,4 +1,6 @@
 {
+    "n_unit_federate": 10,
+    "n_link_federate": 10,
     "time": 0.0,
     "max_run_time": 10000.0,
     "log_level": 20,

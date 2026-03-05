@@ -4,13 +4,15 @@ from rti1516e import (
 )
 import threading
 import multiprocessing
-from typing import Optional, List, Dict
+from typing import TYPE_CHECKING, Optional, List, Dict
+if TYPE_CHECKING:
+    from ..configs import SimulationConfig
+
 
 from .base import LinkData
 from .handler import LinkDataHandler
 from ..radios import RadioManager
 from ..geos import AsterGDEMQuerier
-from ..configs import SimulationConfig
 from ..base import Team
 from ..units import UnitData, UnitDataHandler
 from ..interactions import (
@@ -22,24 +24,27 @@ from hla import HLAFederate
 class LinkFederate(HLAFederate):
     def __init__(
         self,
-        config: SimulationConfig,
-        name: str,
-        team: Team,
-        link_datas: Optional[List[LinkData]] = None,
+        fid: int,
+        config: "SimulationConfig",
         barrier: Optional[threading.Barrier] = None,
+        *args,
+        **kwargs
     ) -> None:
+        self.fid = fid
         self.config = config
         super().__init__(
-            name = name,
+            name = f"{config.federation_name}_LinkFederate_{fid}",
             rtinode_address = config.rtinode_address,
         )
-        self.team = team
-        self.team_config = config.team_configs[self.team]
         self.handle: Optional[FederateHandle] = None
 
-        self.init_link_datas = link_datas
+        self.init_link_datas = config.link_datas
         self.unit_datas: UnitDataHandler = UnitDataHandler()
         self.link_datas: LinkDataHandler = LinkDataHandler()
+        self.uids = set(
+            data.uid for idx, data in enumerate(config.unit_datas)
+            if idx % config.n_unit_federate == fid
+        )
 
         self.querier = AsterGDEMQuerier()
         self.radio_manager = RadioManager(self.querier)
@@ -66,7 +71,7 @@ class LinkFederate(HLAFederate):
         logging.info(f"已连接")
         
         self.handle = self.join_federation(self.config.federation_name)
-        logging.info(f"已加入联邦: {self.config.federation_name}, {self.name}")
+        logging.info(f"已加入联邦: {self.config.federation_name}")
 
         UnitData.rti_register_class(self.rti, None, "*")
         self.bind_discover_instance(UnitData._handle, self.unit_datas.on_discover)
@@ -106,16 +111,13 @@ class LinkFederate(HLAFederate):
     @classmethod
     def run(
         cls,
-        config: SimulationConfig,
-        name: str,
-        team: Team,
-        link_datas: Optional[List[LinkData]] = None,
+        fid: int,
+        config: "SimulationConfig",
         barrier: Optional[threading.Barrier] = None,
     ) -> multiprocessing.Process:
         return super().run(
+            fid = fid,
             config = config,
-            name = name,
-            team = team,
-            link_datas = link_datas,
             barrier = barrier,
+            name = f"{config.federation_name}_LinkFederate_{fid}"
         )

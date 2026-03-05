@@ -26,7 +26,7 @@ class HLAPrimitiveDataType:
 class HLAASCIIchar(HLAPrimitiveDataType): _construct = cs.Bytes(1)
 class HLAunicodeChar(HLAPrimitiveDataType): _construct = cs.Int16ub
 class HLAboolean(HLAPrimitiveDataType): _construct = cs.Flag
-class HLAbyte(HLAPrimitiveDataType): _construct = cs.Int8sb
+class HLAbyte(HLAPrimitiveDataType): _construct = cs.Prefixed(cs.Int32ub, cs.GreedyBytes)
 class HLAoctet(HLAPrimitiveDataType): _construct = cs.Int8ub
 
 class HLAinteger16BE(HLAPrimitiveDataType): _construct = cs.Int16sb

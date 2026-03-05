@@ -6,6 +6,7 @@ from typing import *
 
 from sim_env.base import *
 from sim_env.units import *
+from sim_env.links import *
 from sim_env.mobility import *
 from sim_env.radios import *
 from sim_env.radios import FrequencyBand
@@ -39,9 +40,6 @@ class AntennaConfig(BaseModel):
     elevation_decay: float = Field(default=0.5)
 
 class TeamConfig(BaseModel):
-    n_unit_federate: int = Field(default=1, description="单元联邦数量")
-    n_link_federate: int = Field(default=1, description="链路联邦数量")
-
     link_update_interval: float = Field(default=10.0, description="链路更新间隔")
     heartbeat_interval: float = Field(default=5.0, description="心跳间隔")
 
@@ -64,7 +62,9 @@ class TeamConfig(BaseModel):
 
 
 class SimulationConfig(BaseModel):
-    
+    n_unit_federate: int = Field(default=2, description="单元联邦数量")
+    n_link_federate: int = Field(default=2, description="链路联邦数量")
+
     time: float = Field(default=0.0, description="起始时间")
     max_run_time: float = Field(default=10000.0, description="最大运行时间")
     lookahead: float = Field(default=0.001, description="lookahead")
@@ -75,7 +75,7 @@ class SimulationConfig(BaseModel):
         Team.RED: TeamConfig(), Team.BLUE: TeamConfig()
     }, description="队伍配置")
     unit_datas: List[UnitData] = Field(default_factory=list, description="节点数据")
-    # link_datas: List[LinkData] = Field(default_factory=list, description="链路数据")
+    link_datas: List[LinkData] = Field(default_factory=list, description="链路数据")
 
     max_comm_range: float = Field(default=10000.0, description="通信范围")
     transmit_interval: float = Field(default=1e-6, description="通信间隔")

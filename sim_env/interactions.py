@@ -21,6 +21,7 @@ from hla import (
 )
 from .mobility import Pose, Position
 from .base import CastType
+from .messages import MessageType
 
 @runtime_checkable
 class RunningFederateProtocol(Protocol):
@@ -72,6 +73,7 @@ class TransmissionRequest(HLAInteraction, meta_field=HLAInteractionClassMetaFiel
     from_uid: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
     to_uid: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
     cast_type: Annotated[CastType, HLAParameterMetaField(CastType)]
+    message_type: Annotated[MessageType, HLAParameterMetaField(MessageType)]
     payload: Annotated[bytes, HLAParameterMetaField(HLAbyte)]
     path: Annotated[List[int], HLAParameterMetaField(HLAvariableArray[HLAinteger32BE])]
     @classmethod

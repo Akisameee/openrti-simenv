@@ -4,18 +4,20 @@ from typing import List, Optional, ClassVar, Dict, Tuple
 from concurrent.futures import Future
 import uuid
 
+from hla import HLAIntEnumDataType
 from sim_env.base import *
 from ..utils import NamedEnumMixin
 
-class CastType(NamedEnumMixin, IntEnum):
-    UNICAST = 0
-    MULTICAST = 1
-    BROADCAST = 2
+# class CastType(NamedEnumMixin, HLAIntEnumDataType):
+#     UNICAST = 0
+#     MULTICAST = 1
+#     BROADCAST = 2
 
-class MessageType(NamedEnumMixin, IntEnum):
-    POSITION = 0
-    TASK = 1
-    MANAGE = 2
+class MessageType(NamedEnumMixin, HLAIntEnumDataType):
+    ALLEY_POSITION = 0
+    ENEMY_POSITION = 1
+    TASK = 2
+    MANAGE = 3
 
 class Message(BaseModel):
     _message_type_map: ClassVar[Dict[ProtocolType, str]] = {}

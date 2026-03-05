@@ -15,6 +15,8 @@ from visualization.unit_shape import *
 from visualization.link_shape import *
 from visualization.grids import *
 from visualization.contours import *
+from visualization.handler import *
+
 
 class PygameVisualizer(MonitorFederate):
     def __init__(
@@ -48,6 +50,8 @@ class PygameVisualizer(MonitorFederate):
         self.offset_x = width // 2
         self.offset_y = height // 2
 
+        self.unit_datas: VisualizerUnitDataHandler = VisualizerUnitDataHandler()
+        self.unit_shapes: List[UnitShape] = []
         self.link_shapes: Dict[Tuple[int, int], LinkShape] = {}
         self.grid_shape = GridShape(self)
         self.contour_shape = ContoursShape(self)
@@ -453,15 +457,15 @@ class PygameVisualizer(MonitorFederate):
         #         except:
         #             pass
         # 绘制所有单位
-        try:
-            self.unit_shapes = [
-                UnitShape(self, unit_data)
-                for unit_data in self.unit_datas.available_units
-            ]
-            for unit_shape in self.unit_shapes:
-                try: unit_shape.draw()
-                except: pass
-        except: pass
+        # try:
+        #     self.unit_shapes = [
+        #         UnitShape(self, unit_data)
+        #         for unit_data in self.unit_datas.available_units
+        #     ]
+        for unit_shape in self.unit_shapes:
+            try: unit_shape.draw()
+            except: pass
+        # except: pass
         
         # 绘制选择框（如果正在拖拽）
         self.draw_selection_box()

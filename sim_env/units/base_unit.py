@@ -15,6 +15,7 @@ from sim_env.messages import *
 from sim_env.radios import *
 from sim_env.utils import *
 from .base import *
+from ..interactions import TransmissionRequest
 
 class BaseUnit:
     """基础单元类"""
@@ -40,7 +41,7 @@ class BaseUnit:
     ):
         self.federate: 'UnitFederate' = federate
         self.config = federate.config
-        self.team_config = federate.team_config
+        self.team_config = federate.config.team_configs[data.team]
         self.data = data
 
         self.current_route: Optional[Union[BaseRoute, RouteDeque[BaseRoute]]] = None
@@ -71,6 +72,7 @@ class BaseUnit:
 
         # self.packet_queue: simpy.Store = simpy.Store(env)
         # self.relay_records: RecordDeque[PacketRecord] = RecordDeque(env)
+        self.heartbeat_count = int(self.team_config.heartbeat_interval / self.config.update_interval)
         
 
     @property
@@ -195,6 +197,8 @@ class BaseUnit:
         if not self.alive:
             self.set_state(UnitState.DESTROYED)
             logging.info(f"{self.data.name} 已被摧毁")
+        if int(self.federate.time / self.config.update_interval) % self.heartbeat_count == self.data.uid:
+            self.heartbeat()
 
     def _handle_mobility_update(self) -> None:
         if self.current_route:
@@ -331,28 +335,25 @@ class BaseUnit:
     #     """接收消息"""
     #     self.packet_queue.put(packet)
 
-    # def heartbeat(self) -> None:
-    #     """心跳函数"""
-    #     self.send_packet(
-    #         Packet.model_construct(
-    #             cast_type=CastType.BROADCAST,
-    #             from_uid=self.uid,
-    #             protocol_type=self.protocol_type,
-    #             message_type=MessageType.POSITION,
-    #             message=PositionMessage.model_construct(
-    #                 from_uid=self.uid,
-    #                 lat=self.pose.lat,
-    #                 lon=self.pose.lon,
-    #                 alt=self.pose.alt
-    #             )
-    #         )
-    #     )
-    #     self.networking_alley_uids = [
-    #         uid for uid, pos_record in self.allies_pos.items()
-    #         if self.env.now - pos_record.time < self.team_config.heartbeat_interval * 2 and \
-    #             uid != self.uid and \
-    #             uid in self.env.units
-    #     ]
+    def heartbeat(self) -> None:
+        """心跳函数"""
+        transmit_request = TransmissionRequest.model_construct_fast(
+            time=self.federate.time,
+            from_uid=self.data.uid,
+            cast_type=CastType.BROADCAST,
+            message_type=MessageType.ALLEY_POSITION,
+            payload=json.dumps(dict(
+                from_uid=self.data.uid,
+                lat=self.data.pose.lat,
+                lon=self.data.pose.lon,
+                alt=self.data.pose.alt
+            )).encode()
+        )
+        transmit_request.send(
+            self.federate.rti,
+            target_time=self.federate.time + self.config.lookahead
+        )
+        
 
     # def heartbeat_loop(self) -> Generator[simpy.Timeout, Any, None]:
     #     """心跳循环"""

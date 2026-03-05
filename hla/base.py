@@ -8,24 +8,32 @@ from typing import (
     Protocol, runtime_checkable
 )
 
-T = TypeVar("T", bound="BaseModel")
+T = TypeVar("T", bound="FastBaseModel")
 
 class FastBaseModel(BaseModel):
     model_config = ConfigDict(validate_assignment=False)
 
+    # @classmethod
+    # def model_construct_fast(cls: Type[T], data: Dict[str, Any], private_data: Dict[str, Any] = None) -> T:
+    #     obj = cls.__new__(cls)
+    #     obj.__dict__.update(data)
+        
+    #     if private_data:
+    #         object.__setattr__(obj, '__pydantic_private__', private_data)
+    #     else:
+    #         object.__setattr__(obj, '__pydantic_private__', None)
+            
+    #     object.__setattr__(obj, '__pydantic_fields_set__', set(data.keys()))
+    #     object.__setattr__(obj, '__pydantic_extra__', None)
+        
+    #     return obj
+
     @classmethod
-    def model_construct_fast(cls: Type[T], data: Dict[str, Any], private_data: Dict[str, Any] = None) -> T:
+    def model_construct_fast(cls: Type[T], **data: Dict[str, Any]) -> T:
         obj = cls.__new__(cls)
         obj.__dict__.update(data)
-        
-        if private_data:
-            object.__setattr__(obj, '__pydantic_private__', private_data)
-        else:
-            object.__setattr__(obj, '__pydantic_private__', None)
-            
         object.__setattr__(obj, '__pydantic_fields_set__', set(data.keys()))
         object.__setattr__(obj, '__pydantic_extra__', None)
-        
         return obj
     
     def set_attr_fast(self, key: str, value: Any) -> None:

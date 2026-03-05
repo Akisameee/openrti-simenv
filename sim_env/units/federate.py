@@ -13,18 +13,20 @@ import random
 import time
 import threading
 import multiprocessing
-from typing import Dict, List, Set, Tuple, Optional
+from typing import TYPE_CHECKING, Dict, List, Set, Tuple, Optional
+if TYPE_CHECKING:
+    from ..configs import SimulationConfig
 
 from hla import HLAFederate
 from .base import UnitData
 from .handler import UnitDataHandler
 from .base_unit import BaseUnit
-from ..configs import SimulationConfig
 from ..base import Team
 from ..interactions import (
     TerminationEvent,
     SetWaypointRequest,
-    AddWaypointRequest
+    AddWaypointRequest,
+    TransmissionRequest
 )
 from ..mobility import MobilityManager
 from ..geos import AsterGDEMQuerier
@@ -38,22 +40,20 @@ logging.basicConfig(
 class UnitFederate(HLAFederate):
     def __init__(
         self,
-        config: SimulationConfig,
-        name: str,
-        team: Team,
-        unit_datas: Optional[List[UnitData]] = None,
+        fid: int,
+        config: "SimulationConfig",
         barrier: Optional[threading.Barrier] = None,
+        *args,
+        **kwargs
     ) -> None:
         self.config = config
+        self.fid = fid
         super().__init__(
-            name = name,
+            name = f"{config.federation_name}_UnitFederate_{fid}",
             rtinode_address = config.rtinode_address,
         )
-        self.team = team
-        self.team_config = config.team_configs[self.team]
         self.handle: Optional[FederateHandle] = None
 
-        self.init_unit_datas = unit_datas
         self.unit_datas: UnitDataHandler = UnitDataHandler()
         self.units: Dict[int, BaseUnit] = {}
 
@@ -77,9 +77,8 @@ class UnitFederate(HLAFederate):
     def initialize(self):
         self.connect()
         logging.info(f"已连接")
-        
         self.handle = self.join_federation(self.config.federation_name)
-        logging.info(f"已加入联邦: {self.config.federation_name}, {self.name}")
+        logging.info(f"已加入联邦: {self.config.federation_name}")
 
         UnitData.rti_register_class(self.rti, "*", "*")
         self.bind_discover_instance(UnitData._handle, self.unit_datas.on_discover)
@@ -90,11 +89,13 @@ class UnitFederate(HLAFederate):
         self.bind_receive_interaction(SetWaypointRequest._handle, SetWaypointRequest.on_receive)
         AddWaypointRequest.rti_register_class(self.rti, publish=False, subscribe=True)
         self.bind_receive_interaction(AddWaypointRequest._handle, AddWaypointRequest.on_receive)
+        TransmissionRequest.rti_register_class(self.rti, publish=True, subscribe=True)
+        self.bind_receive_interaction(TransmissionRequest._handle, TransmissionRequest.on_receive)
 
         if self.barrier: self.barrier.wait()
-        for unit_data in self.init_unit_datas:
-            self.add_unit(unit_data)
-        del self.init_unit_datas
+        for idx, unit_data in enumerate(self.config.unit_datas):
+            if idx % self.config.n_unit_federate == self.fid:
+                self.add_unit(unit_data)
         
         self.wait_sync_point("InitSync")
         self.evoke_all_callbacks()
@@ -125,16 +126,13 @@ class UnitFederate(HLAFederate):
     @classmethod
     def run(
         cls,
-        config: SimulationConfig,
-        name: str,
-        team: Team,
-        unit_datas: Optional[List[UnitData]] = None,
+        fid: int,
+        config: "SimulationConfig",
         barrier: Optional[threading.Barrier] = None,
     ) -> multiprocessing.Process:
         return super().run(
+            fid = fid,
             config = config,
-            name = name,
-            team = team,
-            unit_datas = unit_datas,
             barrier = barrier,
+            name = f"{config.federation_name}_UnitFederate_{fid}"
         )

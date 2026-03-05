@@ -367,6 +367,10 @@
                     <dataType>CastType</dataType>
                 </parameter>
                 <parameter>
+                    <name>message_type</name>
+                    <dataType>MessageType</dataType>
+                </parameter>
+                <parameter>
                     <name>payload</name>
                     <dataType>HLAbyte</dataType>
                 </parameter>
@@ -525,6 +529,26 @@
                 <enumerator>
                     <name>DESTROYED</name>
                     <value>4</value>
+                </enumerator>
+            </enumeratedData>
+            <enumeratedData>
+                <name>MessageType</name>
+                <representation>HLAinteger32BE</representation>
+                <enumerator>
+                    <name>ALLEY_POSITION</name>
+                    <value>0</value>
+                </enumerator>
+                <enumerator>
+                    <name>ENEMY_POSITION</name>
+                    <value>1</value>
+                </enumerator>
+                <enumerator>
+                    <name>TASK</name>
+                    <value>2</value>
+                </enumerator>
+                <enumerator>
+                    <name>MANAGE</name>
+                    <value>3</value>
                 </enumerator>
             </enumeratedData>
         </enumeratedDataTypes>

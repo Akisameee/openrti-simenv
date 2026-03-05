@@ -241,9 +241,9 @@ class HLAFederate:
         if wait:
             while not self.time_granted: self.rti.evokeCallback(approx_min_time)
 
-    def evoke_all_callbacks(self) -> None:
+    def evoke_all_callbacks(self, approx_min_time: float = 0.0) -> None:
         while True:
-            remaining = self.rti.evokeCallback(0)
+            remaining = self.rti.evokeCallback(approx_min_time)
             if not remaining: break
 
     def enable_time_regulation(self, lookahead: float, approx_min_time: float = 0.01) -> None:

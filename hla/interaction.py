@@ -29,12 +29,14 @@ class HLAInteraction(HLABaseModel):
     __hla_attr_metas__: ClassVar[Dict[str, HLAParameterMetaField]]
 
     _handle: ClassVar[Optional[InteractionClassHandle]] = None
-    _attrs_to_handles: ClassVar[Dict[str, ParameterHandle]] = {}
-    _handles_to_attrs: ClassVar[Dict[ParameterHandle, str]] = {}
+    _attrs_to_handles: ClassVar[Dict[str, ParameterHandle]]
+    _handles_to_attrs: ClassVar[Dict[ParameterHandle, str]]
 
     @classmethod
     def __pydantic_init_subclass__(cls, **kwargs):
         super().__pydantic_init_subclass__(**kwargs)
+        cls._attrs_to_handles = {}
+        cls._handles_to_attrs = {}
         FOMRegistry.interactions[cls.__name__] = cls
     
     @classmethod

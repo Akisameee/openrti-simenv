@@ -43,11 +43,11 @@ class MonitorFederate(HLAFederate):
         fom_path: str = "./sim_env/simenv.xml"
     ) -> None:
         super().__init__(
-            name=config.federation_name,
+            name=f"{config.federation_name}_MonitorFederate",
             rtinode_address=config.rtinode_address
         )
         self.config = config
-        self.n_process = sum(team_config.n_unit_federate for team_config in self.config.team_configs.values())
+        self.n_process = config.n_unit_federate
         self.barrier = multiprocessing.Barrier(self.n_process + 1)
         self.fom_path = fom_path
     
@@ -92,6 +92,17 @@ class MonitorFederate(HLAFederate):
         )
         interaction.send(self.rti)
 
+    def _rti_register(self) -> None:
+        UnitData.rti_register_class(self.rti, "*", "*")
+        self.bind_discover_instance(UnitData._handle, self.unit_datas.on_discover)
+        self.bind_reflect_attributes(UnitData._handle, self.unit_datas.on_reflect)
+        TerminationEvent.rti_register_class(self.rti, publish=True, subscribe=False)
+        self.bind_receive_interaction(TerminationEvent._handle, TerminationEvent.on_receive)
+        SetWaypointRequest.rti_register_class(self.rti, publish=True, subscribe=False)
+        self.bind_receive_interaction(SetWaypointRequest._handle, SetWaypointRequest.on_receive)
+        AddWaypointRequest.rti_register_class(self.rti, publish=True, subscribe=False)
+        self.bind_receive_interaction(AddWaypointRequest._handle, AddWaypointRequest.on_receive)
+
     def initialize(self) -> None:
         self.connect()
         try:
@@ -105,39 +116,34 @@ class MonitorFederate(HLAFederate):
         self.join_federation(self.config.federation_name)
         logging.info(f"加入联邦 {self.config.federation_name} 成功")
 
-        for team, team_config in self.config.team_configs.items():
-            for idx in range(team_config.n_unit_federate):
-                federate_name = f"{self.name}_UnitFederate_{team.name}_{idx}"
-                process = UnitFederate.run(
-                    config=self.config,
-                    name=federate_name,
-                    team=team,
-                    unit_datas=[
-                        unit_data for unit_data in self.config.unit_datas
-                        if unit_data.team == team
-                    ],
-                    barrier=self.barrier
-                )
-                process.start()
-                self.federates[federate_name] = HLAFederateInstance(
-                    name=federate_name,
-                    process=process
-                )
-                logging.info(f"启动单元联邦 {federate_name} 成功")
-            for idx in range(team_config.n_link_federate):
-                pass
+        for unit_fid in range(self.config.n_unit_federate):
+            federate_name = f"{self.name}_UnitFederate_{unit_fid}"
+            process = UnitFederate.run(
+                fid=unit_fid,
+                config=self.config,
+                barrier=self.barrier
+            )
+            process.start()
+            self.federates[federate_name] = HLAFederateInstance(
+                name=federate_name,
+                process=process
+            )
+            logging.info(f"启动节点联邦 {federate_name} 成功")
+        # for link_fid in range(self.config.n_link_federate):
+        #     federate_name = f"{self.name}_LinkFederate_{unit_fid}"
+        #     process = LinkFederate.run(
+        #         fid=link_fid,
+        #         config=self.config,
+        #         barrier=self.barrier
+        #     )
+        #     process.start()
+        #     self.federates[federate_name] = HLAFederateInstance(
+        #         name=federate_name,
+        #         process=process
+        #     )
+        #     logging.info(f"启动链路联邦 {federate_name} 成功")
         
-
-        UnitData.rti_register_class(self.rti, "*", "*")
-        self.bind_discover_instance(UnitData._handle, self.unit_datas.on_discover)
-        self.bind_reflect_attributes(UnitData._handle, self.unit_datas.on_reflect)
-        TerminationEvent.rti_register_class(self.rti, publish=True, subscribe=False)
-        self.bind_receive_interaction(TerminationEvent._handle, TerminationEvent.on_receive)
-        SetWaypointRequest.rti_register_class(self.rti, publish=True, subscribe=False)
-        self.bind_receive_interaction(SetWaypointRequest._handle, SetWaypointRequest.on_receive)
-        AddWaypointRequest.rti_register_class(self.rti, publish=True, subscribe=False)
-        self.bind_receive_interaction(AddWaypointRequest._handle, AddWaypointRequest.on_receive)
-
+        self._rti_register()
         self.barrier.wait()
         
         self.register_sync_point("InitSync")
