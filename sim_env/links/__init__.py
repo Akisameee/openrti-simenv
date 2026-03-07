@@ -6,6 +6,10 @@ from .base import (
     LinkData
 )
 
+from .handler import (
+    LinkDataHandler
+)
+
 from .federate import (
     LinkFederate
 )
@@ -13,5 +17,6 @@ from .federate import (
 __all__ = [
     "Link",
     "LinkData",
+    "LinkDataHandler",
     "LinkFederate"
 ]

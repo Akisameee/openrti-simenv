@@ -1,7 +1,7 @@
 from pydantic import Field
 from typing import Annotated, Optional, List
 
-from ..base import Team
+from ..base import Team, ProtocolType
 from ..utils import NamedEnumMixin
 from hla import (
     HLAObject,
@@ -64,6 +64,11 @@ class UnitData(HLAObject, meta_field=HLAObjectClassMetaField()):
         order="Receive",
         semantics="节点状态"
     )] = Field(default=UnitState.IDLE)
+    protocol_type: Annotated[ProtocolType, HLAAttributeMetaField(
+        HLAinteger32BE,
+        order="Receive",
+        semantics="链路协议类型"
+    )] = Field(default=ProtocolType.BASE)
     pose: Annotated[Pose, HLAAttributeMetaField(
         Pose,
         # transportation="HLAbestEffort",

@@ -72,8 +72,8 @@ class HLABaseModel(FastBaseModel, metaclass=HLAMetaclass):
 
     @classmethod
     def __pydantic_init_subclass__(cls, **kwargs):
-        super().__pydantic_init_subclass__(**kwargs)
         cls.__hla_attr_metas__ = {}
+        super().__pydantic_init_subclass__(**kwargs)
         hints = get_type_hints(cls, include_extras=True)
         for field_name, hint in hints.items():
             if get_origin(hint) is not Annotated:

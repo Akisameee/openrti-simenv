@@ -24,7 +24,7 @@ from ..base import Team
 from ..mobility import Pose
 from ..configs import SimulationConfig
 from ..units import UnitFederate, UnitData, UnitType, UnitDataHandler
-from ..links import LinkFederate
+from ..links import LinkFederate, LinkData, LinkDataHandler
 
 multiprocessing.set_start_method('spawn', force=True)
 
@@ -47,12 +47,13 @@ class MonitorFederate(HLAFederate):
             rtinode_address=config.rtinode_address
         )
         self.config = config
-        self.n_process = config.n_unit_federate
+        self.n_process = config.n_unit_federate + config.n_link_federate
         self.barrier = multiprocessing.Barrier(self.n_process + 1)
         self.fom_path = fom_path
     
         self.federates: Dict[str, HLAFederateInstance] = {}
         self.unit_datas: UnitDataHandler = UnitDataHandler()
+        self.link_datas: LinkDataHandler = LinkDataHandler()
 
         self.paused: bool = True
         self.terminated: bool = False
@@ -93,9 +94,12 @@ class MonitorFederate(HLAFederate):
         interaction.send(self.rti)
 
     def _rti_register(self) -> None:
-        UnitData.rti_register_class(self.rti, "*", "*")
+        UnitData.rti_register_class(self.rti, None, "*")
         self.bind_discover_instance(UnitData._handle, self.unit_datas.on_discover)
         self.bind_reflect_attributes(UnitData._handle, self.unit_datas.on_reflect)
+        LinkData.rti_register_class(self.rti, None, "*")
+        self.bind_discover_instance(LinkData._handle, self.link_datas.on_discover)
+        self.bind_reflect_attributes(LinkData._handle, self.link_datas.on_reflect)
         TerminationEvent.rti_register_class(self.rti, publish=True, subscribe=False)
         self.bind_receive_interaction(TerminationEvent._handle, TerminationEvent.on_receive)
         SetWaypointRequest.rti_register_class(self.rti, publish=True, subscribe=False)
@@ -129,19 +133,19 @@ class MonitorFederate(HLAFederate):
                 process=process
             )
             logging.info(f"启动节点联邦 {federate_name} 成功")
-        # for link_fid in range(self.config.n_link_federate):
-        #     federate_name = f"{self.name}_LinkFederate_{unit_fid}"
-        #     process = LinkFederate.run(
-        #         fid=link_fid,
-        #         config=self.config,
-        #         barrier=self.barrier
-        #     )
-        #     process.start()
-        #     self.federates[federate_name] = HLAFederateInstance(
-        #         name=federate_name,
-        #         process=process
-        #     )
-        #     logging.info(f"启动链路联邦 {federate_name} 成功")
+        for link_fid in range(self.config.n_link_federate):
+            federate_name = f"{self.name}_LinkFederate_{unit_fid}"
+            process = LinkFederate.run(
+                fid=link_fid,
+                config=self.config,
+                barrier=self.barrier
+            )
+            process.start()
+            self.federates[federate_name] = HLAFederateInstance(
+                name=federate_name,
+                process=process
+            )
+            logging.info(f"启动链路联邦 {federate_name} 成功")
         
         self._rti_register()
         self.barrier.wait()

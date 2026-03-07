@@ -38,7 +38,6 @@ class LinkFederate(HLAFederate):
         )
         self.handle: Optional[FederateHandle] = None
 
-        self.init_link_datas = config.link_datas
         self.unit_datas: UnitDataHandler = UnitDataHandler()
         self.link_datas: LinkDataHandler = LinkDataHandler()
         self.uids = set(
@@ -85,8 +84,23 @@ class LinkFederate(HLAFederate):
         self.bind_receive_interaction(TransmissionRequest._handle, TransmissionRequest.on_receive)
 
         if self.barrier: self.barrier.wait()
-        for link_data in self.init_link_datas:
-            self.add_link(link_data)
+        for unit_data_from in self.config.unit_datas:
+            if unit_data_from.uid in self.uids:
+                for unit_data_to in self.config.unit_datas:
+                    if unit_data_from.uid >= unit_data_to.uid: continue
+                    if unit_data_from.protocol_type.support(unit_data_to.protocol_type) and \
+                        unit_data_from.team == unit_data_to.team and \
+                        unit_data_from.pose.distance(unit_data_to.pose) < self.config.max_comm_range:
+                        link_data = LinkData.model_construct_fast(
+                            lid = len(self.link_datas),
+                            name = f"{unit_data_from.name}-{unit_data_to.name}",
+                            from_uid = unit_data_from.uid,
+                            to_uid = unit_data_to.uid,
+                            protocol_type = unit_data_from.protocol_type,
+                            distance = unit_data_from.pose.distance(unit_data_to.pose),
+                            freq = 100000,
+                        )
+                        self.add_link(link_data)
         
         self.wait_sync_point("InitSync")
         self.evoke_all_callbacks()

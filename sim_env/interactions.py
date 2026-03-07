@@ -71,12 +71,25 @@ class LinkFederateProtocol(Protocol): pass
 class TransmissionRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField(order="TimeStamp")):
     time: Annotated[float, HLAParameterMetaField(HLAfloat64BE)]
     from_uid: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
+    to_uids: Annotated[List[int], HLAParameterMetaField(HLAvariableArray[HLAinteger32BE])]
+    next_hop: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
+    cast_type: Annotated[CastType, HLAParameterMetaField(CastType)]
+    message_type: Annotated[MessageType, HLAParameterMetaField(MessageType)]
+    payload: Annotated[bytes, HLAParameterMetaField(HLAbyte)]
+    @classmethod
+    def on_receive(cls, federate: UnitDataFederateProtocol, attr_values: Dict[ParameterHandle, bytes]) -> None:
+        instance = cls.from_attrs(attr_values)
+        # print(instance)
+
+
+class ReceiveRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField(order="TimeStamp")):
+    time: Annotated[float, HLAParameterMetaField(HLAfloat64BE)]
+    from_uid: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
     to_uid: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
     cast_type: Annotated[CastType, HLAParameterMetaField(CastType)]
     message_type: Annotated[MessageType, HLAParameterMetaField(MessageType)]
     payload: Annotated[bytes, HLAParameterMetaField(HLAbyte)]
-    path: Annotated[List[int], HLAParameterMetaField(HLAvariableArray[HLAinteger32BE])]
     @classmethod
     def on_receive(cls, federate: RunningFederateProtocol, attr_values: Dict[ParameterHandle, bytes]) -> None:
         instance = cls.from_attrs(attr_values)
-        print(instance)
+        # print(instance)

@@ -200,7 +200,8 @@ def federate_worker(
 
             ambassador.time_granted = False
             rti.timeAdvanceRequest(target_time)
-            while not ambassador.time_granted: rti.evokeCallback(0)
+            while not ambassador.time_granted:
+                rti.evokeCallback(0)
             current_time = ambassador.granted_time
 
     except Exception as e:

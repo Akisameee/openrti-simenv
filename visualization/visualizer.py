@@ -51,8 +51,9 @@ class PygameVisualizer(MonitorFederate):
         self.offset_y = height // 2
 
         self.unit_datas: VisualizerUnitDataHandler = VisualizerUnitDataHandler()
+        self.link_datas: VisualizerLinkDataHandler = VisualizerLinkDataHandler()
         self.unit_shapes: List[UnitShape] = []
-        self.link_shapes: Dict[Tuple[int, int], LinkShape] = {}
+        self.link_shapes: List[LinkShape] = []
         self.grid_shape = GridShape(self)
         self.contour_shape = ContoursShape(self)
         
@@ -449,13 +450,9 @@ class PygameVisualizer(MonitorFederate):
         self.grid_shape.draw()
 
         # 绘制所有链路
-        # with self.env.links_lock:
-        #     for lid, link in self.env.links.items():
-        #         try:
-        #             link_shape = LinkShape(self, link)
-        #             link_shape.draw()
-        #         except:
-        #             pass
+        for link_shape in self.link_shapes:
+            try: link_shape.draw()
+            except: pass
         # 绘制所有单位
         # try:
         #     self.unit_shapes = [

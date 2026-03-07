@@ -21,8 +21,7 @@ class IDProxy:
         self._uid_map = handler._uid_map
 
     def __getitem__(self, uid: str) -> Optional[UnitData]:
-        handle = self._uid_map.get(uid)
-        return self._handler.get(handle)
+        return self._uid_map.get(uid)
     
     def __contains__(self, uid: str) -> bool:
         return uid in self._uid_map

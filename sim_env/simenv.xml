@@ -171,6 +171,17 @@
                     <semantics>节点状态</semantics>
                 </attribute>
                 <attribute>
+                    <name>protocol_type</name>
+                    <dataType>HLAinteger32BE</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>NoTransfer</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>链路协议类型</semantics>
+                </attribute>
+                <attribute>
                     <name>pose</name>
                     <dataType>Pose</dataType>
                     <updateType>Static</updateType>
@@ -359,7 +370,11 @@
                     <dataType>HLAinteger32BE</dataType>
                 </parameter>
                 <parameter>
-                    <name>to_uid</name>
+                    <name>to_uids</name>
+                    <dataType>HLAinteger32BEArray</dataType>
+                </parameter>
+                <parameter>
+                    <name>next_hop</name>
                     <dataType>HLAinteger32BE</dataType>
                 </parameter>
                 <parameter>
@@ -374,9 +389,35 @@
                     <name>payload</name>
                     <dataType>HLAbyte</dataType>
                 </parameter>
+            </interactionClass>
+            <interactionClass>
+                <name>ReceiveRequest</name>
+                <sharing>PublishSubscribe</sharing>
+                <transportation>HLAreliable</transportation>
+                <order>TimeStamp</order>
                 <parameter>
-                    <name>path</name>
-                    <dataType>HLAinteger32BEArray</dataType>
+                    <name>time</name>
+                    <dataType>HLAfloat64BE</dataType>
+                </parameter>
+                <parameter>
+                    <name>from_uid</name>
+                    <dataType>HLAinteger32BE</dataType>
+                </parameter>
+                <parameter>
+                    <name>to_uid</name>
+                    <dataType>HLAinteger32BE</dataType>
+                </parameter>
+                <parameter>
+                    <name>cast_type</name>
+                    <dataType>CastType</dataType>
+                </parameter>
+                <parameter>
+                    <name>message_type</name>
+                    <dataType>MessageType</dataType>
+                </parameter>
+                <parameter>
+                    <name>payload</name>
+                    <dataType>HLAbyte</dataType>
                 </parameter>
             </interactionClass>
         </interactionClass>

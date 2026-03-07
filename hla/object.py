@@ -24,11 +24,13 @@ class HLAObject(HLABaseModel):
 
     _handle: ClassVar[Optional[ObjectClassHandle]] = None
     _instance_handle: Optional[ObjectInstanceHandle] = None
-    _attrs_to_handles: ClassVar[Dict[str, AttributeHandle]] = {}
-    _handles_to_attrs: ClassVar[Dict[AttributeHandle, str]] = {}
+    _attrs_to_handles: ClassVar[Dict[str, AttributeHandle]]
+    _handles_to_attrs: ClassVar[Dict[AttributeHandle, str]]
 
     @classmethod
     def __pydantic_init_subclass__(cls, **kwargs):
+        cls._attrs_to_handles = {}
+        cls._handles_to_attrs = {}
         super().__pydantic_init_subclass__(**kwargs)
         FOMRegistry.objects[cls.__name__] = cls
     
