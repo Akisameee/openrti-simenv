@@ -130,7 +130,7 @@ class LinkFederate(HLAFederate):
             
             self.time_advance(target_time, wait=False)
             while not self.time_granted:
-                for link in self.links.values():
+                for link in list(self.links.values()):
                     link.update()
                     self.evoke_all_callbacks()
                     if self.time_granted: break

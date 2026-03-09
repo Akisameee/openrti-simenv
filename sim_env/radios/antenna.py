@@ -24,10 +24,10 @@ from .core import get_antenna_gain
 
 class AntennaType(NamedEnumMixin, HLAIntEnumDataType):
     BASE = 0
-    TRANSMITTER = 1
-    RECEIVER = 2
-    RADAR = 3
-    JAMMER = 4
+    TRANSCEIVER = 1 # 收发传输天线
+    OMNI = 2 # 全向天线
+    RADAR = 3 # 雷达
+    JAMMER = 4 # 干扰天线
 
 def random_attitude() -> Attitude:
     return Attitude(
@@ -39,25 +39,19 @@ def random_attitude() -> Attitude:
 class Antenna(HLAFixedRecord, meta_field=HLARecordMetaField()):
     type: Annotated[AntennaType, HLARecordFieldMetaField(AntennaType, semantics="天线类型")]
     attitude: Annotated[Attitude, HLARecordFieldMetaField(Attitude, semantics="天线姿态")] = Field(default_factory=random_attitude)
-    transmit_power: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE, semantics="功率 (dBm)")] = Field(15.0, exclude=True)
-    max_gain: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE, semantics="最大增益 (dBi)")] = Field(5.0, exclude=True)
-    min_gain: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE, semantics="最小增益 (dBi)")] = Field(-13.5, exclude=True)
-    azimuth_width: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE, semantics="方位角主瓣宽度 (弧度制)")] = Field(1.5, exclude=True)
-    elevation_width: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE, semantics="俯仰角主瓣宽度 (弧度制)")] = Field(1.0, exclude=True)
-    azimuth_decay: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE, semantics="方位角旁瓣衰减因子")] = Field(0.5, exclude=True)
-    elevation_decay: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE, semantics="俯仰角旁瓣衰减因子")] = Field(0.5, exclude=True)
+    transmit_power: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE, semantics="功率 (dBm)")] = Field(15.0)
+    max_gain: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE, semantics="最大增益 (dBi)")] = Field(5.0)
+    min_gain: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE, semantics="最小增益 (dBi)")] = Field(-13.5)
+    azimuth_width: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE, semantics="方位角主瓣宽度 (弧度制)")] = Field(1.5)
+    elevation_width: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE, semantics="俯仰角主瓣宽度 (弧度制)")] = Field(1.0)
+    azimuth_decay: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE, semantics="方位角旁瓣衰减因子")] = Field(0.5)
+    elevation_decay: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE, semantics="俯仰角旁瓣衰减因子")] = Field(0.5)
 
-    _freq_scource: Optional[FrequencyHopTable] = PrivateAttr(None)
-    ptr: Annotated[float, HLARecordFieldMetaField(HLAinteger32BE)] = Field(0, exclude=True)
+    freq: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE, semantics="工作频率")] = Field(0.0)
     model_config: ConfigDict = ConfigDict(arbitrary_types_allowed=True)
-    
-    @computed_field
-    @property
-    def freq(self) -> Optional[float]:
-        return self._freq_scource.get_freq(self.ptr) if self._freq_scource else None
 
     def get_gain(self, azimuth: float, elevation: float) -> float:
-        if self.azimuth_decay == 0.0 and self.elevation_decay == 0.0:
+        if self.type == AntennaType.OMNI:
             return self.max_gain
         return get_antenna_gain(
             max_gain=self.max_gain,
@@ -76,6 +70,24 @@ class Antenna(HLAFixedRecord, meta_field=HLARecordMetaField()):
             azim_elev[0] + np.random.uniform(-rand, rand) if rand else azim_elev[0],
             azim_elev[1] + np.random.uniform(-rand, rand) if rand else azim_elev[1]
         )
+
+    def get_tx_gain(self, from_pos: Position, to_pos: Position, freq: float) -> float:
+        """根据方位角和俯仰角计算天线增益 (dBi)"""
+        if self.freq != freq:
+            return -60.0
+        azimuth, elevation = from_pos.azim_elev_to(to_pos)
+        return self.get_gain(azimuth, elevation)
+    
+    def get_tx_power(self, from_pos: Position, to_pos: Position, freq: float) -> float:
+        """获取发射功率 (dBm)"""
+        return self.transmit_power + self.get_tx_gain(from_pos, to_pos, freq)
+    
+    def get_rx_gain(self, from_pos: Position, to_pos: Position, freq: float) -> float:
+        """根据方位角和俯仰角计算天线增益 (dBi)"""
+        if self.freq != freq:
+            return -60.0
+        azimuth, elevation = to_pos.azim_elev_to(from_pos)
+        return self.get_gain(azimuth, elevation)
     
 class AntennaManager(list[Antenna], PydanticListMixin):
 
@@ -83,7 +95,7 @@ class AntennaManager(list[Antenna], PydanticListMixin):
         super().__init__(antennas)
         # self.freq_hop_tables: Dict[FrequencyBand, FrequencyHopTable] = unit.freq_hop_tables
         # self.antennas: List[Antenna] = unit.antennas
-        self.link_antennas: Dict[int, List[Antenna]] = {}
+        self.link_antennas: Dict[int, Antenna] = {}
 
         self._available_tx_rx = None
         self.refresh_cache()
@@ -101,18 +113,15 @@ class AntennaManager(list[Antenna], PydanticListMixin):
         return freq_index
     
     def refresh_cache(self):
-        self._transmitters = self._filter_antennas(AntennaType.TRANSMITTER)
+        self._transceivers = self._filter_antennas(AntennaType.TRANSCEIVER)
+        self._omnis = self._filter_antennas(AntennaType.OMNI)
         self._jammers = self._filter_antennas(AntennaType.JAMMER)
         self._radars = self._filter_antennas(AntennaType.RADAR)
-        self._receivers = self._filter_antennas(AntennaType.RECEIVER)
-        self._all_tx_like = self._transmitters + self._jammers + self._radars
-        self._all_rx_like = self._receivers + self._radars
+        self._all_tx_like = self._transceivers + self._omnis + self._jammers + self._radars
+        self._all_rx_like = self._transceivers + self._omnis + self._radars
         self._tx_freq_index = self._build_freq_index(self._all_tx_like)
         self._rx_freq_index = self._build_freq_index(self._all_rx_like)
-        self._available_tx_rx = list(zip(
-            [tx for tx in self._transmitters if tx.freq is None],
-            [rx for rx in self._receivers if rx.freq is None]
-        ))
+        self._available_trx = [tx for tx in self._transceivers if tx.freq is None]
     
     def append_antenna(self, antenna: Antenna) -> None:
         self.append(antenna)
@@ -146,27 +155,31 @@ class AntennaManager(list[Antenna], PydanticListMixin):
     
     def get_rx_gain(self, from_pos: Position, to_pos: Position, freq: float) -> float:
         """根据方位角和俯仰角计算天线增益 (dBi)"""
-        azimuth, elevation = to_pos.azim_elev_to(from_pos)
         rx_antennas = self._rx_freq_index.get(freq, [])
         if not rx_antennas:
             return -60.0
+        azimuth, elevation = to_pos.azim_elev_to(from_pos)
         return max(
             antenna.get_gain(azimuth, elevation) 
             for antenna in rx_antennas
         )
+
+    def get_rx(self, freq: float) -> Optional[Antenna]:
+        """获取接收天线"""
+        antennas = self._rx_freq_index.get(freq, None)
+        if antennas: return antennas[0]
+        return None
     
     def alloc_antenna(self, link: 'Link') -> None:
         """为链路分配天线"""
         other_unit = link.from_unit if link.to_unit == self.unit else link.to_unit
         azim_elev = self.unit.pose.azim_elev_to(other_unit.pose)
-        for tx, rx in self._available_tx_rx:
-            tx._freq_scource = self.freq_hop_tables[link.freq_band]
-            rx._freq_scource = self.freq_hop_tables[link.freq_band]
-            tx.set_azim_elev(azim_elev)
-            rx.set_azim_elev(azim_elev)
-            self.link_antennas[link.lid] = [tx, rx]
+        for trx in self._available_trx:
+            trx._freq_scource = self.freq_hop_tables[link.freq_band]
+            trx.set_azim_elev(azim_elev)
+            self.link_antennas[link.lid] = trx
             return
-        self.link_antennas[link.lid] = []
+        self.link_antennas[link.lid] = None
         logging.warning(f"{self.unit.name} 没有额外天线用于建立链路 {link.name}")
     
     def unalloc_antenna(self, link: 'Link') -> None:

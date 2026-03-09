@@ -340,7 +340,7 @@ class BaseUnit:
         transmit_request = HeartbeatRequest.model_construct_fast(
             time=self.federate.time,
             from_uid=self.data.uid,
-            freq=int(3e7),
+            antenna_idx=0,
             message_type=MessageType.ALLEY_POSITION,
             payload=json.dumps(dict(
                 from_uid=self.data.uid,

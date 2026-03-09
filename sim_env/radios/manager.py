@@ -20,11 +20,12 @@ class RadioManager:
         self,
         from_unit: 'UnitData',
         to_unit: 'UnitData',
-        freq: float
+        freq: float,
+        tx_idx: int
     ) -> float:
         """计算 SINR"""
         # 计算信号功率/路损
-        signal_tx_power_dbm = from_unit.antennas.get_tx_power(from_unit.pose, to_unit.pose, freq)
+        signal_tx_power_dbm = from_unit.antennas[tx_idx].get_tx_power(from_unit.pose, to_unit.pose, freq)
         signal_rx_gain_db = to_unit.antennas.get_rx_gain(from_unit.pose, to_unit.pose, freq)
         signal_path_loss_db = self.get_path_loss(from_unit.pose, to_unit.pose, freq)
         # 获取干扰单元

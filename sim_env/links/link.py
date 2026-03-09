@@ -36,54 +36,13 @@ class Link:
         )
         self.data.sync_attrs(self.federate.rti, "path_loss")
 
-    def get_sinr(self, reverse: bool, freq: float) -> float:
+    def get_sinr(self, reverse: bool, tx_idx: int) -> float:
         """计算 SINR"""
         from_unit = self.from_unit if not reverse else self.to_unit
         to_unit = self.to_unit if not reverse else self.from_unit
         return self.radio_manager.get_sinr(
-            from_unit, to_unit, freq
+            from_unit, to_unit, self.data.freq, tx_idx
         )
-    
-    def _transmit(
-        self,
-        packet: Packet,
-        reverse: bool = False
-    ):
-        """发送数据包"""
-        from_unit = self.from_unit if not reverse else self.to_unit
-        to_unit = self.to_unit if not reverse else self.from_unit
-        
-        if packet.freq is None:
-            raise ValueError("数据包未指定频率")
-        if not self.freq_band.in_range(packet.freq):
-            self.logger.warning(f"{self.lid} 发送数据包 {packet.freq} 超出频率范围")
-
-        delay = self.config.update_interval / 10
-        sinr = self.get_sinr(reverse, packet.freq)
-
-        self.transmit_record.success = True if sinr > -20 else False
-        self.radio_manager.records.add(self.transmit_record)
-
-        yield self.transmit_record.destroy_event
-
-        packet.protocol_type = self.protocol_type
-        packet.payload = self.transmit_record.payload
-        self.transmit_count += 1
-        if self.transmit_record.success:
-            to_unit.receive_packet(packet)
-            self.transmit_success_count += 1
-
-    def transmit_loop(self):
-        while True:
-            packet, reverse = yield self.transmit_queue.get()
-            if packet is None:
-                return
-            yield from self._transmit(packet, reverse)
-            yield self.federate.timeout(self.transmit_interval)
-            # if self.transmit_count >= 20:
-            #     self.from_unit.hop(self.freq_band)
-            #     self.to_unit.hop(self.freq_band)
-            #     self.transmit_count = 0
 
     def transmit(
         self,
@@ -93,16 +52,14 @@ class Link:
         # from_unit = self.from_unit if not reverse else self.to_unit
         to_unit = self.to_unit if not reverse else self.from_unit
         
-        if packet.freq is None:
-            raise ValueError("数据包未指定频率")
         # if not self.freq_band.in_range(packet.freq):
         #     self.logger.warning(f"{self.lid} 发送数据包 {packet.freq} 超出频率范围")
 
         delay = self.config.lookahead
-        sinr = self.get_sinr(reverse, packet.freq)
+        sinr = self.get_sinr(reverse, packet.antenna_idx)
 
         success = True if sinr > -20 else False
-        
+
         self.transmit_count += 1
         if success:
             request = ReceiveRequest.model_construct_fast(

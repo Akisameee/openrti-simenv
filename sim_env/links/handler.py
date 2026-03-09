@@ -58,9 +58,10 @@ class LinkDataHandler(dict[ObjectInstanceHandle, Optional[LinkData]]):
     ) -> LinkData:
         logging.info(f"移除链路实例: {handle}")
         instance = self.pop(handle)
-        self.lid_map._pop(instance)
-        if hasattr(federate, "links") and instance.lid in federate.links:
-            del federate.links[instance.lid]
+        if instance is not None:
+            self.lid_map._pop(instance)
+            if hasattr(federate, "links") and instance.lid in federate.links:
+                del federate.links[instance.lid]
         return instance
 
     def on_reflect(

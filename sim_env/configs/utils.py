@@ -7,12 +7,7 @@ from sim_env.geos import AsterGDEMQuerier
 def get_antennas(n_band: int, antenna_kwargs: dict) -> List[Dict[str, Any]]:
     return [
         {
-            "type": AntennaType.TRANSMITTER.name,
-            **antenna_kwargs
-        } for _ in range(n_band)
-    ] + [
-        {
-            "type": AntennaType.RECEIVER.name,
+            "type": AntennaType.TRANSCEIVER.name,
             **antenna_kwargs
         } for _ in range(n_band)
     ]

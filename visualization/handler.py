@@ -41,7 +41,8 @@ class VisualizerUnitDataHandler(UnitDataHandler):
         handle: ObjectInstanceHandle
     ) -> UnitData:
         instance = super().on_remove(federate, handle)
-        federate.unit_shapes.pop(instance.uid, None)
+        if instance is not None:
+            federate.unit_shapes.pop(instance.uid, None)
         return instance
 
 
@@ -71,6 +72,7 @@ class VisualizerLinkDataHandler(LinkDataHandler):
         handle: ObjectInstanceHandle
     ) -> LinkData:
         instance = super().on_remove(federate, handle)
-        federate.link_shapes.pop(instance.lid, None)
+        if instance is not None:
+            federate.link_shapes.pop(instance.lid, None)
         return instance
 

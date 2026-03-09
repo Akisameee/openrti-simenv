@@ -74,7 +74,7 @@ class LinkFederateProtocol(Protocol):
 class HeartbeatRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField(order="TimeStamp")):
     time: Annotated[float, HLAParameterMetaField(HLAfloat64BE)]
     from_uid: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
-    freq: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
+    antenna_idx: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
     message_type: Annotated[MessageType, HLAParameterMetaField(MessageType)]
     payload: Annotated[bytes, HLAParameterMetaField(HLAbyte)]
     @classmethod
@@ -89,8 +89,8 @@ class TransmissionRequest(HLAInteraction, meta_field=HLAInteractionClassMetaFiel
     time: Annotated[float, HLAParameterMetaField(HLAfloat64BE)]
     from_uid: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
     to_uids: Annotated[List[int], HLAParameterMetaField(HLAvariableArray[HLAinteger32BE])]
+    antenna_idx: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
     next_hop: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
-    freq: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
     cast_type: Annotated[CastType, HLAParameterMetaField(CastType)]
     message_type: Annotated[MessageType, HLAParameterMetaField(MessageType)]
     payload: Annotated[bytes, HLAParameterMetaField(HLAbyte)]

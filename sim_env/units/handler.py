@@ -79,9 +79,10 @@ class UnitDataHandler(dict[ObjectInstanceHandle, Optional[UnitData]]):
     ) -> UnitData:
         logging.info(f"移除节点实例: {handle}")
         instance = self.pop(handle)
-        self.uid_map._pop(instance)
-        if hasattr(federate, "units") and instance.uid in federate.units:
-            del federate.units[instance.uid]
+        if instance is not None:
+            self.uid_map._pop(instance)
+            if hasattr(federate, "units") and instance.uid in federate.units:
+                del federate.units[instance.uid]
         return instance
 
     def on_reflect(

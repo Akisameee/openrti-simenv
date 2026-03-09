@@ -72,17 +72,17 @@ class HLAFederate:
 
     # --- Synchronization Callbacks ---
     def announceSynchronizationPoint(self, label: str, tag) -> None:
-        logging.info(f"收到同步点公告: {label}")
+        logging.info(f"Received synchronization point announcement: {label}")
         self.sync_announced = True
 
     def synchronizationPointRegistrationFailed(self, label: str, tag: str) -> None:
-        logging.warning(f"同步点注册失败: {label}")
+        logging.warning(f"Failed to register synchronization point: {label}")
 
     def synchronizationPointRegistrationSucceeded(self, label: str) -> None:
-        logging.info(f"同步点注册成功: {label}")
+        logging.info(f"Successfully registered synchronization point: {label}")
 
     def federationSynchronized(self, label: str, failed) -> None:
-        logging.info(f"联邦已完成同步: {label}")
+        logging.info(f"Federation synchronized: {label}")
         self.sync_complete = True
 
     # --- Time Regulation Callbacks ---
@@ -255,7 +255,7 @@ class HLAFederate:
         while not self.time_constrained: self.rti.evokeCallback(approx_min_time)
 
     def _run(self, *args, **kwargs) -> None:
-        raise NotImplementedError("请在子类中实现 _run 方法")
+        raise NotImplementedError
 
     @classmethod
     def run(cls, *args: Any, **kwargs: Any) -> multiprocessing.Process:

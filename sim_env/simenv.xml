@@ -110,8 +110,9 @@
                 <semantics>俯仰角旁瓣衰减因子</semantics>
             </field>
             <field>
-                <name>ptr</name>
-                <dataType>HLAinteger32BE</dataType>
+                <name>freq</name>
+                <dataType>HLAfloat64BE</dataType>
+                <semantics>工作频率</semantics>
             </field>
         </fixedRecord>
     </fixedRecordDataTypes>
@@ -375,7 +376,7 @@
                     <dataType>HLAinteger32BE</dataType>
                 </parameter>
                 <parameter>
-                    <name>freq</name>
+                    <name>antenna_idx</name>
                     <dataType>HLAinteger32BE</dataType>
                 </parameter>
                 <parameter>
@@ -405,11 +406,11 @@
                     <dataType>HLAinteger32BEArray</dataType>
                 </parameter>
                 <parameter>
-                    <name>next_hop</name>
+                    <name>antenna_idx</name>
                     <dataType>HLAinteger32BE</dataType>
                 </parameter>
                 <parameter>
-                    <name>freq</name>
+                    <name>next_hop</name>
                     <dataType>HLAinteger32BE</dataType>
                 </parameter>
                 <parameter>
@@ -539,11 +540,11 @@
                     <value>0</value>
                 </enumerator>
                 <enumerator>
-                    <name>TRANSMITTER</name>
+                    <name>TRANSCEIVER</name>
                     <value>1</value>
                 </enumerator>
                 <enumerator>
-                    <name>RECEIVER</name>
+                    <name>OMNI</name>
                     <value>2</value>
                 </enumerator>
                 <enumerator>
