@@ -50,10 +50,10 @@ class PygameVisualizer(MonitorFederate):
         self.offset_x = width // 2
         self.offset_y = height // 2
 
-        self.unit_datas: VisualizerUnitDataHandler = VisualizerUnitDataHandler()
-        self.link_datas: VisualizerLinkDataHandler = VisualizerLinkDataHandler()
-        self.unit_shapes: List[UnitShape] = []
-        self.link_shapes: List[LinkShape] = []
+        self.unit_datas: VisualizerUnitDataHandler = VisualizerUnitDataHandler(config.unit_datas)
+        self.link_datas: VisualizerLinkDataHandler = VisualizerLinkDataHandler(config.link_datas)
+        self.unit_shapes: Dict[int, UnitShape] = {}
+        self.link_shapes: Dict[int, LinkShape] = {}
         self.grid_shape = GridShape(self)
         self.contour_shape = ContoursShape(self)
         
@@ -450,19 +450,13 @@ class PygameVisualizer(MonitorFederate):
         self.grid_shape.draw()
 
         # 绘制所有链路
-        for link_shape in self.link_shapes:
+        for link_shape in self.link_shapes.values():
             try: link_shape.draw()
             except: pass
         # 绘制所有单位
-        # try:
-        #     self.unit_shapes = [
-        #         UnitShape(self, unit_data)
-        #         for unit_data in self.unit_datas.available_units
-        #     ]
-        for unit_shape in self.unit_shapes:
+        for unit_shape in self.unit_shapes.values():
             try: unit_shape.draw()
             except: pass
-        # except: pass
         
         # 绘制选择框（如果正在拖拽）
         self.draw_selection_box()

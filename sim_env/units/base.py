@@ -1,4 +1,4 @@
-from pydantic import Field
+from pydantic import Field, ConfigDict
 from typing import Annotated, Optional, List
 
 from ..base import Team, ProtocolType
@@ -13,7 +13,7 @@ from hla import (
     HLAvariableArray
 )
 from ..mobility import Pose
-from ..radios import Antenna
+from ..radios import Antenna, AntennaManager
 
 class UnitType(NamedEnumMixin, HLAIntEnumDataType):
     """单元类型枚举"""
@@ -32,6 +32,8 @@ class UnitState(NamedEnumMixin, HLAIntEnumDataType):
     EXECUTING = 3
     DESTROYED = 4
 
+Antennas = HLAvariableArray[Antenna]
+Antennas._container_type = AntennaManager
 
 class UnitData(HLAObject, meta_field=HLAObjectClassMetaField()):
     uid: Annotated[int, HLAAttributeMetaField(
@@ -81,11 +83,13 @@ class UnitData(HLAObject, meta_field=HLAObjectClassMetaField()):
         order="Receive",
         semantics="节点目标"
     )] = Field(default=None)
-    antennas: Annotated[List[Antenna], HLAAttributeMetaField(
-        HLAvariableArray[Antenna],
+    antennas: Annotated[AntennaManager, HLAAttributeMetaField(
+        Antennas,
         order="Receive",
         semantics="节点天线"
     )] = Field(default_factory=list)
+    model_config: ConfigDict = ConfigDict(arbitrary_types_allowed=True)
+
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

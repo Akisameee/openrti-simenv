@@ -26,7 +26,9 @@ from ..interactions import (
     TerminationEvent,
     SetWaypointRequest,
     AddWaypointRequest,
-    TransmissionRequest
+    HeartbeatRequest,
+    TransmissionRequest,
+    ReceiveRequest
 )
 from ..mobility import MobilityManager
 from ..geos import AsterGDEMQuerier
@@ -65,7 +67,7 @@ class UnitFederate(HLAFederate):
     
     def add_unit(self, unit_data: UnitData) -> None:
         unit_data.rti_register_instance(self.rti)
-        logging.info(f"注册实例: {unit_data.name} ({unit_data._instance_handle})")
+        logging.debug(f"注册实例: {unit_data.name} ({unit_data._instance_handle})")
         unit_data.sync_attrs(self.rti, "*")
         self.unit_datas[unit_data._instance_handle] = unit_data
 
@@ -74,14 +76,10 @@ class UnitFederate(HLAFederate):
 
         self.mobility_manager.add(unit.data.pose, unit.data.target)
 
-    def initialize(self):
-        self.connect()
-        logging.info(f"已连接")
-        self.handle = self.join_federation(self.config.federation_name)
-        logging.info(f"已加入联邦: {self.config.federation_name}")
-
+    def _rti_register(self) -> None:
         UnitData.rti_register_class(self.rti, "*", "*")
         self.bind_discover_instance(UnitData._handle, self.unit_datas.on_discover)
+        self.bind_remove_instance(UnitData._handle, self.unit_datas.on_remove)
         self.bind_reflect_attributes(UnitData._handle, self.unit_datas.on_reflect)
         TerminationEvent.rti_register_class(self.rti, publish=False, subscribe=True)
         self.bind_receive_interaction(TerminationEvent._handle, TerminationEvent.on_receive)
@@ -89,10 +87,22 @@ class UnitFederate(HLAFederate):
         self.bind_receive_interaction(SetWaypointRequest._handle, SetWaypointRequest.on_receive)
         AddWaypointRequest.rti_register_class(self.rti, publish=False, subscribe=True)
         self.bind_receive_interaction(AddWaypointRequest._handle, AddWaypointRequest.on_receive)
-        TransmissionRequest.rti_register_class(self.rti, publish=True, subscribe=True)
+        HeartbeatRequest.rti_register_class(self.rti, publish=True, subscribe=False)
+        self.bind_receive_interaction(HeartbeatRequest._handle, HeartbeatRequest.on_receive)
+        TransmissionRequest.rti_register_class(self.rti, publish=True, subscribe=False)
         self.bind_receive_interaction(TransmissionRequest._handle, TransmissionRequest.on_receive)
+        ReceiveRequest.rti_register_class(self.rti, publish=False, subscribe=True)
+        self.bind_receive_interaction(ReceiveRequest._handle, ReceiveRequest.on_receive)
 
-        if self.barrier: self.barrier.wait()
+    def initialize(self):
+        self.connect()
+        logging.info(f"已连接")
+        self.handle = self.join_federation(self.config.federation_name)
+        logging.info(f"已加入联邦: {self.config.federation_name}")
+
+        self._rti_register()
+        if self.barrier:
+            self.barrier.wait()
         for idx, unit_data in enumerate(self.config.unit_datas):
             if idx % self.config.n_unit_federate == self.fid:
                 self.add_unit(unit_data)

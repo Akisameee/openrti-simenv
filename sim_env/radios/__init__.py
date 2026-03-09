@@ -20,6 +20,19 @@ from .frequency import (
     FixedFrequencySource
 )
 
+def numba_warm_up() -> None:
+    from ..geos import AsterGDEMQuerier
+    from ..mobility import Position
+    querier = AsterGDEMQuerier()
+    radio_manager = RadioManager(querier)
+    radio_manager.get_path_loss(
+        Position(118.5, 25.5, querier.query_point(118.5, 25.5)),
+        Position(118.6, 25.6, querier.query_point(118.6, 25.6)),
+    )
+    radio_manager.get_sinr()
+
+
+
 __all__ = [
     "AntennaType",
     "Antenna",

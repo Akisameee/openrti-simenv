@@ -22,6 +22,7 @@ class HLAArrayItem(cs.Subconstruct):
 class HLAvariableArray(HLAPrimitiveDataType):
     _construct: cs.Construct
     _item_type: Type[HLADataType]
+    _container_type: Type[List]
 
     def __class_getitem__(cls, item_type: Type[HLADataType]) -> Type[HLADataType]:
         name = f"{item_type.__name__}Array"
@@ -29,6 +30,7 @@ class HLAvariableArray(HLAPrimitiveDataType):
             array_type = type(name, (cls,), {
                 "_construct": cs.PrefixedArray(cs.Int32sb, HLAArrayItem(item_type._construct)),
                 "_item_type": item_type,
+                "_container_type": list
             })
             FOMRegistry.arrays[array_type.__name__] = array_type
             return array_type
@@ -37,7 +39,11 @@ class HLAvariableArray(HLAPrimitiveDataType):
         
     @classmethod
     def decode(cls, b: bytes, target: Optional[List[Any]] = None) -> List[Any]:
-        return cls._construct.parse(b, target=target)
+        value = cls._construct.parse(b, target=target)
+        if cls._container_type:
+            return cls._container_type(value)
+        else:
+            return value
     
     @classmethod
     def fom_register(cls: Type["HLAvariableArray"], root: ET.Element) -> None:

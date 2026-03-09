@@ -8,7 +8,9 @@ from rti1516e import (
 
 )
 import logging
-from typing import Dict, List, Set, Tuple, Optional
+from typing import TYPE_CHECKING, Dict, List, Set, Tuple, Optional
+if TYPE_CHECKING:
+    from .federate import LinkFederate
 
 from hla import HLAFederate
 from .base import LinkData
@@ -16,23 +18,29 @@ from ..base import Team
 
 
 class IDProxy:
-    def __init__(self, handler: "LinkDataHandler"):
-        self._handler = handler
-        self._lid_map = handler._lid_map
+    def __init__(self):
+        self._lid_map: Dict[int, LinkData] = {}
 
     def __getitem__(self, uid: str) -> Optional[LinkData]:
-        handle = self._lid_map.get(uid)
-        return self._handler.get(handle)
+        return self._lid_map.get(uid)
     
     def __contains__(self, uid: str) -> bool:
         return uid in self._lid_map
     
+    def _set(self, unit_data: LinkData) -> None:
+        self._lid_map[unit_data.lid] = unit_data
+
+    def _pop(self, unit_data: LinkData) -> None:
+        self._lid_map.pop(unit_data.lid, None)
+    
 
 class LinkDataHandler(dict[ObjectInstanceHandle, Optional[LinkData]]):
-    def __init__(self):
+    def __init__(self, link_datas: List[LinkData] = None):
         super().__init__()
-        self._lid_map: Dict[int, LinkData] = {}
-        self.lid_map = IDProxy(self)
+        self.lid_map = IDProxy()
+        if link_datas is not None:
+            for link_data in link_datas:
+                self.lid_map._set(link_data)
 
     def on_discover(
         self,
@@ -40,8 +48,20 @@ class LinkDataHandler(dict[ObjectInstanceHandle, Optional[LinkData]]):
         handle: ObjectInstanceHandle,
         name: str,
     ) -> None:
-        logging.info(f"发现链路实例: {handle}")
+        logging.debug(f"发现链路实例: {handle}")
         self[handle] = None
+
+    def on_remove(
+        self,
+        federate: "LinkFederate",
+        handle: ObjectInstanceHandle
+    ) -> LinkData:
+        logging.info(f"移除链路实例: {handle}")
+        instance = self.pop(handle)
+        self.lid_map._pop(instance)
+        if hasattr(federate, "links") and instance.lid in federate.links:
+            del federate.links[instance.lid]
+        return instance
 
     def on_reflect(
         self,
@@ -54,8 +74,8 @@ class LinkDataHandler(dict[ObjectInstanceHandle, Optional[LinkData]]):
                 instance = LinkData.from_attrs(attr_values, handle)
                 self[handle] = instance
                 if hasattr(instance, "lid"):
-                    self._lid_map[instance.lid] = self[handle]
-                    logging.info(f"已创建链路实例: {instance.lid}")
+                    self.lid_map._set(instance)
+                    logging.debug(f"已创建链路实例: {instance.lid}")
                 else:
                     logging.error(f"无效的链路实例: {instance}")
             else:

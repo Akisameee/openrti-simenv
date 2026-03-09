@@ -15,7 +15,7 @@ from sim_env.messages import *
 from sim_env.radios import *
 from sim_env.utils import *
 from .base import *
-from ..interactions import TransmissionRequest
+from ..interactions import TransmissionRequest, HeartbeatRequest
 
 class BaseUnit:
     """基础单元类"""
@@ -337,10 +337,10 @@ class BaseUnit:
 
     def heartbeat(self) -> None:
         """心跳函数"""
-        transmit_request = TransmissionRequest.model_construct_fast(
+        transmit_request = HeartbeatRequest.model_construct_fast(
             time=self.federate.time,
             from_uid=self.data.uid,
-            cast_type=CastType.BROADCAST,
+            freq=int(3e7),
             message_type=MessageType.ALLEY_POSITION,
             payload=json.dumps(dict(
                 from_uid=self.data.uid,

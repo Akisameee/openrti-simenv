@@ -27,13 +27,22 @@ class VisualizerUnitDataHandler(UnitDataHandler):
                 instance = UnitData.from_attrs(attr_values, handle)
                 self[handle] = instance
                 if hasattr(instance, "uid"):
-                    self._uid_map[instance.uid] = self[handle]
-                    federate.unit_shapes.append(UnitShape(federate, instance))
-                    logging.info(f"已创建节点实例与图形: {instance.uid}")
+                    self.uid_map._set(instance)
+                    federate.unit_shapes[instance.uid] = UnitShape(federate, instance)
+                    logging.debug(f"已创建节点实例与图形: {instance.uid}")
                 else:
                     logging.error(f"无效的节点实例: {instance}")
             else:
                 self[handle].decode(attr_values)
+
+    def on_remove(
+        self,
+        federate: "PygameVisualizer",
+        handle: ObjectInstanceHandle
+    ) -> UnitData:
+        instance = super().on_remove(federate, handle)
+        federate.unit_shapes.pop(instance.uid, None)
+        return instance
 
 
 class VisualizerLinkDataHandler(LinkDataHandler):
@@ -48,10 +57,20 @@ class VisualizerLinkDataHandler(LinkDataHandler):
                 instance = LinkData.from_attrs(attr_values, handle)
                 self[handle] = instance
                 if hasattr(instance, "lid"):
-                    self._lid_map[instance.lid] = self[handle]
-                    federate.link_shapes.append(LinkShape(federate, instance))
-                    logging.info(f"已创建链路实例与图形: {instance.lid}")
+                    self.lid_map._set(instance)
+                    federate.link_shapes[instance.lid] = LinkShape(federate, instance)
+                    logging.debug(f"已创建链路实例与图形: {instance.lid}")
                 else:
                     logging.error(f"无效的链路实例: {instance}")
             else:
                 self[handle].decode(attr_values)
+
+    def on_remove(
+        self,
+        federate: "PygameVisualizer",
+        handle: ObjectInstanceHandle
+    ) -> LinkData:
+        instance = super().on_remove(federate, handle)
+        federate.link_shapes.pop(instance.lid, None)
+        return instance
+

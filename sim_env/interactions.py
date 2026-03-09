@@ -8,6 +8,7 @@ import logging
 from typing import TYPE_CHECKING, Dict, Annotated, Set, List, Protocol, runtime_checkable
 if TYPE_CHECKING:
     from .units import BaseUnit
+    from .links import Link
 
 from hla import (
     HLAFederate,
@@ -66,13 +67,30 @@ class AddWaypointRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField
         if uids: logging.info(f"添加路径点: {uids} -> {instance.waypoint}")
 
 
-class LinkFederateProtocol(Protocol): pass
+class LinkFederateProtocol(Protocol):
+    links: Dict[int, "Link"]
+
+
+class HeartbeatRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField(order="TimeStamp")):
+    time: Annotated[float, HLAParameterMetaField(HLAfloat64BE)]
+    from_uid: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
+    freq: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
+    message_type: Annotated[MessageType, HLAParameterMetaField(MessageType)]
+    payload: Annotated[bytes, HLAParameterMetaField(HLAbyte)]
+    @classmethod
+    def on_receive(cls, federate: LinkFederateProtocol, attr_values: Dict[ParameterHandle, bytes]) -> None:
+        instance = cls.from_attrs(attr_values)
+        for link in federate.links.values():
+            if link.data.from_uid == instance.from_uid: link.transmit(instance, False)
+            elif link.data.to_uid == instance.from_uid: link.transmit(instance, True)
+
 
 class TransmissionRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField(order="TimeStamp")):
     time: Annotated[float, HLAParameterMetaField(HLAfloat64BE)]
     from_uid: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
     to_uids: Annotated[List[int], HLAParameterMetaField(HLAvariableArray[HLAinteger32BE])]
     next_hop: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
+    freq: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
     cast_type: Annotated[CastType, HLAParameterMetaField(CastType)]
     message_type: Annotated[MessageType, HLAParameterMetaField(MessageType)]
     payload: Annotated[bytes, HLAParameterMetaField(HLAbyte)]
@@ -92,4 +110,4 @@ class ReceiveRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField(ord
     @classmethod
     def on_receive(cls, federate: RunningFederateProtocol, attr_values: Dict[ParameterHandle, bytes]) -> None:
         instance = cls.from_attrs(attr_values)
-        # print(instance)
+        logging.info(f"接收到: {instance}")

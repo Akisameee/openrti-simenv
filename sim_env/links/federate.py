@@ -14,10 +14,13 @@ from .handler import LinkDataHandler
 from ..radios import RadioManager
 from ..geos import AsterGDEMQuerier
 from ..base import Team
+from .link import Link
 from ..units import UnitData, UnitDataHandler
 from ..interactions import (
     TerminationEvent,
-    TransmissionRequest
+    HeartbeatRequest,
+    TransmissionRequest,
+    ReceiveRequest
 )
 from hla import HLAFederate
 
@@ -38,8 +41,9 @@ class LinkFederate(HLAFederate):
         )
         self.handle: Optional[FederateHandle] = None
 
-        self.unit_datas: UnitDataHandler = UnitDataHandler()
-        self.link_datas: LinkDataHandler = LinkDataHandler()
+        self.unit_datas: UnitDataHandler = UnitDataHandler(config.unit_datas)
+        self.link_datas: LinkDataHandler = LinkDataHandler(config.link_datas)
+        self.links: Dict[int, Link] = {}
         self.uids = set(
             data.uid for idx, data in enumerate(config.unit_datas)
             if idx % config.n_unit_federate == fid
@@ -50,47 +54,51 @@ class LinkFederate(HLAFederate):
         
         self.barrier = barrier
         self.terminated: bool = False
+
+    def check_link(self, unit_data_from: UnitData, unit_data_to: UnitData) -> bool:
+        return unit_data_from.protocol_type.support(unit_data_to.protocol_type) and \
+            unit_data_from.team == unit_data_to.team and \
+            unit_data_from.pose.distance(unit_data_to.pose) < self.config.max_comm_range
         
     def add_link(self, link_data: LinkData) -> None:
         link_data.rti_register_instance(self.rti)
-        logging.info(f"注册实例: {link_data.name} ({link_data._instance_handle})")
+        logging.debug(f"注册实例: {link_data.name} ({link_data._instance_handle})")
         link_data.sync_attrs(self.rti, "*")
         self.link_datas[link_data._instance_handle] = link_data
-
-    def calc_path_loss(self, link_data: LinkData) -> float:
-        from_unit = self.unit_datas.uid_map[link_data.from_uid]
-        to_unit = self.unit_datas.uid_map[link_data.to_uid]
-        path_loss = self.radio_manager.get_path_loss(from_unit.pose, to_unit.pose, link_data.freq)
-        link_data.path_loss = path_loss
-        link_data.sync_attrs(self.rti, "path_loss")
-        return path_loss
+        self.links[link_data.lid] = Link(self, link_data)
+    
+    def _rti_register(self) -> None:
+        UnitData.rti_register_class(self.rti, None, "*")
+        self.bind_discover_instance(UnitData._handle, self.unit_datas.on_discover)
+        self.bind_remove_instance(UnitData._handle, self.unit_datas.on_remove)
+        self.bind_reflect_attributes(UnitData._handle, self.unit_datas.on_reflect)
+        LinkData.rti_register_class(self.rti, "*", "*")
+        self.bind_discover_instance(LinkData._handle, self.link_datas.on_discover)
+        self.bind_remove_instance(LinkData._handle, self.link_datas.on_remove)
+        self.bind_reflect_attributes(LinkData._handle, self.link_datas.on_reflect)
+        TerminationEvent.rti_register_class(self.rti, publish=False, subscribe=True)
+        self.bind_receive_interaction(TerminationEvent._handle, TerminationEvent.on_receive)
+        HeartbeatRequest.rti_register_class(self.rti, publish=False, subscribe=True)
+        self.bind_receive_interaction(HeartbeatRequest._handle, HeartbeatRequest.on_receive)
+        TransmissionRequest.rti_register_class(self.rti, publish=True, subscribe=True)
+        self.bind_receive_interaction(TransmissionRequest._handle, TransmissionRequest.on_receive)
+        ReceiveRequest.rti_register_class(self.rti, publish=True, subscribe=False)
+        self.bind_receive_interaction(ReceiveRequest._handle, ReceiveRequest.on_receive)
 
     def initialize(self):
         self.connect()
         logging.info(f"已连接")
-        
         self.handle = self.join_federation(self.config.federation_name)
         logging.info(f"已加入联邦: {self.config.federation_name}")
 
-        UnitData.rti_register_class(self.rti, None, "*")
-        self.bind_discover_instance(UnitData._handle, self.unit_datas.on_discover)
-        self.bind_reflect_attributes(UnitData._handle, self.unit_datas.on_reflect)
-        LinkData.rti_register_class(self.rti, "*", "*")
-        self.bind_discover_instance(LinkData._handle, self.link_datas.on_discover)
-        self.bind_reflect_attributes(LinkData._handle, self.link_datas.on_reflect)
-        TerminationEvent.rti_register_class(self.rti, publish=False, subscribe=True)
-        self.bind_receive_interaction(TerminationEvent._handle, TerminationEvent.on_receive)
-        TransmissionRequest.rti_register_class(self.rti, publish=True, subscribe=True)
-        self.bind_receive_interaction(TransmissionRequest._handle, TransmissionRequest.on_receive)
-
-        if self.barrier: self.barrier.wait()
+        self._rti_register()
+        if self.barrier:
+            self.barrier.wait()
         for unit_data_from in self.config.unit_datas:
             if unit_data_from.uid in self.uids:
                 for unit_data_to in self.config.unit_datas:
                     if unit_data_from.uid >= unit_data_to.uid: continue
-                    if unit_data_from.protocol_type.support(unit_data_to.protocol_type) and \
-                        unit_data_from.team == unit_data_to.team and \
-                        unit_data_from.pose.distance(unit_data_to.pose) < self.config.max_comm_range:
+                    if self.check_link(unit_data_from, unit_data_to):
                         link_data = LinkData.model_construct_fast(
                             lid = len(self.link_datas),
                             name = f"{unit_data_from.name}-{unit_data_to.name}",
@@ -98,7 +106,7 @@ class LinkFederate(HLAFederate):
                             to_uid = unit_data_to.uid,
                             protocol_type = unit_data_from.protocol_type,
                             distance = unit_data_from.pose.distance(unit_data_to.pose),
-                            freq = 100000,
+                            freq = int(3e7),
                         )
                         self.add_link(link_data)
         
@@ -119,7 +127,13 @@ class LinkFederate(HLAFederate):
             target_time = self.time + self.config.update_interval
             if target_time > self.config.max_run_time:
                 break
-            self.time_advance(target_time)
+            
+            self.time_advance(target_time, wait=False)
+            while not self.time_granted:
+                for link in self.links.values():
+                    link.update()
+                    self.evoke_all_callbacks()
+                    if self.time_granted: break
             logging.debug(f"已推进到 {self.time:.1f}s")
 
     @classmethod

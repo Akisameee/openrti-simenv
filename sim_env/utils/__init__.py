@@ -1,8 +1,6 @@
 from .serialize import (
     NamedEnumMixin,
-    BaseModelMixin,
-    FastBaseModel,
-    ultralight_setattr
+    PydanticListMixin,
 )
 
 from .import_check import (
@@ -12,9 +10,7 @@ from .import_check import (
 
 __all__ = [
     "NamedEnumMixin",
-    "BaseModelMixin",
-    "FastBaseModel",
-    "ultralight_setattr",
+    "PydanticListMixin",
     "NUMBA_AVAILABLE",
     "njit_wrapper"
 ]

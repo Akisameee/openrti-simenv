@@ -47,114 +47,36 @@ class NamedEnumMixin:
                 when_used='always'
             ),
         )
-
-import json
-from dataclasses import dataclass, replace, asdict, is_dataclass
-from typing import Any, Type, TypeVar, Dict, Optional, Union, ClassVar
-from pydantic import TypeAdapter, GetCoreSchemaHandler, ConfigDict
-from pydantic_core import CoreSchema
-
-T = TypeVar("T")
-
-class BaseModelMixin:
-    """
-    一个用于 Dataclass 的 Mixin，提供类似 Pydantic BaseModel 的 API。
-    建议配合 @dataclass(slots=True) 使用以获得最大性能。
-    """
     
-    __pydantic_complete__: ClassVar[bool] = True
-    __pydantic_core_schema__: ClassVar[Optional[CoreSchema]] = None
-    _type_adapter: ClassVar[Optional[TypeAdapter]] = None
+from typing import List, Any, Annotated, get_args, get_origin
+from pydantic import BaseModel, GetCoreSchemaHandler
+from pydantic_core import core_schema
 
+class PydanticListMixin:
     @classmethod
-    def _get_adapter(cls) -> TypeAdapter:
-        if cls._type_adapter is None:
-            config = getattr(cls, "model_config", None)
-            cls._type_adapter = TypeAdapter(cls, config=config)
-        return cls._type_adapter
-
-    @classmethod
-    def model_validate(cls: Type[T], obj: Any) -> T:
-        return cls._get_adapter().validate_python(obj)
-
-    @classmethod
-    def model_validate_json(cls: Type[T], json_data: Union[str, bytes]) -> T:
-        return cls._get_adapter().validate_json(json_data)
-
-    @classmethod
-    def construct(cls: Type[T], **values: Any) -> T:
-        return cls(**values)
-
-    def model_dump(self, **kwargs) -> Dict[str, Any]:
-        return self._get_adapter().dump_python(self, **kwargs)
-
-    def model_dump_json(self, **kwargs) -> str:
-        return self._get_adapter().dump_json(self, **kwargs).decode("utf-8")
-
-    def model_copy(self: T, update: Optional[Dict[str, Any]] = None, deep: bool = False) -> T:
-        if deep:
-            import copy
-            new_obj = copy.deepcopy(self)
-            if update:
-                return replace(new_obj, **update)
-            return new_obj
+    def __get_pydantic_core_schema__(
+        cls, source_type: Any, handler: GetCoreSchemaHandler
+    ) -> core_schema.CoreSchema:
+        """
+        动态识别子类继承的 list[T] 中的 T，并构建校验逻辑
+        """
+        # 1. 自动提取 T 的类型
+        # 我们从 cls.__orig_bases__ 中寻找继承自 list 的基类
+        item_type: Any = Any
+        for base in getattr(cls, "__orig_bases__", []):
+            # 检查是否是 list[T] 这种形式
+            if get_origin(base) is list:
+                args = get_args(base)
+                if args:
+                    item_type = args[0]
+                    break
         
-        if update:
-            return replace(self, **update)
-        else:
-            return replace(self)
-        
-from typing import Type, TypeVar, Any, Dict
-from pydantic import BaseModel, ConfigDict
-
-T = TypeVar("T", bound="BaseModel")
-
-def ultralight_setattr(cls: Type[T]) -> Type[T]:
-    # 获取模型定义的字段名
-    field_names = set(cls.model_fields.keys())
-    
-    # 2. 提取私有字段名 (PrivateAttr)
-    # Pydantic V2 将私有字段存储在 model_private_fields 字典中
-    private_names = set(cls.__private_attributes__.keys())
-
-    def __fast_setattr__(self: BaseModel, name: str, value: Any) -> None:
-        if name in field_names:
-            # 直接改字典，这是最快的
-            self.__dict__[name] = value
-            self.__pydantic_fields_set__.add(name)
-        elif name in private_names:
-            # 这里的字典可能为 None，需要处理
-            if self.__pydantic_private__ is None:
-                object.__setattr__(self, '__pydantic_private__', {})
-            self.__pydantic_private__[name] = value
-        else:
-            # 兜底：处理非字段属性（比如你自己临时加的属性）
-            object.__setattr__(self, name, value)
-
-    cls.__setattr__ = __fast_setattr__
-    return cls
-
-
-class FastBaseModel(BaseModel):
-    """
-    一个用于极致性能的 Mixin。
-    警告：
-    1. model_validate_fast 不会校验数据，不会填充默认值，不会转换类型。
-    2. 属性赋值将不再触发校验，且不会记录在 __pydantic_fields_set__ 中。
-    """
-    model_config = ConfigDict(validate_assignment=False)
-
-    @classmethod
-    def model_validate_fast(cls: Type[T], data: Dict[str, Any], private_data: Dict[str, Any] = None) -> T:
-        obj = cls.__new__(cls)
-        obj.__dict__.update(data)
-        
-        if private_data:
-            object.__setattr__(obj, '__pydantic_private__', private_data)
-        else:
-            object.__setattr__(obj, '__pydantic_private__', None)
-            
-        object.__setattr__(obj, '__pydantic_fields_set__', set(data.keys()))
-        object.__setattr__(obj, '__pydantic_extra__', None)
-        
-        return obj
+        # 2. 返回核心 Schema
+        return core_schema.no_info_after_validator_function(
+            cls,  # 校验通过后，调用子类的 __init__
+            handler(list[item_type]),  # 动态生成 list[T] 的校验器
+            serialization=core_schema.plain_serializer_function_ser_schema(
+                lambda instance: list(instance), # 序列化时强转回 list
+                when_used='json-unless-none'
+            ),
+        )

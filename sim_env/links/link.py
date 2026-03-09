@@ -3,13 +3,12 @@ from concurrent.futures import Future
 from collections import deque
 from typing import TYPE_CHECKING, Generator, Any, Type, List, Literal, ClassVar, Callable
 if TYPE_CHECKING:
-    from sim_env.units.base_unit import BaseUnit
+    from .federate import LinkFederate
 
-from .federate import LinkFederate
-from sim_env.base import *
-from sim_env.messages import *
-from sim_env.utils import *
-from sim_env.radios import *
+from ..base import *
+from ..messages import *
+from .base import LinkData
+from ..interactions import TransmissionRequest, ReceiveRequest
 
 class Link:
     """通信链路"""
@@ -17,65 +16,25 @@ class Link:
     def __init__(
         self,
         federate: "LinkFederate",
-        lid: int,
-        name: str,
-        from_unit: "BaseUnit",
-        to_unit: "BaseUnit",
-        freq_band: "FrequencyBand",
-        start_ptr: int = None,
-        **kwargs
+        link_data: LinkData
     ):
         self.federate = federate
         self.config = federate.config
-        self.logger = federate.logger
-        self.lid = lid
-        self.name = name
-
-        self.from_unit = from_unit
-        self.to_unit = to_unit
-        self.team = from_unit.team
-        self.team_config = federate.team_configs[self.team]
-        
+        self.data = link_data
         self.radio_manager = federate.radio_manager
-        self.freq_band = freq_band
-        self.protocol_type = freq_band.protocol_type
 
-        self.freq_hop_table = self.from_unit.freq_hop_tables[freq_band]
-        self.start_ptr = random.randint(0, self.freq_hop_table .seq_len - 1) if start_ptr is None else start_ptr
-
-        self.path_loss_record = self.radio_manager.add_record_from_link(self)
-        self.transmit_interval = self.config.transmit_interval
-
-        self.enable_protocol_sim: bool = self.config.enable_protocol_sim
+        self.from_unit = federate.unit_datas.uid_map[link_data.from_uid]
+        self.to_unit = federate.unit_datas.uid_map[link_data.to_uid]
 
         self.transmit_count: int = 0
         self.transmit_success_count: int = 0
-        
-        self.federate.process(self.transmit_loop())
-
-    @property
-    def distance(self) -> float:
-        return self.from_unit.pose.distance(self.to_unit.pose)
     
-    @property
-    def available(self) -> bool:
-        if not self.from_unit.alive or not self.to_unit.alive:
-            return False
-        if self.distance > self.config.max_comm_range:
-            return False
-        return True
-    
-    @property
-    def freq(self) -> float:
-        from_freq = self.from_unit.get_freq(self)
-        to_freq = self.to_unit.get_freq(self)
-        assert from_freq == to_freq
-        return from_freq
-    
-    def get_path_loss(self, freq: float) -> float:
-        return self.radio_manager.get_path_loss(
-            self.from_unit, self.to_unit, freq
+    def update(self) -> None:
+        self.data.distance = self.from_unit.pose.distance(self.to_unit.pose)
+        self.data.path_loss = self.radio_manager.get_path_loss(
+            self.from_unit.pose, self.to_unit.pose, self.data.freq
         )
+        self.data.sync_attrs(self.federate.rti, "path_loss")
 
     def get_sinr(self, reverse: bool, freq: float) -> float:
         """计算 SINR"""
@@ -128,18 +87,33 @@ class Link:
 
     def transmit(
         self,
-        packet: "Packet",
+        packet: "TransmissionRequest",
         reverse: bool = False
     ) -> None:
-        """将传输任务加入队列"""
-        if not self.available:
-            return
-        self.transmit_queue.put((packet, reverse))
+        # from_unit = self.from_unit if not reverse else self.to_unit
+        to_unit = self.to_unit if not reverse else self.from_unit
+        
+        if packet.freq is None:
+            raise ValueError("数据包未指定频率")
+        # if not self.freq_band.in_range(packet.freq):
+        #     self.logger.warning(f"{self.lid} 发送数据包 {packet.freq} 超出频率范围")
 
-    def update(self) -> None:
-        self.from_unit.update_link(self)
-        self.to_unit.update_link(self)
-        self.radio_manager.add_record_from_link(self)
+        delay = self.config.lookahead
+        sinr = self.get_sinr(reverse, packet.freq)
+
+        success = True if sinr > -20 else False
+        
+        self.transmit_count += 1
+        if success:
+            request = ReceiveRequest.model_construct_fast(
+                time = packet.time + delay,
+                from_uid = packet.from_uid,
+                to_uid = to_unit.uid,
+                message_type = packet.message_type,
+                payload = packet.payload
+            )
+            request.send(self.federate.rti)
+            self.transmit_success_count += 1
 
     def remove(self) -> None:
         self.transmit_queue.items.clear()

@@ -8,7 +8,9 @@ from rti1516e import (
 
 )
 import logging
-from typing import Dict, List, Set, Tuple, Optional
+from typing import TYPE_CHECKING, Dict, List, Set, Tuple, Optional
+if TYPE_CHECKING:
+    from .federate import UnitFederate
 
 from hla import HLAFederate
 from .base import UnitData, UnitType
@@ -16,9 +18,8 @@ from ..base import Team
 
 
 class IDProxy:
-    def __init__(self, handler: "UnitDataHandler"):
-        self._handler = handler
-        self._uid_map = handler._uid_map
+    def __init__(self):
+        self._uid_map: Dict[int, UnitData] = {}
 
     def __getitem__(self, uid: str) -> Optional[UnitData]:
         return self._uid_map.get(uid)
@@ -26,12 +27,20 @@ class IDProxy:
     def __contains__(self, uid: str) -> bool:
         return uid in self._uid_map
     
+    def _set(self, unit_data: UnitData) -> None:
+        self._uid_map[unit_data.uid] = unit_data
+
+    def _pop(self, unit_data: UnitData) -> None:
+        self._uid_map.pop(unit_data.uid, None)
+
 
 class UnitDataHandler(dict[ObjectInstanceHandle, Optional[UnitData]]):
-    def __init__(self):
+    def __init__(self, unit_datas: List[UnitData] = None):
         super().__init__()
-        self._uid_map: Dict[int, UnitData] = {}
-        self.uid_map = IDProxy(self)
+        self.uid_map = IDProxy()
+        if unit_datas is not None:
+            for unit_data in unit_datas:
+                self.uid_map._set(unit_data)
 
     @property
     def available_units(self) -> List[UnitData]:
@@ -56,12 +65,24 @@ class UnitDataHandler(dict[ObjectInstanceHandle, Optional[UnitData]]):
 
     def on_discover(
         self,
-        federate: HLAFederate,
+        federate: "UnitFederate",
         handle: ObjectInstanceHandle,
         name: str,
     ) -> None:
-        logging.info(f"发现节点实例: {handle}")
+        logging.debug(f"发现节点实例: {handle}")
         self[handle] = None
+
+    def on_remove(
+        self,
+        federate: "UnitFederate",
+        handle: ObjectInstanceHandle
+    ) -> UnitData:
+        logging.info(f"移除节点实例: {handle}")
+        instance = self.pop(handle)
+        self.uid_map._pop(instance)
+        if hasattr(federate, "units") and instance.uid in federate.units:
+            del federate.units[instance.uid]
+        return instance
 
     def on_reflect(
         self,
@@ -74,8 +95,8 @@ class UnitDataHandler(dict[ObjectInstanceHandle, Optional[UnitData]]):
                 instance = UnitData.from_attrs(attr_values, handle)
                 self[handle] = instance
                 if hasattr(instance, "uid"):
-                    self._uid_map[instance.uid] = self[handle]
-                    logging.info(f"已创建节点实例: {instance.uid}")
+                    self.uid_map._set(instance)
+                    logging.debug(f"已创建节点实例: {instance.uid}")
                 else:
                     logging.error(f"无效的节点实例: {instance}")
             else:

@@ -75,6 +75,11 @@
                 <semantics>天线姿态</semantics>
             </field>
             <field>
+                <name>transmit_power</name>
+                <dataType>HLAfloat64BE</dataType>
+                <semantics>功率 (dBm)</semantics>
+            </field>
+            <field>
                 <name>max_gain</name>
                 <dataType>HLAfloat64BE</dataType>
                 <semantics>最大增益 (dBi)</semantics>
@@ -357,6 +362,32 @@
                 </parameter>
             </interactionClass>
             <interactionClass>
+                <name>HeartbeatRequest</name>
+                <sharing>PublishSubscribe</sharing>
+                <transportation>HLAreliable</transportation>
+                <order>TimeStamp</order>
+                <parameter>
+                    <name>time</name>
+                    <dataType>HLAfloat64BE</dataType>
+                </parameter>
+                <parameter>
+                    <name>from_uid</name>
+                    <dataType>HLAinteger32BE</dataType>
+                </parameter>
+                <parameter>
+                    <name>freq</name>
+                    <dataType>HLAinteger32BE</dataType>
+                </parameter>
+                <parameter>
+                    <name>message_type</name>
+                    <dataType>MessageType</dataType>
+                </parameter>
+                <parameter>
+                    <name>payload</name>
+                    <dataType>HLAbyte</dataType>
+                </parameter>
+            </interactionClass>
+            <interactionClass>
                 <name>TransmissionRequest</name>
                 <sharing>PublishSubscribe</sharing>
                 <transportation>HLAreliable</transportation>
@@ -375,6 +406,10 @@
                 </parameter>
                 <parameter>
                     <name>next_hop</name>
+                    <dataType>HLAinteger32BE</dataType>
+                </parameter>
+                <parameter>
+                    <name>freq</name>
                     <dataType>HLAinteger32BE</dataType>
                 </parameter>
                 <parameter>
