@@ -77,6 +77,7 @@ class HeartbeatRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField(o
     antenna_idx: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
     message_type: Annotated[MessageType, HLAParameterMetaField(MessageType)]
     payload: Annotated[bytes, HLAParameterMetaField(HLAbyte)]
+    neighbors: Annotated[List[int], HLAParameterMetaField(HLAbyte)]
     @classmethod
     def on_receive(cls, federate: LinkFederateProtocol, attr_values: Dict[ParameterHandle, bytes]) -> None:
         instance = cls.from_attrs(attr_values)
@@ -85,22 +86,47 @@ class HeartbeatRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField(o
             elif link.data.to_uid == instance.from_uid: link.transmit(instance, True)
 
 
-class TransmissionRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField(order="TimeStamp")):
+class ReceiveHeartbeatRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField(order="TimeStamp")):
     time: Annotated[float, HLAParameterMetaField(HLAfloat64BE)]
     from_uid: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
-    to_uids: Annotated[List[int], HLAParameterMetaField(HLAvariableArray[HLAinteger32BE])]
+    to_uid: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
     antenna_idx: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
-    next_hop: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
-    cast_type: Annotated[CastType, HLAParameterMetaField(CastType)]
     message_type: Annotated[MessageType, HLAParameterMetaField(MessageType)]
     payload: Annotated[bytes, HLAParameterMetaField(HLAbyte)]
+    neighbors: Annotated[List[int], HLAParameterMetaField(HLAbyte)]
     @classmethod
     def on_receive(cls, federate: UnitDataFederateProtocol, attr_values: Dict[ParameterHandle, bytes]) -> None:
         instance = cls.from_attrs(attr_values)
-        # print(instance)
+        for unit in federate.units.values():
+            if unit.data.uid == instance.to_uid: unit.on_receive_heartbeat(instance)
 
 
-class ReceiveRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField(order="TimeStamp")):
+class TransmitRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField(order="TimeStamp")):
+    time: Annotated[float, HLAParameterMetaField(HLAfloat64BE)]
+    from_uid: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
+    to_uids: Annotated[List[int], HLAParameterMetaField(HLAvariableArray[HLAinteger32BE])]
+    cast_type: Annotated[CastType, HLAParameterMetaField(CastType)]
+    transmitter_uid: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
+    next_hops: Annotated[List[int], HLAParameterMetaField(HLAvariableArray[HLAinteger32BE])]
+    antenna_idx: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
+    message_type: Annotated[MessageType, HLAParameterMetaField(MessageType)]
+    payload: Annotated[bytes, HLAParameterMetaField(HLAbyte)]
+    @classmethod
+    def on_receive(cls, federate: LinkFederateProtocol, attr_values: Dict[ParameterHandle, bytes]) -> None:
+        instance = cls.from_attrs(attr_values)
+        if instance.message_type == MessageType.HEARTBEAT:
+            for link in federate.links.values():
+                if link.data.from_uid == instance.from_uid: link.transmit(instance, False)
+                elif link.data.to_uid == instance.from_uid: link.transmit(instance, True)
+        else:
+            for link in federate.links.values():
+                if link.data.to_uid in instance.next_hops and link.data.from_uid == instance.transmitter_uid:
+                    link.transmit(instance, False)
+                if link.data.from_uid in instance.next_hops and link.data.to_uid == instance.transmitter_uid:
+                    link.transmit(instance, True)
+
+
+class ReceiveTransmitRequestRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField(order="TimeStamp")):
     time: Annotated[float, HLAParameterMetaField(HLAfloat64BE)]
     from_uid: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
     to_uid: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
@@ -108,6 +134,11 @@ class ReceiveRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField(ord
     message_type: Annotated[MessageType, HLAParameterMetaField(MessageType)]
     payload: Annotated[bytes, HLAParameterMetaField(HLAbyte)]
     @classmethod
-    def on_receive(cls, federate: RunningFederateProtocol, attr_values: Dict[ParameterHandle, bytes]) -> None:
+    def on_receive(cls, federate: UnitDataFederateProtocol, attr_values: Dict[ParameterHandle, bytes]) -> None:
         instance = cls.from_attrs(attr_values)
-        logging.info(f"接收到: {instance}")
+        if instance.message_type == MessageType.HEARTBEAT:
+            for unit in federate.units.values():
+                if unit.data.uid == instance.to_uid: unit.on_receive_heartbeat(instance)
+        else:
+            for unit in federate.units.values():
+                if unit.data.uid == instance.to_uid: unit.on_receive_packet(instance)

@@ -387,9 +387,43 @@
                     <name>payload</name>
                     <dataType>HLAbyte</dataType>
                 </parameter>
+                <parameter>
+                    <name>neighbors</name>
+                    <dataType>HLAbyte</dataType>
+                </parameter>
             </interactionClass>
             <interactionClass>
-                <name>TransmissionRequest</name>
+                <name>ReceiveHeartbeatRequest</name>
+                <sharing>PublishSubscribe</sharing>
+                <transportation>HLAreliable</transportation>
+                <order>TimeStamp</order>
+                <parameter>
+                    <name>time</name>
+                    <dataType>HLAfloat64BE</dataType>
+                </parameter>
+                <parameter>
+                    <name>from_uid</name>
+                    <dataType>HLAinteger32BE</dataType>
+                </parameter>
+                <parameter>
+                    <name>antenna_idx</name>
+                    <dataType>HLAinteger32BE</dataType>
+                </parameter>
+                <parameter>
+                    <name>message_type</name>
+                    <dataType>MessageType</dataType>
+                </parameter>
+                <parameter>
+                    <name>payload</name>
+                    <dataType>HLAbyte</dataType>
+                </parameter>
+                <parameter>
+                    <name>neighbors</name>
+                    <dataType>HLAbyte</dataType>
+                </parameter>
+            </interactionClass>
+            <interactionClass>
+                <name>TransmitRequest</name>
                 <sharing>PublishSubscribe</sharing>
                 <transportation>HLAreliable</transportation>
                 <order>TimeStamp</order>
@@ -427,7 +461,7 @@
                 </parameter>
             </interactionClass>
             <interactionClass>
-                <name>ReceiveRequest</name>
+                <name>ReceiveTransmitRequestRequest</name>
                 <sharing>PublishSubscribe</sharing>
                 <transportation>HLAreliable</transportation>
                 <order>TimeStamp</order>

@@ -1,8 +1,8 @@
+import os
 import pygame
+os.environ['SDL_AUDIODRIVER'] = 'dummy'
 import math
 import time
-from enum import Enum
-from pydantic import BaseModel
 from typing import TYPE_CHECKING, Dict, Optional, Tuple, List
 
 from sim_env.monitor import MonitorFederate

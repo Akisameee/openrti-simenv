@@ -15,7 +15,7 @@ from sim_env.messages import *
 from sim_env.radios import *
 from sim_env.utils import *
 from .base import *
-from ..interactions import TransmissionRequest, HeartbeatRequest
+from ..interactions import TransmitRequest, HeartbeatRequest, ReceiveHeartbeatRequest, ReceiveTransmitRequestRequest
 
 class BaseUnit:
     """基础单元类"""
@@ -353,7 +353,12 @@ class BaseUnit:
             self.federate.rti,
             target_time=self.federate.time + self.config.lookahead
         )
-        
+
+    def on_receive_heartbeat(self, packet: ReceiveTransmitRequestRequest) -> None:
+        logging.info(f"接收到心跳: {packet}")
+
+    def on_receive_packet(self, packet: ReceiveTransmitRequestRequest) -> None:
+        logging.info(f"接收到数据: {packet}")
 
     # def heartbeat_loop(self) -> Generator[simpy.Timeout, Any, None]:
     #     """心跳循环"""

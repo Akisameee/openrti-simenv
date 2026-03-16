@@ -6,7 +6,7 @@ from .base import (
     LinkData
 )
 
-from .handler import (
+from .handlers import (
     LinkDataHandler
 )
 

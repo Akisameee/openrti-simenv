@@ -8,7 +8,10 @@ if TYPE_CHECKING:
 from ..base import *
 from ..messages import *
 from .base import LinkData
-from ..interactions import TransmissionRequest, ReceiveRequest
+from ..interactions import (
+    HeartbeatRequest, ReceiveHeartbeatRequest,
+    TransmitRequest, ReceiveTransmitRequestRequest
+)
 
 class Link:
     """通信链路"""
@@ -46,7 +49,7 @@ class Link:
 
     def transmit(
         self,
-        packet: "TransmissionRequest",
+        packet: Union["TransmitRequest"],
         reverse: bool = False
     ) -> None:
         # from_unit = self.from_unit if not reverse else self.to_unit
@@ -62,7 +65,7 @@ class Link:
 
         self.transmit_count += 1
         if success:
-            request = ReceiveRequest.model_construct_fast(
+            request = ReceiveTransmitRequestRequest.model_construct_fast(
                 time = packet.time + delay,
                 from_uid = packet.from_uid,
                 to_uid = to_unit.uid,
@@ -131,4 +134,3 @@ class Link:
     #         freq_band=freq_band,
     #         start_ptr=start_ptr,
     #     )
-

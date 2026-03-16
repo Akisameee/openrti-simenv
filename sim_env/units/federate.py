@@ -27,8 +27,9 @@ from ..interactions import (
     SetWaypointRequest,
     AddWaypointRequest,
     HeartbeatRequest,
-    TransmissionRequest,
-    ReceiveRequest
+    ReceiveHeartbeatRequest,
+    TransmitRequest,
+    ReceiveTransmitRequestRequest
 )
 from ..mobility import MobilityManager
 from ..geos import AsterGDEMQuerier
@@ -89,10 +90,10 @@ class UnitFederate(HLAFederate):
         self.bind_receive_interaction(AddWaypointRequest._handle, AddWaypointRequest.on_receive)
         HeartbeatRequest.rti_register_class(self.rti, publish=True, subscribe=False)
         self.bind_receive_interaction(HeartbeatRequest._handle, HeartbeatRequest.on_receive)
-        TransmissionRequest.rti_register_class(self.rti, publish=True, subscribe=False)
-        self.bind_receive_interaction(TransmissionRequest._handle, TransmissionRequest.on_receive)
-        ReceiveRequest.rti_register_class(self.rti, publish=False, subscribe=True)
-        self.bind_receive_interaction(ReceiveRequest._handle, ReceiveRequest.on_receive)
+        TransmitRequest.rti_register_class(self.rti, publish=True, subscribe=False)
+        self.bind_receive_interaction(TransmitRequest._handle, TransmitRequest.on_receive)
+        ReceiveTransmitRequestRequest.rti_register_class(self.rti, publish=False, subscribe=True)
+        self.bind_receive_interaction(ReceiveTransmitRequestRequest._handle, ReceiveTransmitRequestRequest.on_receive)
 
     def initialize(self):
         self.connect()

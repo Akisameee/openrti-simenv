@@ -10,7 +10,7 @@ if TYPE_CHECKING:
 
 
 from .base import LinkData
-from .handler import LinkDataHandler
+from .handlers import LinkDataHandler
 from ..radios import RadioManager
 from ..geos import AsterGDEMQuerier
 from ..base import Team
@@ -19,8 +19,8 @@ from ..units import UnitData, UnitDataHandler
 from ..interactions import (
     TerminationEvent,
     HeartbeatRequest,
-    TransmissionRequest,
-    ReceiveRequest
+    TransmitRequest,
+    ReceiveTransmitRequestRequest
 )
 from hla import HLAFederate
 
@@ -80,10 +80,10 @@ class LinkFederate(HLAFederate):
         self.bind_receive_interaction(TerminationEvent._handle, TerminationEvent.on_receive)
         HeartbeatRequest.rti_register_class(self.rti, publish=False, subscribe=True)
         self.bind_receive_interaction(HeartbeatRequest._handle, HeartbeatRequest.on_receive)
-        TransmissionRequest.rti_register_class(self.rti, publish=True, subscribe=True)
-        self.bind_receive_interaction(TransmissionRequest._handle, TransmissionRequest.on_receive)
-        ReceiveRequest.rti_register_class(self.rti, publish=True, subscribe=False)
-        self.bind_receive_interaction(ReceiveRequest._handle, ReceiveRequest.on_receive)
+        TransmitRequest.rti_register_class(self.rti, publish=True, subscribe=True)
+        self.bind_receive_interaction(TransmitRequest._handle, TransmitRequest.on_receive)
+        ReceiveTransmitRequestRequest.rti_register_class(self.rti, publish=True, subscribe=False)
+        self.bind_receive_interaction(ReceiveTransmitRequestRequest._handle, ReceiveTransmitRequestRequest.on_receive)
 
     def initialize(self):
         self.connect()

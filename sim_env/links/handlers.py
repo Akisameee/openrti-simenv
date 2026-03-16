@@ -8,9 +8,11 @@ from rti1516e import (
 
 )
 import logging
-from typing import TYPE_CHECKING, Dict, List, Set, Tuple, Optional
+from collections import defaultdict
+from typing import TYPE_CHECKING, Dict, List, Set, Union, Optional
 if TYPE_CHECKING:
     from .federate import LinkFederate
+    from .link import Link
 
 from hla import HLAFederate
 from .base import LinkData
@@ -91,3 +93,22 @@ class LinkDataHandler(dict[ObjectInstanceHandle, Optional[LinkData]]):
         link_data = self.get(handle)
         if link_data:
             link_data.sync_attrs(federate.rti, attrs)
+
+
+class LinkHandler(dict[int, Link]):
+    def __init__(self, links: List[Link] = None) -> None:
+        super().__init__()
+        if links is not None:
+            for link in links:
+                self[link.data.lid] = link
+        self.uid_map: Dict[int, List[Link]] = defaultdict(list)
+
+    def __setitem__(self, key: int, value: Link) -> None:
+        self.uid_map[value.data.from_uid].append(value)
+        self.uid_map[value.data.to_uid].append(value)
+        super().__setitem__(key, value)
+
+    def __delitem__(self, key: int) -> None:
+        link = self.pop(key)
+        self.uid_map[link.data.from_uid].remove(link)
+        self.uid_map[link.data.to_uid].remove(link)
