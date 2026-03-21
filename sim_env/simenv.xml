@@ -374,70 +374,6 @@
                 </parameter>
             </interactionClass>
             <interactionClass>
-                <name>HeartbeatRequest</name>
-                <sharing>PublishSubscribe</sharing>
-                <transportation>HLAreliable</transportation>
-                <order>TimeStamp</order>
-                <parameter>
-                    <name>time</name>
-                    <dataType>HLAfloat64BE</dataType>
-                </parameter>
-                <parameter>
-                    <name>from_uid</name>
-                    <dataType>HLAinteger32BE</dataType>
-                </parameter>
-                <parameter>
-                    <name>antenna_idx</name>
-                    <dataType>HLAinteger32BE</dataType>
-                </parameter>
-                <parameter>
-                    <name>message_type</name>
-                    <dataType>MessageType</dataType>
-                </parameter>
-                <parameter>
-                    <name>payload</name>
-                    <dataType>HLAbyte</dataType>
-                </parameter>
-                <parameter>
-                    <name>neighbors</name>
-                    <dataType>HLAbyte</dataType>
-                </parameter>
-            </interactionClass>
-            <interactionClass>
-                <name>ReceiveHeartbeatRequest</name>
-                <sharing>PublishSubscribe</sharing>
-                <transportation>HLAreliable</transportation>
-                <order>TimeStamp</order>
-                <parameter>
-                    <name>time</name>
-                    <dataType>HLAfloat64BE</dataType>
-                </parameter>
-                <parameter>
-                    <name>from_uid</name>
-                    <dataType>HLAinteger32BE</dataType>
-                </parameter>
-                <parameter>
-                    <name>to_uid</name>
-                    <dataType>HLAinteger32BE</dataType>
-                </parameter>
-                <parameter>
-                    <name>antenna_idx</name>
-                    <dataType>HLAinteger32BE</dataType>
-                </parameter>
-                <parameter>
-                    <name>message_type</name>
-                    <dataType>MessageType</dataType>
-                </parameter>
-                <parameter>
-                    <name>payload</name>
-                    <dataType>HLAbyte</dataType>
-                </parameter>
-                <parameter>
-                    <name>neighbors</name>
-                    <dataType>HLAbyte</dataType>
-                </parameter>
-            </interactionClass>
-            <interactionClass>
                 <name>TransmitRequest</name>
                 <sharing>PublishSubscribe</sharing>
                 <transportation>HLAreliable</transportation>
@@ -459,15 +395,11 @@
                     <dataType>CastType</dataType>
                 </parameter>
                 <parameter>
-                    <name>transmitter_uid</name>
-                    <dataType>HLAinteger32BE</dataType>
-                </parameter>
-                <parameter>
                     <name>next_hops</name>
                     <dataType>HLAinteger32BEArray</dataType>
                 </parameter>
                 <parameter>
-                    <name>antenna_idx</name>
+                    <name>tx_idx</name>
                     <dataType>HLAinteger32BE</dataType>
                 </parameter>
                 <parameter>
@@ -480,7 +412,7 @@
                 </parameter>
             </interactionClass>
             <interactionClass>
-                <name>ReceiveTransmitRequestRequest</name>
+                <name>ReceiveTransmitRequest</name>
                 <sharing>PublishSubscribe</sharing>
                 <transportation>HLAreliable</transportation>
                 <order>TimeStamp</order>
@@ -493,7 +425,11 @@
                     <dataType>HLAinteger32BE</dataType>
                 </parameter>
                 <parameter>
-                    <name>to_uid</name>
+                    <name>to_uids</name>
+                    <dataType>HLAinteger32BEArray</dataType>
+                </parameter>
+                <parameter>
+                    <name>receive_uid</name>
                     <dataType>HLAinteger32BE</dataType>
                 </parameter>
                 <parameter>

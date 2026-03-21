@@ -16,7 +16,7 @@ if TYPE_CHECKING:
 from hla import HLAFederate
 from .base import LinkData
 from .link import Link
-from ..base import Team
+from ..interactions import TransmitRequest
 
 
 class IDProxy:
@@ -43,6 +43,7 @@ class LinkDataHandler(dict[ObjectInstanceHandle, Optional[LinkData]]):
         if link_datas is not None:
             for link_data in link_datas:
                 self.lid_map._set(link_data)
+        self.transmitting: Dict[int, List[int]] = defaultdict(list)
 
     def on_discover(
         self,
@@ -93,6 +94,12 @@ class LinkDataHandler(dict[ObjectInstanceHandle, Optional[LinkData]]):
         link_data = self.get(handle)
         if link_data:
             link_data.sync_attrs(federate.rti, attrs)
+
+    def handle_transmit_request(self, freq: int, lid: int) -> None:
+        self.transmitting[freq].append(lid)
+
+    def clear_transmitting(self) -> None:
+        self.transmitting.clear()
 
 
 class LinkHandler(dict[int, Link]):

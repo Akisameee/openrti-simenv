@@ -32,11 +32,7 @@ class LinkData(HLAObject, meta_field=HLAObjectClassMetaField()):
         order="Receive",
         semantics="起始节点ID"
     )]
-    to_uid: Annotated[int, HLAAttributeMetaField(
-        HLAinteger32BE,
-        order="Receive",
-        semantics="目标节点ID"
-    )]
+    to_uid: Annotated[int, HLAAttributeMetaField(HLAinteger32BE, order="Receive", semantics="目标节点ID")]
     protocol_type: Annotated[ProtocolType, HLAAttributeMetaField(
         HLAinteger32BE,
         order="Receive",

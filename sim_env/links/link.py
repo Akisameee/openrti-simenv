@@ -9,8 +9,7 @@ from ..base import *
 from ..messages import *
 from .base import LinkData
 from ..interactions import (
-    HeartbeatRequest, ReceiveHeartbeatRequest,
-    TransmitRequest, ReceiveTransmitRequestRequest
+    TransmitRequest, ReceiveTransmitRequest
 )
 
 class Link:
@@ -58,21 +57,26 @@ class Link:
         # if not self.freq_band.in_range(packet.freq):
         #     self.logger.warning(f"{self.lid} 发送数据包 {packet.freq} 超出频率范围")
 
-        delay = self.config.lookahead
-        sinr = self.get_sinr(reverse, packet.antenna_idx)
+        delay = self.config.lookahead * 2
+        sinr = self.get_sinr(reverse, packet.tx_idx)
 
         success = True if sinr > -20 else False
 
         self.transmit_count += 1
         if success:
-            request = ReceiveTransmitRequestRequest.model_construct_fast(
+            request = ReceiveTransmitRequest.model_construct_fast(
                 time = packet.time + delay,
                 from_uid = packet.from_uid,
-                to_uid = to_unit.uid,
+                to_uids = packet.to_uids,
+                receive_uid = to_unit.uid,
                 message_type = packet.message_type,
                 payload = packet.payload
             )
-            request.send(self.federate.rti)
+            self.federate.send(
+                request,
+                # target_time=self.federate.time + min(self.config.lookahead, delay)
+                target_time=self.federate.time + 0.002
+            )
             self.transmit_success_count += 1
 
     def remove(self) -> None:

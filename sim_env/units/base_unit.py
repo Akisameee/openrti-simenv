@@ -15,7 +15,7 @@ from sim_env.messages import *
 from sim_env.radios import *
 from sim_env.utils import *
 from .base import *
-from ..interactions import TransmitRequest, HeartbeatRequest, ReceiveHeartbeatRequest, ReceiveTransmitRequestRequest
+from ..interactions import TransmitRequest, ReceiveTransmitRequest
 
 class BaseUnit:
     """基础单元类"""
@@ -337,11 +337,12 @@ class BaseUnit:
 
     def heartbeat(self) -> None:
         """心跳函数"""
-        transmit_request = HeartbeatRequest.model_construct_fast(
-            time=self.federate.time,
+        start_time = self.federate.time + self.config.lookahead + self.data.uid / 1000
+        transmit_request = TransmitRequest.model_construct_fast(
+            time=start_time,
             from_uid=self.data.uid,
-            transmitter_uid=self.data.uid,
-            antenna_idx=0,
+            to_uids=[],
+            tx_idx=0,
             message_type=MessageType.HEARTBEAT,
             payload=json.dumps(dict(
                 from_uid=self.data.uid,
@@ -350,15 +351,15 @@ class BaseUnit:
                 alt=self.data.pose.alt
             )).encode()
         )
-        transmit_request.send(
-            self.federate.rti,
-            target_time=self.federate.time + self.config.lookahead
+        self.federate.send(
+            transmit_request,
+            target_time=start_time
         )
 
-    def on_receive_heartbeat(self, packet: ReceiveTransmitRequestRequest) -> None:
+    def on_receive_heartbeat(self, packet: ReceiveTransmitRequest) -> None:
         logging.info(f"接收到心跳: {packet}")
 
-    def on_receive_packet(self, packet: ReceiveTransmitRequestRequest) -> None:
+    def on_receive_packet(self, packet: ReceiveTransmitRequest) -> None:
         logging.info(f"接收到数据: {packet}")
 
     # def heartbeat_loop(self) -> Generator[simpy.Timeout, Any, None]:

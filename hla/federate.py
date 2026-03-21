@@ -14,7 +14,10 @@ import signal
 import logging
 import multiprocessing
 from pathlib import Path
-from typing import Dict, Optional, Set, Tuple, List, Type, Any, Callable
+from typing import Dict, Optional, Set, Tuple, Union, List, Type, Any, Callable
+
+from .object import HLAObject
+from .interaction import HLAInteraction
 
 
 def _federate_worker(cls: Type["HLAFederate"], args: Any, kwargs: Any) -> None:
@@ -177,6 +180,35 @@ class HLAFederate:
             if handler is not None:
                 handler(self, theObject, theAttributes)
 
+    # --- Registery ---
+    def register_class(
+        self,
+        hla_object_class: Type[HLAObject],
+        publish: Optional[Union[str, Set[str]]] = None,
+        subscribe: Optional[Union[str, Set[str]]] = None,
+    ) -> None:
+        if not issubclass(hla_object_class, HLAObject):
+            raise TypeError("hla_object_class should be a subclass of HLAObject")
+        hla_object_class.rti_register_class(self.rti, publish, subscribe)
+
+    def register_instance(
+        self,
+        hla_object: HLAObject
+    ) -> None:
+        if not isinstance(hla_object, HLAObject):
+            raise TypeError("hla_object_class should be an instance of HLAObject")
+        hla_object.rti_register_instance(self.rti)
+
+    def register_interaction(
+        self,
+        hla_interaction_class: Type[HLAInteraction],
+        publish: bool = True,
+        subscribe: bool = True
+    ) -> None:
+        if not issubclass(hla_interaction_class, HLAInteraction):
+            raise TypeError("hla_interaction_class should be a subclass of HLAInteraction")
+        hla_interaction_class.rti_register_class(self.rti, publish, subscribe)
+
     # --- Bind Callbacks ---
     def bind_discover_instance(self, class_handle: ObjectClassHandle, handler: DiscoverInstanceHandler) -> None:
         self._discover_instance_handlers[class_handle] = handler
@@ -253,6 +285,17 @@ class HLAFederate:
     def enable_time_constrained(self, approx_min_time: float = 0.01) -> None:
         self.rti.enableTimeConstrained()
         while not self.time_constrained: self.rti.evokeCallback(approx_min_time)
+
+    def send(
+        self,
+        hla_interaction: HLAInteraction,
+        tag: Optional[bytes] = b"",
+        target_time: Optional[float] = None
+    ) -> Optional[MessageRetractionHandle]:
+        if target_time is None:
+            return self.rti.sendInteraction(hla_interaction._handle, hla_interaction.encode("*"), tag)
+        else:
+            return self.rti.sendInteraction(hla_interaction._handle, hla_interaction.encode("*"), tag, target_time)
 
     def _run(self, *args, **kwargs) -> None:
         raise NotImplementedError

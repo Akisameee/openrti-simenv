@@ -18,9 +18,8 @@ from .link import Link
 from ..units import UnitData, UnitDataHandler
 from ..interactions import (
     TerminationEvent,
-    HeartbeatRequest,
     TransmitRequest,
-    ReceiveTransmitRequestRequest
+    ReceiveTransmitRequest
 )
 from hla import HLAFederate
 
@@ -61,29 +60,29 @@ class LinkFederate(HLAFederate):
             unit_data_from.pose.distance(unit_data_to.pose) < self.config.max_comm_range
         
     def add_link(self, link_data: LinkData) -> None:
-        link_data.rti_register_instance(self.rti)
+        self.register_instance(link_data)
         logging.debug(f"注册实例: {link_data.name} ({link_data._instance_handle})")
         link_data.sync_attrs(self.rti, "*")
         self.link_datas[link_data._instance_handle] = link_data
         self.links[link_data.lid] = Link(self, link_data)
     
     def _rti_register(self) -> None:
-        UnitData.rti_register_class(self.rti, None, "*")
+        self.register_class(UnitData, None, "*")
         self.bind_discover_instance(UnitData._handle, self.unit_datas.on_discover)
         self.bind_remove_instance(UnitData._handle, self.unit_datas.on_remove)
         self.bind_reflect_attributes(UnitData._handle, self.unit_datas.on_reflect)
-        LinkData.rti_register_class(self.rti, "*", "*")
+        self.register_class(LinkData, "*", "*")
         self.bind_discover_instance(LinkData._handle, self.link_datas.on_discover)
         self.bind_remove_instance(LinkData._handle, self.link_datas.on_remove)
         self.bind_reflect_attributes(LinkData._handle, self.link_datas.on_reflect)
-        TerminationEvent.rti_register_class(self.rti, publish=False, subscribe=True)
+
+        self.register_interaction(TerminationEvent, publish=False, subscribe=True)
         self.bind_receive_interaction(TerminationEvent._handle, TerminationEvent.on_receive)
-        HeartbeatRequest.rti_register_class(self.rti, publish=False, subscribe=True)
-        self.bind_receive_interaction(HeartbeatRequest._handle, HeartbeatRequest.on_receive)
-        TransmitRequest.rti_register_class(self.rti, publish=True, subscribe=True)
+
+        self.register_interaction(TransmitRequest, publish=False, subscribe=True)
         self.bind_receive_interaction(TransmitRequest._handle, TransmitRequest.on_receive)
-        ReceiveTransmitRequestRequest.rti_register_class(self.rti, publish=True, subscribe=False)
-        self.bind_receive_interaction(ReceiveTransmitRequestRequest._handle, ReceiveTransmitRequestRequest.on_receive)
+        self.register_interaction(ReceiveTransmitRequest, publish=True, subscribe=False)
+        self.bind_receive_interaction(ReceiveTransmitRequest._handle, ReceiveTransmitRequest.on_receive)
 
     def initialize(self):
         self.connect()

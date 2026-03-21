@@ -21,15 +21,12 @@ from hla import HLAFederate
 from .base import UnitData
 from .handler import UnitDataHandler
 from .base_unit import BaseUnit
-from ..base import Team
 from ..interactions import (
     TerminationEvent,
     SetWaypointRequest,
     AddWaypointRequest,
-    HeartbeatRequest,
-    ReceiveHeartbeatRequest,
     TransmitRequest,
-    ReceiveTransmitRequestRequest
+    ReceiveTransmitRequest
 )
 from ..mobility import MobilityManager
 from ..geos import AsterGDEMQuerier
@@ -67,7 +64,7 @@ class UnitFederate(HLAFederate):
         self.terminated: bool = False
     
     def add_unit(self, unit_data: UnitData) -> None:
-        unit_data.rti_register_instance(self.rti)
+        self.register_instance(unit_data)
         logging.debug(f"注册实例: {unit_data.name} ({unit_data._instance_handle})")
         unit_data.sync_attrs(self.rti, "*")
         self.unit_datas[unit_data._instance_handle] = unit_data
@@ -78,22 +75,22 @@ class UnitFederate(HLAFederate):
         self.mobility_manager.add(unit.data.pose, unit.data.target)
 
     def _rti_register(self) -> None:
-        UnitData.rti_register_class(self.rti, "*", "*")
+        self.register_class(UnitData, "*", "*")
         self.bind_discover_instance(UnitData._handle, self.unit_datas.on_discover)
         self.bind_remove_instance(UnitData._handle, self.unit_datas.on_remove)
         self.bind_reflect_attributes(UnitData._handle, self.unit_datas.on_reflect)
-        TerminationEvent.rti_register_class(self.rti, publish=False, subscribe=True)
+
+        self.register_interaction(TerminationEvent, publish=False, subscribe=True)
         self.bind_receive_interaction(TerminationEvent._handle, TerminationEvent.on_receive)
-        SetWaypointRequest.rti_register_class(self.rti, publish=False, subscribe=True)
+        self.register_interaction(SetWaypointRequest, publish=False, subscribe=True)
         self.bind_receive_interaction(SetWaypointRequest._handle, SetWaypointRequest.on_receive)
-        AddWaypointRequest.rti_register_class(self.rti, publish=False, subscribe=True)
+        self.register_interaction(AddWaypointRequest, publish=False, subscribe=True)
         self.bind_receive_interaction(AddWaypointRequest._handle, AddWaypointRequest.on_receive)
-        HeartbeatRequest.rti_register_class(self.rti, publish=True, subscribe=False)
-        self.bind_receive_interaction(HeartbeatRequest._handle, HeartbeatRequest.on_receive)
-        TransmitRequest.rti_register_class(self.rti, publish=True, subscribe=False)
+
+        self.register_interaction(TransmitRequest, publish=True, subscribe=False)
         self.bind_receive_interaction(TransmitRequest._handle, TransmitRequest.on_receive)
-        ReceiveTransmitRequestRequest.rti_register_class(self.rti, publish=False, subscribe=True)
-        self.bind_receive_interaction(ReceiveTransmitRequestRequest._handle, ReceiveTransmitRequestRequest.on_receive)
+        self.register_interaction(ReceiveTransmitRequest, publish=False, subscribe=True)
+        self.bind_receive_interaction(ReceiveTransmitRequest._handle, ReceiveTransmitRequest.on_receive)
 
     def initialize(self):
         self.connect()

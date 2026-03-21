@@ -141,7 +141,7 @@ class HLAInteraction(HLABaseModel):
         instance.decode(attributes)
         return instance
 
-    def send(
+    def rti_send(
         self,
         rti: RTIambassador,
         tag: Optional[bytes] = b"",

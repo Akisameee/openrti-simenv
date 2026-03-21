@@ -75,7 +75,7 @@ class MonitorFederate(HLAFederate):
 
     def terminate(self) -> None:
         if not self.terminated:
-            TerminationEvent().send(self.rti)
+            self.send(TerminationEvent())
             self.terminated = True
             logging.info("仿真环境终止运行")
 
@@ -84,29 +84,30 @@ class MonitorFederate(HLAFederate):
             uids=uids,
             waypoint=waypoint
         )
-        interaction.send(self.rti)
+        self.send(interaction)
 
     def add_waypoint(self, uids: List[int], waypoint: Pose) -> None:
         interaction = AddWaypointRequest(
             uids=uids,
             waypoint=waypoint
         )
-        interaction.send(self.rti)
+        self.send(interaction)
 
     def _rti_register(self) -> None:
-        UnitData.rti_register_class(self.rti, None, "*")
+        self.register_class(UnitData, None, "*")
         self.bind_discover_instance(UnitData._handle, self.unit_datas.on_discover)
         self.bind_remove_instance(UnitData._handle, self.unit_datas.on_remove)
         self.bind_reflect_attributes(UnitData._handle, self.unit_datas.on_reflect)
-        LinkData.rti_register_class(self.rti, None, "*")
+        self.register_class(LinkData, None, "*")
         self.bind_discover_instance(LinkData._handle, self.link_datas.on_discover)
         self.bind_remove_instance(LinkData._handle, self.link_datas.on_remove)
         self.bind_reflect_attributes(LinkData._handle, self.link_datas.on_reflect)
-        TerminationEvent.rti_register_class(self.rti, publish=True, subscribe=False)
+
+        self.register_interaction(TerminationEvent, publish=True, subscribe=False)
         self.bind_receive_interaction(TerminationEvent._handle, TerminationEvent.on_receive)
-        SetWaypointRequest.rti_register_class(self.rti, publish=True, subscribe=False)
+        self.register_interaction(SetWaypointRequest, publish=True, subscribe=False)
         self.bind_receive_interaction(SetWaypointRequest._handle, SetWaypointRequest.on_receive)
-        AddWaypointRequest.rti_register_class(self.rti, publish=True, subscribe=False)
+        self.register_interaction(AddWaypointRequest, publish=True, subscribe=False)
         self.bind_receive_interaction(AddWaypointRequest._handle, AddWaypointRequest.on_receive)
 
     def initialize(self) -> None:
