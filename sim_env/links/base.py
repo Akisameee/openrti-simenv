@@ -9,6 +9,7 @@ from hla import (
     HLAAttributeMetaField,
     HLAinteger32BE,
     HLAfloat64BE,
+    HLAboolean,
     HLAunicodeString,
     HLAIntEnumDataType,
     HLAvariableArray
@@ -46,6 +47,11 @@ class LinkData(HLAObject, meta_field=HLAObjectClassMetaField()):
         order="Receive",
         semantics="距离"
     )] = Field(None)
+    available: Annotated[bool, HLAAttributeMetaField(
+        HLAboolean,
+        order="Receive",
+        semantics="是否可用"
+    )] = False
     freq: Annotated[float, HLAAttributeMetaField(
         HLAfloat64BE,
         order="Receive",

@@ -7,7 +7,8 @@ from .base import (
 )
 
 from .handlers import (
-    LinkDataHandler
+    LinkDataHandler,
+    LinkHandler
 )
 
 from .federate import (
@@ -18,5 +19,6 @@ __all__ = [
     "Link",
     "LinkData",
     "LinkDataHandler",
+    "LinkHandler",
     "LinkFederate"
 ]

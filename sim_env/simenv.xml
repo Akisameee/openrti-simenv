@@ -290,6 +290,17 @@
                     <semantics>距离</semantics>
                 </attribute>
                 <attribute>
+                    <name>available</name>
+                    <dataType>HLAboolean</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>NoTransfer</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>是否可用</semantics>
+                </attribute>
+                <attribute>
                     <name>freq</name>
                     <dataType>HLAfloat64BE</dataType>
                     <updateType>Static</updateType>
@@ -406,6 +417,10 @@
                     <dataType>HLAinteger32BE</dataType>
                 </parameter>
                 <parameter>
+                    <name>to_uid</name>
+                    <dataType>HLAinteger32BE</dataType>
+                </parameter>
+                <parameter>
                     <name>antenna_idx</name>
                     <dataType>HLAinteger32BE</dataType>
                 </parameter>
@@ -440,16 +455,20 @@
                     <dataType>HLAinteger32BEArray</dataType>
                 </parameter>
                 <parameter>
-                    <name>antenna_idx</name>
-                    <dataType>HLAinteger32BE</dataType>
-                </parameter>
-                <parameter>
-                    <name>next_hop</name>
-                    <dataType>HLAinteger32BE</dataType>
-                </parameter>
-                <parameter>
                     <name>cast_type</name>
                     <dataType>CastType</dataType>
+                </parameter>
+                <parameter>
+                    <name>transmitter_uid</name>
+                    <dataType>HLAinteger32BE</dataType>
+                </parameter>
+                <parameter>
+                    <name>next_hops</name>
+                    <dataType>HLAinteger32BEArray</dataType>
+                </parameter>
+                <parameter>
+                    <name>antenna_idx</name>
+                    <dataType>HLAinteger32BE</dataType>
                 </parameter>
                 <parameter>
                     <name>message_type</name>
@@ -646,20 +665,24 @@
                 <name>MessageType</name>
                 <representation>HLAinteger32BE</representation>
                 <enumerator>
-                    <name>ALLEY_POSITION</name>
+                    <name>HEARTBEAT</name>
                     <value>0</value>
                 </enumerator>
                 <enumerator>
-                    <name>ENEMY_POSITION</name>
+                    <name>ALLEY_POSITION</name>
                     <value>1</value>
                 </enumerator>
                 <enumerator>
-                    <name>TASK</name>
+                    <name>ENEMY_POSITION</name>
                     <value>2</value>
                 </enumerator>
                 <enumerator>
-                    <name>MANAGE</name>
+                    <name>TASK</name>
                     <value>3</value>
+                </enumerator>
+                <enumerator>
+                    <name>MANAGE</name>
+                    <value>4</value>
                 </enumerator>
             </enumeratedData>
         </enumeratedDataTypes>

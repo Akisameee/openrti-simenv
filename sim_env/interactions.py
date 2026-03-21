@@ -8,7 +8,7 @@ import logging
 from typing import TYPE_CHECKING, Dict, Annotated, Set, List, Protocol, runtime_checkable
 if TYPE_CHECKING:
     from .units import BaseUnit
-    from .links import Link
+    from .links import Link, LinkHandler
 
 from hla import (
     HLAFederate,
@@ -68,7 +68,7 @@ class AddWaypointRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField
 
 
 class LinkFederateProtocol(Protocol):
-    links: Dict[int, "Link"]
+    links: "LinkHandler"
 
 
 class HeartbeatRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField(order="TimeStamp")):
@@ -81,7 +81,7 @@ class HeartbeatRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField(o
     @classmethod
     def on_receive(cls, federate: LinkFederateProtocol, attr_values: Dict[ParameterHandle, bytes]) -> None:
         instance = cls.from_attrs(attr_values)
-        for link in federate.links.values():
+        for link in federate.links.uid_map[instance.from_uid]:
             if link.data.from_uid == instance.from_uid: link.transmit(instance, False)
             elif link.data.to_uid == instance.from_uid: link.transmit(instance, True)
 
@@ -115,11 +115,11 @@ class TransmitRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField(or
     def on_receive(cls, federate: LinkFederateProtocol, attr_values: Dict[ParameterHandle, bytes]) -> None:
         instance = cls.from_attrs(attr_values)
         if instance.message_type == MessageType.HEARTBEAT:
-            for link in federate.links.values():
+            for link in federate.links.uid_map[instance.from_uid]:
                 if link.data.from_uid == instance.from_uid: link.transmit(instance, False)
                 elif link.data.to_uid == instance.from_uid: link.transmit(instance, True)
         else:
-            for link in federate.links.values():
+            for link in federate.links.uid_map[instance.transmitter_uid]:
                 if link.data.to_uid in instance.next_hops and link.data.from_uid == instance.transmitter_uid:
                     link.transmit(instance, False)
                 if link.data.from_uid in instance.next_hops and link.data.to_uid == instance.transmitter_uid:
@@ -137,8 +137,8 @@ class ReceiveTransmitRequestRequest(HLAInteraction, meta_field=HLAInteractionCla
     def on_receive(cls, federate: UnitDataFederateProtocol, attr_values: Dict[ParameterHandle, bytes]) -> None:
         instance = cls.from_attrs(attr_values)
         if instance.message_type == MessageType.HEARTBEAT:
-            for unit in federate.units.values():
-                if unit.data.uid == instance.to_uid: unit.on_receive_heartbeat(instance)
+            unit = federate.units.get(instance.to_uid)
+            if unit: unit.on_receive_heartbeat(instance)
         else:
-            for unit in federate.units.values():
-                if unit.data.uid == instance.to_uid: unit.on_receive_packet(instance)
+            unit = federate.units.get(instance.to_uid)
+            if unit: unit.on_receive_packet(instance)

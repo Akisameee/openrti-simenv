@@ -12,10 +12,10 @@ from collections import defaultdict
 from typing import TYPE_CHECKING, Dict, List, Set, Union, Optional
 if TYPE_CHECKING:
     from .federate import LinkFederate
-    from .link import Link
 
 from hla import HLAFederate
 from .base import LinkData
+from .link import Link
 from ..base import Team
 
 

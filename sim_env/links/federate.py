@@ -10,7 +10,7 @@ if TYPE_CHECKING:
 
 
 from .base import LinkData
-from .handlers import LinkDataHandler
+from .handlers import LinkDataHandler, LinkHandler
 from ..radios import RadioManager
 from ..geos import AsterGDEMQuerier
 from ..base import Team
@@ -43,7 +43,7 @@ class LinkFederate(HLAFederate):
 
         self.unit_datas: UnitDataHandler = UnitDataHandler(config.unit_datas)
         self.link_datas: LinkDataHandler = LinkDataHandler(config.link_datas)
-        self.links: Dict[int, Link] = {}
+        self.links: LinkHandler = LinkHandler()
         self.uids = set(
             data.uid for idx, data in enumerate(config.unit_datas)
             if idx % config.n_unit_federate == fid
