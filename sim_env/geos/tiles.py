@@ -2,7 +2,8 @@ import os
 import threading
 from typing import Dict, ClassVar, Optional, Tuple
 from multiprocessing import shared_memory
-from multiprocessing.managers import SharedMemoryManager
+from filelock import FileLock
+import tempfile
 import atexit
 import numpy as np
 import rasterio
@@ -64,22 +65,24 @@ class AsterGDEMTile(BaseModel):
             if name in cls._instances:
                 return cls._instances[name]
             
-            with rasterio.open(path) as ds:
-                raw_data: NDArray = ds.read(1)
-                affine = ds.transform
-                crs = ds.crs
+            lock_path = os.path.join(tempfile.gettempdir(), f"{name}.lock")
+            with FileLock(lock_path):
+                with rasterio.open(path) as ds:
+                    raw_data: NDArray = ds.read(1)
+                    affine = ds.transform
+                    crs = ds.crs
 
-            transformer = Transformer.from_crs("EPSG:4326", crs, always_xy=True)
+                transformer = Transformer.from_crs("EPSG:4326", crs, always_xy=True)
 
-            try:
-                shm = shared_memory.SharedMemory(name=name)
-                shared_arr = np.ndarray(raw_data.shape, dtype=raw_data.dtype, buffer=shm.buf)
-                print(f"已连接共享内存 {shm.name}")
-            except FileNotFoundError:
-                shm = shared_memory.SharedMemory(create=True, size=raw_data.nbytes, name=name)
-                shared_arr = np.ndarray(raw_data.shape, dtype=raw_data.dtype, buffer=shm.buf)
-                shared_arr[:] = raw_data[:]
-                print(f"已创建共享内存 {shm.name}")
+                try:
+                    shm = shared_memory.SharedMemory(name=name)
+                    shared_arr = np.ndarray(raw_data.shape, dtype=raw_data.dtype, buffer=shm.buf)
+                    print(f"已连接共享内存 {shm.name}")
+                except FileNotFoundError:
+                    shm = shared_memory.SharedMemory(create=True, size=raw_data.nbytes, name=name)
+                    shared_arr = np.ndarray(raw_data.shape, dtype=raw_data.dtype, buffer=shm.buf)
+                    shared_arr[:] = raw_data[:]
+                    print(f"已创建共享内存 {shm.name}")
             
             instance = cls(
                 name=name,
