@@ -176,7 +176,7 @@ class BaseUnit:
 
         self.step_handler = getattr(self, f"step_{new_state.name.lower()}", None)
         if new_state != old_state:
-            self.data.sync_attrs(self.federate.rti, "state")
+            self.data.sync_attrs(self.federate.ambassador, "state")
 
     # def update_loop(self) -> Generator[simpy.Timeout, Any, None]:
     #     """统一的主循环: 根据当前状态分发逻辑"""
@@ -205,7 +205,7 @@ class BaseUnit:
             next_target = self.current_route.next_waypoint
             if next_target:
                 self.data.target.patch(next_target)
-                self.data.sync_attrs(self.federate.rti, "target")
+                self.data.sync_attrs(self.federate.ambassador, "target")
                 # self.mobility_manager.set_target(next_target)
         # self.mobility_manager.update(self.federate.config.update_interval)
 

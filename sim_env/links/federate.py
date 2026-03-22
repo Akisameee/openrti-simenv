@@ -62,7 +62,7 @@ class LinkFederate(HLAFederate):
     def add_link(self, link_data: LinkData) -> None:
         self.register_instance(link_data)
         logging.debug(f"注册实例: {link_data.name} ({link_data._instance_handle})")
-        link_data.sync_attrs(self.rti, "*")
+        link_data.sync_attrs(self.ambassador, "*")
         self.link_datas[link_data._instance_handle] = link_data
         self.links[link_data.lid] = Link(self, link_data)
     
@@ -123,17 +123,19 @@ class LinkFederate(HLAFederate):
 
         while not self.terminated:
             self.evoke_all_callbacks()
-            target_time = self.time + self.config.update_interval
+            # target_time = self.time + self.config.update_interval
+            target_time = self.time + self.config.lookahead
             if target_time > self.config.max_run_time:
                 break
             
-            self.time_advance(target_time, wait=False)
+            # self.next_message_advance(target_time, wait=False)
+            self.next_message_advance(target_time)
             while not self.time_granted:
                 for link in list(self.links.values()):
                     link.update()
                     self.evoke_all_callbacks()
                     if self.time_granted: break
-            logging.debug(f"已推进到 {self.time:.1f}s")
+            logging.debug(f"已推进到 {self.time:4f}s")
 
     @classmethod
     def run(

@@ -1,4 +1,7 @@
-import os
+from rti1516e import (
+    InvalidLogicalTime
+)
+import logging
 from concurrent.futures import Future
 from collections import deque
 from typing import TYPE_CHECKING, Generator, Any, Type, List, Literal, ClassVar, Callable
@@ -36,7 +39,7 @@ class Link:
         self.data.path_loss = self.radio_manager.get_path_loss(
             self.from_unit.pose, self.to_unit.pose, self.data.freq
         )
-        self.data.sync_attrs(self.federate.rti, "path_loss")
+        self.data.sync_attrs(self.federate.ambassador, "path_loss")
 
     def get_sinr(self, reverse: bool, tx_idx: int) -> float:
         """计算 SINR"""
@@ -64,6 +67,7 @@ class Link:
 
         self.transmit_count += 1
         if success:
+            logging.info(f"LogicalTime: {self.federate.logical_time}, Lookahead: {self.federate.lookahead}")
             request = ReceiveTransmitRequest.model_construct_fast(
                 time = packet.time + delay,
                 from_uid = packet.from_uid,
@@ -72,11 +76,16 @@ class Link:
                 message_type = packet.message_type,
                 payload = packet.payload
             )
-            self.federate.send(
-                request,
-                # target_time=self.federate.time + min(self.config.lookahead, delay)
-                target_time=self.federate.time + 0.002
-            )
+            try:
+                self.federate.send(
+                    request,
+                    target_time=max(
+                        self.federate.time + self.federate.lookahead,
+                        packet.time + delay
+                    )
+                )
+            except InvalidLogicalTime as e:
+                logging.error(str(e))
             self.transmit_success_count += 1
 
     def remove(self) -> None:

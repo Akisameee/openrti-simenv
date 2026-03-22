@@ -111,4 +111,4 @@ class UnitDataHandler(dict[ObjectInstanceHandle, Optional[UnitData]]):
     ) -> None:
         unit_data = self.get(handle)
         if unit_data:
-            unit_data.sync_attrs(federate.rti, attrs)
+            unit_data.sync_attrs(federate.ambassador, attrs)

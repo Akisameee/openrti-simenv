@@ -52,7 +52,7 @@ class HLAFederate:
     ):
         self.name = name
         self.rtinode_address = rtinode_address
-        self.rti = RTIambassador()
+        self.ambassador = RTIambassador()
 
         self.handle: FederateHandle = None
         self.handles: Dict[str, AttributeHandle] = {}
@@ -189,7 +189,7 @@ class HLAFederate:
     ) -> None:
         if not issubclass(hla_object_class, HLAObject):
             raise TypeError("hla_object_class should be a subclass of HLAObject")
-        hla_object_class.rti_register_class(self.rti, publish, subscribe)
+        hla_object_class.rti_register_class(self.ambassador, publish, subscribe)
 
     def register_instance(
         self,
@@ -197,7 +197,7 @@ class HLAFederate:
     ) -> None:
         if not isinstance(hla_object, HLAObject):
             raise TypeError("hla_object_class should be an instance of HLAObject")
-        hla_object.rti_register_instance(self.rti)
+        hla_object.rti_register_instance(self.ambassador)
 
     def register_interaction(
         self,
@@ -207,7 +207,7 @@ class HLAFederate:
     ) -> None:
         if not issubclass(hla_interaction_class, HLAInteraction):
             raise TypeError("hla_interaction_class should be a subclass of HLAInteraction")
-        hla_interaction_class.rti_register_class(self.rti, publish, subscribe)
+        hla_interaction_class.rti_register_class(self.ambassador, publish, subscribe)
 
     # --- Bind Callbacks ---
     def bind_discover_instance(self, class_handle: ObjectClassHandle, handler: DiscoverInstanceHandler) -> None:
@@ -227,19 +227,27 @@ class HLAFederate:
 
     # --- Python Interfaces ---
     def connect(self) -> None:
-        self.rti.connect(self, "HLA_EVOKED", self.rtinode_address)
+        self.ambassador.connect(self, "HLA_EVOKED", self.rtinode_address)
 
     def create_federation(self, federation_name: str, fom_path: Path) -> None:
-        self.rti.createFederationExecution(federation_name, fom_path)
+        self.ambassador.createFederationExecution(federation_name, fom_path)
 
     def destroy_federation(self, federation_name: str) -> None:
-        self.rti.destroyFederationExecution(federation_name)
+        self.ambassador.destroyFederationExecution(federation_name)
 
     def join_federation(self, federation_name: str) -> FederateHandle:
-        return self.rti.joinFederationExecution(self.name, federation_name)
+        return self.ambassador.joinFederationExecution(self.name, federation_name)
 
     def resign(self) -> None:
-        self.rti.resignFederationExecution(DELETE_OBJECTS)
+        self.ambassador.resignFederationExecution(DELETE_OBJECTS)
+
+    @property
+    def logical_time(self) -> float:
+        return self.ambassador.queryLogicalTime()
+
+    @property
+    def lookahead(self) -> float:
+        return self.ambassador.queryLookahead()
 
     def register_sync_point(
         self,
@@ -247,19 +255,19 @@ class HLAFederate:
         federates: Set[FederateHandle] = None,
     ) -> None:
         if federates is None:
-            self.rti.registerFederationSynchronizationPoint(label, b"")
+            self.ambassador.registerFederationSynchronizationPoint(label, b"")
         else:
-            self.rti.registerFederationSynchronizationPoint(label, b"", federates)
+            self.ambassador.registerFederationSynchronizationPoint(label, b"", federates)
 
     def wait_sync_point(
         self,
         label: str,
         approx_min_time: float = 0.1
     ) -> None:
-        while not self.sync_announced: self.rti.evokeCallback(approx_min_time)
+        while not self.sync_announced: self.ambassador.evokeCallback(approx_min_time)
         self.sync_announced = False
-        self.rti.synchronizationPointAchieved(label)
-        while not self.sync_complete: self.rti.evokeCallback(approx_min_time)
+        self.ambassador.synchronizationPointAchieved(label)
+        while not self.sync_complete: self.ambassador.evokeCallback(approx_min_time)
         self.sync_complete = False
 
     def time_advance(
@@ -269,22 +277,33 @@ class HLAFederate:
         approx_min_time: float = 0.01
     ) -> None:
         self.time_granted = False
-        self.rti.timeAdvanceRequest(target_time)
+        self.ambassador.timeAdvanceRequest(target_time)
         if wait:
-            while not self.time_granted: self.rti.evokeCallback(approx_min_time)
+            while not self.time_granted: self.ambassador.evokeCallback(approx_min_time)
+
+    def next_message_advance(
+        self,
+        target_time: float,
+        wait: bool = True,
+        approx_min_time: float = 0.01
+    ) -> None:
+        self.time_granted = False
+        self.ambassador.nextMessageRequest(target_time)
+        if wait:
+            while not self.time_granted: self.ambassador.evokeCallback(approx_min_time)
 
     def evoke_all_callbacks(self, approx_min_time: float = 0.0) -> None:
         while True:
-            remaining = self.rti.evokeCallback(approx_min_time)
+            remaining = self.ambassador.evokeCallback(approx_min_time)
             if not remaining: break
 
     def enable_time_regulation(self, lookahead: float, approx_min_time: float = 0.01) -> None:
-        self.rti.enableTimeRegulation(lookahead)
-        while not self.time_regulating: self.rti.evokeCallback(approx_min_time)
+        self.ambassador.enableTimeRegulation(lookahead)
+        while not self.time_regulating: self.ambassador.evokeCallback(approx_min_time)
 
     def enable_time_constrained(self, approx_min_time: float = 0.01) -> None:
-        self.rti.enableTimeConstrained()
-        while not self.time_constrained: self.rti.evokeCallback(approx_min_time)
+        self.ambassador.enableTimeConstrained()
+        while not self.time_constrained: self.ambassador.evokeCallback(approx_min_time)
 
     def send(
         self,
@@ -293,9 +312,9 @@ class HLAFederate:
         target_time: Optional[float] = None
     ) -> Optional[MessageRetractionHandle]:
         if target_time is None:
-            return self.rti.sendInteraction(hla_interaction._handle, hla_interaction.encode("*"), tag)
+            return self.ambassador.sendInteraction(hla_interaction._handle, hla_interaction.encode("*"), tag)
         else:
-            return self.rti.sendInteraction(hla_interaction._handle, hla_interaction.encode("*"), tag, target_time)
+            return self.ambassador.sendInteraction(hla_interaction._handle, hla_interaction.encode("*"), tag, target_time)
 
     def _run(self, *args, **kwargs) -> None:
         raise NotImplementedError

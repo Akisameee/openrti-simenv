@@ -484,7 +484,7 @@ class PygameVisualizer(MonitorFederate):
             self.screen.blit(winner_surface, text_rect)
         
         # 显示仿真时间
-        time_text = f"Simulation Time: {self.time:.2f}s"
+        time_text = f"Simulation Time: {self.time:.4f}s"
         time_surface = self.font.render(time_text, True, Color.BLACK.value)
         time_rect = time_surface.get_rect(center=(self.width//2, self.height//2))
         self.screen.blit(time_surface, time_rect)

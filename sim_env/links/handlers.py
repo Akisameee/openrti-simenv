@@ -93,7 +93,7 @@ class LinkDataHandler(dict[ObjectInstanceHandle, Optional[LinkData]]):
     ) -> None:
         link_data = self.get(handle)
         if link_data:
-            link_data.sync_attrs(federate.rti, attrs)
+            link_data.sync_attrs(federate.ambassador, attrs)
 
     def handle_transmit_request(self, freq: int, lid: int) -> None:
         self.transmitting[freq].append(lid)

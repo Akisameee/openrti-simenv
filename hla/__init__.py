@@ -1,3 +1,6 @@
+import rti1516
+import rti1516e
+
 from .base import (
     HLABaseModel,
     HLAMetaField,
@@ -45,6 +48,9 @@ from .xml_builder import (
 )
 
 __all__ = [
+    "rti1516",
+    "rti1516e",
+
     "HLABaseModel",
     "HLAMetaField",
 

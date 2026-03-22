@@ -66,7 +66,7 @@ class UnitFederate(HLAFederate):
     def add_unit(self, unit_data: UnitData) -> None:
         self.register_instance(unit_data)
         logging.debug(f"注册实例: {unit_data.name} ({unit_data._instance_handle})")
-        unit_data.sync_attrs(self.rti, "*")
+        unit_data.sync_attrs(self.ambassador, "*")
         self.unit_datas[unit_data._instance_handle] = unit_data
 
         unit = BaseUnit.from_data(self, unit_data)
@@ -117,19 +117,22 @@ class UnitFederate(HLAFederate):
         self.initialize()
         self.wait_sync_point("InitComplete")
 
+        timestep = 0
         while not self.terminated:
             self.evoke_all_callbacks()
-            target_time = self.time + self.config.update_interval
+            # target_time = self.time + self.config.update_interval
+            target_time = self.time + self.config.lookahead
             if target_time > self.config.max_run_time:
                 break
-
-            self.mobility_manager.update(self.config.update_interval)
-            for unit in self.units.values():
-                unit.update()
-                # unit._handle_mobility_update()
-                unit.data.sync_attrs(self.rti, "pose")
-            self.time_advance(target_time)
-            logging.debug(f"已推进到 {self.time:.1f}s")
+            
+            if int(self.time / self.config.update_interval) > timestep:
+                timestep = int(self.time / self.config.update_interval)
+                self.mobility_manager.update(self.config.update_interval)
+                for unit in self.units.values():
+                    unit.update()
+                    unit.data.sync_attrs(self.ambassador, "pose")
+            self.next_message_advance(target_time)
+            logging.debug(f"已推进到 {self.time:4f}s")
 
     @classmethod
     def run(
