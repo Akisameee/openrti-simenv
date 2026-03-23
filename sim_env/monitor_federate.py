@@ -15,16 +15,18 @@ from pydantic import BaseModel, ConfigDict
 from typing import Dict, List, Tuple, Set, Any, Optional
 
 from hla import HLAFederate
-from ..interactions import (
+from .interactions import (
     TerminationEvent,
     SetWaypointRequest,
     AddWaypointRequest
 )
-from ..base import Team
-from ..mobility import Pose
-from ..configs import SimulationConfig
-from ..units import UnitFederate, UnitData, UnitType, UnitDataHandler
-from ..links import LinkFederate, LinkData, LinkDataHandler
+from .base import Team
+from .mobility import Pose
+from .configs import SimulationConfig
+from .units import UnitData, UnitType, UnitDataHandler
+from .unit_federate import UnitFederate
+from .links import LinkData, LinkDataHandler
+from .link_federate import LinkFederate
 
 multiprocessing.set_start_method('spawn', force=True)
 
@@ -93,12 +95,26 @@ class MonitorFederate(HLAFederate):
         )
         self.send(interaction)
 
+    def add_unit(self, data: UnitData) -> None:
+        self.register_instance(data)
+        logging.debug(f"注册节点实例: {data.name} ({data._instance_handle})")
+        data.sync_attrs(self.ambassador, "*")
+        data.divest_ownership(self.ambassador, "*")
+        self.unit_datas[data._instance_handle] = data
+
+    def add_link(self, data: LinkData) -> None:
+        self.register_instance(data)
+        logging.debug(f"注册链路实例: {data.name} ({data._instance_handle})")
+        data.sync_attrs(self.ambassador, "*")
+        data.divest_ownership(self.ambassador, "*")
+        self.link_datas[data._instance_handle] = data
+
     def _rti_register(self) -> None:
-        self.register_class(UnitData, None, "*")
+        self.register_class(UnitData, "*", "*")
         self.bind_discover_instance(UnitData._handle, self.unit_datas.on_discover)
         self.bind_remove_instance(UnitData._handle, self.unit_datas.on_remove)
         self.bind_reflect_attributes(UnitData._handle, self.unit_datas.on_reflect)
-        self.register_class(LinkData, None, "*")
+        self.register_class(LinkData, "*", "*")
         self.bind_discover_instance(LinkData._handle, self.link_datas.on_discover)
         self.bind_remove_instance(LinkData._handle, self.link_datas.on_remove)
         self.bind_reflect_attributes(LinkData._handle, self.link_datas.on_reflect)
@@ -154,6 +170,12 @@ class MonitorFederate(HLAFederate):
         self.barrier.wait()
         
         self.register_sync_point("InitSync")
+
+        for unit_data in self.config.unit_datas:
+            self.add_unit(unit_data)
+        for link_data in self.config.link_datas:
+            self.add_link(link_data)
+
         self.wait_sync_point("InitSync")
         self.evoke_all_callbacks()
 

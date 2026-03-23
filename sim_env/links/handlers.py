@@ -11,7 +11,7 @@ import logging
 from collections import defaultdict
 from typing import TYPE_CHECKING, Dict, List, Set, Union, Optional
 if TYPE_CHECKING:
-    from .federate import LinkFederate
+    from ..link_federate import LinkFederate
 
 from hla import HLAFederate
 from .base import LinkData

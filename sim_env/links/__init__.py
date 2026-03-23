@@ -11,14 +11,9 @@ from .handlers import (
     LinkHandler
 )
 
-from .federate import (
-    LinkFederate
-)
-
 __all__ = [
     "Link",
     "LinkData",
     "LinkDataHandler",
-    "LinkHandler",
-    "LinkFederate"
+    "LinkHandler"
 ]

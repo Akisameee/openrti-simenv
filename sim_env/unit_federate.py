@@ -13,23 +13,23 @@ import random
 import time
 import threading
 import multiprocessing
-from typing import TYPE_CHECKING, Dict, List, Set, Tuple, Optional
+from typing import TYPE_CHECKING, Dict, List, Set, Tuple, Optional, Callable
 if TYPE_CHECKING:
-    from ..configs import SimulationConfig
+    from .configs import SimulationConfig
 
 from hla import HLAFederate
-from .base import UnitData
-from .handler import UnitDataHandler
-from .base_unit import BaseUnit
-from ..interactions import (
+from .units.base import UnitData
+from .units.handler import UnitDataHandler
+from .units.base_unit import BaseUnit
+from .interactions import (
     TerminationEvent,
     SetWaypointRequest,
     AddWaypointRequest,
     TransmitRequest,
     ReceiveTransmitRequest
 )
-from ..mobility import MobilityManager
-from ..geos import AsterGDEMQuerier
+from .mobility import MobilityManager
+from .geos import AsterGDEMQuerier
 
 logging.basicConfig(
     level=logging.INFO,
@@ -101,12 +101,21 @@ class UnitFederate(HLAFederate):
         self._rti_register()
         if self.barrier:
             self.barrier.wait()
-        for idx, unit_data in enumerate(self.config.unit_datas):
-            if idx % self.config.n_unit_federate == self.fid:
-                self.add_unit(unit_data)
+        # for idx, unit_data in enumerate(self.config.unit_datas):
+        #     if idx % self.config.n_unit_federate == self.fid:
+        #         self.add_unit(unit_data)
         
         self.wait_sync_point("InitSync")
         self.evoke_all_callbacks()
+        for unit_data in self.unit_datas.values():
+            if unit_data.uid % self.config.n_unit_federate == self.fid:
+                unit_data.aquire_ownership(self.ambassador, "*")
+                self.evoke_all_callbacks(0.01)
+                test = self.ambassador.isAttributeOwnedByFederate(unit_data._instance_handle, unit_data._attrs_to_handles["pose"])
+                print(test)
+                unit = BaseUnit.from_data(self, unit_data)
+                self.units[unit.data.uid] = unit
+                self.mobility_manager.add(unit.data.pose, unit.data.target)
 
         self.enable_time_constrained()
         self.enable_time_regulation(self.config.lookahead)
@@ -127,10 +136,10 @@ class UnitFederate(HLAFederate):
             
             if int(self.time / self.config.update_interval) > timestep:
                 timestep = int(self.time / self.config.update_interval)
-                self.mobility_manager.update(self.config.update_interval)
-                for unit in self.units.values():
-                    unit.update()
-                    unit.data.sync_attrs(self.ambassador, "pose")
+                # self.mobility_manager.update(self.config.update_interval)
+                # for unit in self.units.values():
+                #     unit.update()
+                #     unit.data.sync_attrs(self.ambassador, "pose")
             self.next_message_advance(target_time)
             logging.debug(f"已推进到 {self.time:4f}s")
 

@@ -6,7 +6,7 @@ from rti1516e import (
     AttributeHandle,
 )
 import xml.etree.ElementTree as ET
-from typing import Dict, Optional, Set, Tuple, List, Any, ClassVar, Type, Union, TypeVar, Protocol, runtime_checkable
+from typing import Dict, Optional, Set, Tuple, List, Any, ClassVar, Type, Union, TypeVar, Literal, runtime_checkable
 
 from .base import HLABaseModel
 from .types import HLADataType, HLAvariableArray
@@ -72,21 +72,21 @@ class HLAObject(HLABaseModel):
     @classmethod
     def rti_register_class(
         cls: Type[T],
-        rti: RTIambassador,
+        ambassador: RTIambassador,
         publish_attributes: Optional[Union[str, Set[str]]] = None,
         subscribe_attributes: Optional[Union[str, Set[str]]] = None
     ) -> ObjectClassHandle:
-        cls._handle = rti.getObjectClassHandle(cls.__name__)
+        cls._handle = ambassador.getObjectClassHandle(cls.__name__)
         for name in cls.__hla_attr_metas__:
-            cls._attrs_to_handles[name] = rti.getAttributeHandle(cls._handle, name)
+            cls._attrs_to_handles[name] = ambassador.getAttributeHandle(cls._handle, name)
             cls._handles_to_attrs[cls._attrs_to_handles[name]] = name
         
         if publish_attributes:
             publish_attributes = cls._attr_names_to_handles(publish_attributes)
-            rti.publishObjectClassAttributes(cls._handle, publish_attributes)
+            ambassador.publishObjectClassAttributes(cls._handle, publish_attributes)
         if subscribe_attributes:
             subscribe_attributes = cls._attr_names_to_handles(subscribe_attributes)
-            rti.subscribeObjectClassAttributes(cls._handle, subscribe_attributes)
+            ambassador.subscribeObjectClassAttributes(cls._handle, subscribe_attributes)
         return cls._handle
     
     def _encode_attr(self, name: str) -> bytes:
@@ -108,9 +108,9 @@ class HLAObject(HLABaseModel):
     
     def rti_register_instance(
         self,
-        rti: RTIambassador
+        ambassador: RTIambassador
     ) -> ObjectInstanceHandle:
-        self._instance_handle = rti.registerObjectInstance(self._handle)
+        self._instance_handle = ambassador.registerObjectInstance(self._handle)
         return self._instance_handle
     
     def encode(
@@ -144,27 +144,68 @@ class HLAObject(HLABaseModel):
         attributes: Dict[AttributeHandle, bytes],
         handle: Optional[ObjectInstanceHandle]
     ) -> T:
-        instance: T = cls.__new__(cls)
+        instance: T = cls.model_construct_fast(**{
+            cls._handles_to_attrs[attr_handle]: None
+            for attr_handle, _ in attributes.items()
+        })
         instance._instance_handle = handle
         instance.decode(attributes)
         return instance
 
     def sync_attrs(
         self,
-        rti: RTIambassador,
+        ambassador: RTIambassador,
         attributes: Union[str, Set[str], Set[AttributeHandle]],
         target_time: Optional[float] = None
     ) -> None:
         if target_time is None:
-            rti.updateAttributeValues(
+            ambassador.updateAttributeValues(
                 self._instance_handle,
                 self.encode(attributes),
                 b""
             )
         else:
-            rti.updateAttributeValues(
+            ambassador.updateAttributeValues(
                 self._instance_handle,
                 self.encode(attributes),
                 b"",
                 target_time
             )
+
+    def aquire_ownership(
+        self,
+        ambassador: RTIambassador,
+        attributes: Union[str, Set[str], Set[AttributeHandle]],
+        mode: Literal["if-wanted", "unconditional"] = "if-wanted"
+    ) -> None:
+        if mode == "if-wanted":
+            ambassador.attributeOwnershipAcquisition(
+                self._instance_handle,
+                self._attr_names_to_handles(attributes), b""
+            )
+        elif mode == "unconditional":
+            ambassador.attributeOwnershipAcquisitionIfAvailable(
+                self._instance_handle,
+                self._attr_names_to_handles(attributes)
+            )
+        else:
+            raise ValueError(f"Invalid divestiture mode: {mode}")
+    
+    def divest_ownership(
+        self,
+        ambassador: RTIambassador,
+        attributes: Union[str, Set[str], Set[AttributeHandle]],
+        mode: Literal["if-wanted", "unconditional"] = "if-wanted"
+    ) -> None:
+        if mode == "if-wanted":
+            ambassador.attributeOwnershipDivestitureIfWanted(
+                self._instance_handle,
+                self._attr_names_to_handles(attributes)
+            )
+        elif mode == "unconditional":
+            ambassador.unconditionalAttributeOwnershipDivestiture(
+                self._instance_handle,
+                self._attr_names_to_handles(attributes)
+            )
+        else:
+            raise ValueError(f"Invalid divestiture mode: {mode}")

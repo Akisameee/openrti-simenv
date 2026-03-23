@@ -6,7 +6,7 @@ from collections import deque
 from pydantic import BaseModel, PrivateAttr
 from typing import *
 if TYPE_CHECKING:
-    from .federate import UnitFederate
+    from ..unit_federate import UnitFederate
     from ..links import Link
 
 from sim_env.mobility import *
@@ -170,7 +170,7 @@ class BaseUnit:
         exit_handler = getattr(self, f"on_exit_{old_state.name.lower()}", None)
         if exit_handler: exit_handler()
 
-        self.data.state = new_state
+        self.data.set_attr_fast("state", new_state)
         enter_handler = getattr(self, f"on_enter_{new_state.name.lower()}", None)
         if enter_handler: enter_handler(old_state)
 

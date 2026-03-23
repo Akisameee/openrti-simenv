@@ -10,7 +10,7 @@ from rti1516e import (
 import logging
 from typing import TYPE_CHECKING, Dict, List, Set, Tuple, Optional
 if TYPE_CHECKING:
-    from .federate import UnitFederate
+    from ..unit_federate import UnitFederate
 
 from hla import HLAFederate
 from .base import UnitData, UnitType

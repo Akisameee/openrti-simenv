@@ -5,7 +5,7 @@ import math
 import time
 from typing import TYPE_CHECKING, Dict, Optional, Tuple, List
 
-from sim_env.monitor import MonitorFederate
+from sim_env.monitor_federate import MonitorFederate
 from sim_env.base import *
 from sim_env.mobility import *
 from sim_env.units import *
@@ -456,7 +456,7 @@ class PygameVisualizer(MonitorFederate):
         # 绘制所有单位
         for unit_shape in self.unit_shapes.values():
             try: unit_shape.draw()
-            except: pass
+            except Exception as e: logging.error(e)
         
         # 绘制选择框（如果正在拖拽）
         self.draw_selection_box()
@@ -504,6 +504,16 @@ class PygameVisualizer(MonitorFederate):
 
     def reflectAttributeValues(self, *args, **kwargs) -> None:
         super().reflectAttributeValues(*args, **kwargs)
+        self.dirty = True
+
+    def add_unit(self, data: UnitData):
+        super().add_unit(data)
+        self.unit_shapes[data.uid] = UnitShape(self, data)
+        self.dirty = True
+
+    def add_link(self, data: LinkData):
+        super().add_link(data)
+        self.link_shapes[data.lid] = LinkShape(self, data)
         self.dirty = True
     
     def _run(self) -> None:

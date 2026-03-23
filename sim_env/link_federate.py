@@ -6,17 +6,17 @@ import threading
 import multiprocessing
 from typing import TYPE_CHECKING, Optional, List, Dict
 if TYPE_CHECKING:
-    from ..configs import SimulationConfig
+    from .configs import SimulationConfig
 
 
-from .base import LinkData
-from .handlers import LinkDataHandler, LinkHandler
-from ..radios import RadioManager
-from ..geos import AsterGDEMQuerier
-from ..base import Team
-from .link import Link
-from ..units import UnitData, UnitDataHandler
-from ..interactions import (
+from .links.base import LinkData
+from .links.handlers import LinkDataHandler, LinkHandler
+from .radios import RadioManager
+from .geos import AsterGDEMQuerier
+from .base import Team
+from .links.link import Link
+from .units import UnitData, UnitDataHandler
+from .interactions import (
     TerminationEvent,
     TransmitRequest,
     ReceiveTransmitRequest
@@ -61,7 +61,7 @@ class LinkFederate(HLAFederate):
         
     def add_link(self, link_data: LinkData) -> None:
         self.register_instance(link_data)
-        logging.debug(f"注册实例: {link_data.name} ({link_data._instance_handle})")
+        logging.debug(f"注册链路实例: {link_data.name} ({link_data._instance_handle})")
         link_data.sync_attrs(self.ambassador, "*")
         self.link_datas[link_data._instance_handle] = link_data
         self.links[link_data.lid] = Link(self, link_data)
@@ -129,7 +129,7 @@ class LinkFederate(HLAFederate):
                 break
             
             # self.next_message_advance(target_time, wait=False)
-            self.next_message_advance(target_time)
+            self.next_message_advance(target_time, wait=False)
             while not self.time_granted:
                 for link in list(self.links.values()):
                     link.update()

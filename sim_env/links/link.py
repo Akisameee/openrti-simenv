@@ -6,7 +6,7 @@ from concurrent.futures import Future
 from collections import deque
 from typing import TYPE_CHECKING, Generator, Any, Type, List, Literal, ClassVar, Callable
 if TYPE_CHECKING:
-    from .federate import LinkFederate
+    from ..link_federate import LinkFederate
 
 from ..base import *
 from ..messages import *
