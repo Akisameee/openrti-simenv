@@ -123,8 +123,8 @@ class LinkFederate(HLAFederate):
 
         while not self.terminated:
             self.evoke_all_callbacks()
-            # target_time = self.time + self.config.update_interval
-            target_time = self.time + self.config.lookahead
+            target_time = self.time + self.config.update_interval
+            # target_time = self.time + self.config.lookahead
             if target_time > self.config.max_run_time:
                 break
             

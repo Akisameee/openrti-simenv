@@ -171,10 +171,10 @@ class MonitorFederate(HLAFederate):
         
         self.register_sync_point("InitSync")
 
-        for unit_data in self.config.unit_datas:
-            self.add_unit(unit_data)
-        for link_data in self.config.link_datas:
-            self.add_link(link_data)
+        # for unit_data in self.config.unit_datas:
+        #     self.add_unit(unit_data)
+        # for link_data in self.config.link_datas:
+        #     self.add_link(link_data)
 
         self.wait_sync_point("InitSync")
         self.evoke_all_callbacks()
