@@ -38,31 +38,26 @@ Antennas._container_type = AntennaManager
 class UnitData(HLAObject, meta_field=HLAObjectClassMetaField()):
     uid: Annotated[int, HLAAttributeMetaField(
         HLAinteger32BE,
-        # transportation="HLAbestEffort",
         order="Receive",
         semantics="节点ID"
     )]
     name: Annotated[Optional[str], HLAAttributeMetaField(
         HLAunicodeString,
-        # transportation="HLAbestEffort",
         order="Receive",
         semantics="节点名称"
     )] = Field(default=None)
     team: Annotated[Team, HLAAttributeMetaField(
         Team,
-        # transportation="HLAbestEffort",
         order="Receive",
         semantics="节点所属队伍"
     )]
     type: Annotated[UnitType, HLAAttributeMetaField(
         UnitType,
-        # transportation="HLAbestEffort",
         order="Receive",
         semantics="节点类型"
     )] = Field(default=UnitType.BASE)
     state: Annotated[UnitState, HLAAttributeMetaField(
         UnitState,
-        # transportation="HLAbestEffort",
         order="Receive",
         semantics="节点状态"
     )] = Field(default=UnitState.IDLE)
@@ -73,13 +68,11 @@ class UnitData(HLAObject, meta_field=HLAObjectClassMetaField()):
     )] = Field(default=ProtocolType.BASE)
     pose: Annotated[Pose, HLAAttributeMetaField(
         Pose,
-        # transportation="HLAbestEffort",
         order="Receive",
         semantics="节点位置姿态"
     )]
     target: Annotated[Optional[Pose], HLAAttributeMetaField(
         Pose,
-        # transportation="HLAbestEffort",
         order="Receive",
         semantics="节点目标"
     )] = Field(default=None)

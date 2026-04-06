@@ -357,10 +357,10 @@ class BaseUnit:
         )
 
     def on_receive_heartbeat(self, packet: ReceiveTransmitRequest) -> None:
-        logging.info(f"接收到心跳: {packet}")
+        logging.debug(f"接收到心跳: {packet}")
 
     def on_receive_packet(self, packet: ReceiveTransmitRequest) -> None:
-        logging.info(f"接收到数据: {packet}")
+        logging.debug(f"接收到数据: {packet}")
 
     # def heartbeat_loop(self) -> Generator[simpy.Timeout, Any, None]:
     #     """心跳循环"""

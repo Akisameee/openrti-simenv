@@ -14,7 +14,7 @@ import signal
 import logging
 import multiprocessing
 from pathlib import Path
-from typing import Dict, Optional, Set, Tuple, Union, List, Type, Any, Callable
+from typing import Dict, Optional, Set, Tuple, Union, List, Type, Any, Callable, Literal
 
 from .object import HLAObject
 from .interaction import HLAInteraction
@@ -73,6 +73,9 @@ class HLAFederate:
         self._provide_attributes_handlers: Dict[ObjectInstanceHandle, ReflectAttributesHandler] = {}
         self._receive_interaction_handlers: Dict[InteractionClassHandle, ReceiveInteractionHandler] = {}
 
+        self._divestiture_if_wanted: Dict[ObjectInstanceHandle, Set[AttributeHandle]] = {}
+        self._aquisition_if_available: Dict[ObjectInstanceHandle, Set[AttributeHandle]] = {}
+
     # --- Synchronization Callbacks ---
     def announceSynchronizationPoint(self, label: str, tag) -> None:
         logging.info(f"Received synchronization point announcement: {label}")
@@ -87,6 +90,9 @@ class HLAFederate:
     def federationSynchronized(self, label: str, failed) -> None:
         logging.info(f"Federation synchronized: {label}")
         self.sync_complete = True
+
+    def connectionLost(self, faultDescription: str) -> None:
+        logging.error("connectionLost fault=%s", faultDescription)
 
     # --- Time Regulation Callbacks ---
     def timeRegulationEnabled(self, time: float) -> None:
@@ -197,6 +203,54 @@ class HLAFederate:
             if handler is not None:
                 handler(self, theObject, theAttributes)
 
+    # --- Ownership Management Callbacks ---
+    def requestAttributeOwnershipRelease(
+        self,
+        theObject: ObjectInstanceHandle,
+        candidateAttributes: Set[AttributeHandle],
+        theUserSuppliedTag: List[bytes]
+    ) -> None:
+        logging.info(f"Requesting ownership release of {candidateAttributes}({theObject})")
+        if theObject in self._divestiture_if_wanted:
+            divesting_attributes = self._divestiture_if_wanted[theObject]
+            releasing_attributes = divesting_attributes & candidateAttributes
+            denied_attributes = candidateAttributes - divesting_attributes
+            self._divestiture_if_wanted[theObject] -= releasing_attributes
+            if releasing_attributes:
+                self.ambassador.attributeOwnershipDivestitureIfWanted(theObject, releasing_attributes)
+                logging.info(f"Divesting ownership of {releasing_attributes}({theObject})")
+            if denied_attributes:
+                self.ambassador.attributeOwnershipReleaseDenied(theObject, denied_attributes)
+    
+    def requestAttributeOwnershipAssumption(
+        self,
+        theObject: ObjectInstanceHandle,
+        offeredAttributes: Set[AttributeHandle],
+        theUserSuppliedTag: List[bytes]
+    ) -> None:
+        logging.debug(f"Requesting ownership assumption of {offeredAttributes}({theObject})")
+        if theObject in self._aquisition_if_available:
+            aquiring_attributes = self._aquisition_if_available[theObject] & offeredAttributes
+            # unavailable_attributes = offeredAttributes - aquiring_attributes
+            self._aquisition_if_available[theObject] -= aquiring_attributes
+            if aquiring_attributes:
+                self.ambassador.attributeOwnershipAcquisitionIfAvailable(theObject, aquiring_attributes)
+
+    def attributeOwnershipAcquisitionNotification(
+        self,
+        theObject: ObjectInstanceHandle,
+        securedAttributes: Set[AttributeHandle],
+        theOwner: FederateHandle
+    ) -> None:
+        logging.info(f"Ownership of {securedAttributes}({theObject}) is acquired by {theOwner}")
+
+    def attributeOwnershipUnavailable(
+        self,
+        theObject: ObjectInstanceHandle,
+        theAttributes: Set[AttributeHandle]
+    ) -> None:
+        logging.warning(f"Ownership of {theAttributes}({theObject}) is unavailable")
+    
     # --- Registery ---
     def register_class(
         self,
@@ -321,6 +375,34 @@ class HLAFederate:
     def enable_time_constrained(self, approx_min_time: float = 0.01) -> None:
         self.ambassador.enableTimeConstrained()
         while not self.time_constrained: self.ambassador.evokeCallback(approx_min_time)
+
+    def divest_attr_ownership(
+        self,
+        instance: HLAObject,
+        attributes: Union[str, Set[str], Set[AttributeHandle]],
+        mode: Literal["unconditional", "if-wanted"] = "unconditional"
+    ) -> None:
+        attribute_handles = instance._attr_names_to_handles(attributes)
+        if mode == "unconditional":
+            self.ambassador.unconditionalAttributeOwnershipDivestiture(instance._instance_handle, attribute_handles)
+        elif mode == "if-wanted":
+            self._divestiture_if_wanted[instance._instance_handle] = attribute_handles
+        else:
+            raise ValueError(f"Invalid divestiture mode: {mode}")
+
+    def aquire_attr_ownership(
+        self,
+        instance: HLAObject,
+        attributes: Union[str, Set[str], Set[AttributeHandle]],
+        mode: Literal["request", "if-available"] = "if-available"
+    ) -> None:
+        attribute_handles = instance._attr_names_to_handles(attributes)
+        if mode == "request":
+            self.ambassador.attributeOwnershipAcquisition(instance._instance_handle, attribute_handles, b"")
+        elif mode == "if-available":
+            self._aquisition_if_available[instance._instance_handle] = attribute_handles
+        else:
+            raise ValueError(f"Invalid divestiture mode: {mode}")
 
     def send(
         self,

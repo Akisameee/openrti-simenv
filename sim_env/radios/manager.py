@@ -58,7 +58,7 @@ class RadioManager:
                 f"tx_power: {tx_p:.3f}(dBm), " + \
                 f"rx_gain: {rx_g:.3f}(dB), " + \
                 f"path_loss: {pl:.3f}(dB)\n"
-        logging.info(
+        logging.debug(
             f"[{from_unit.name}->{to_unit.name}]\n" + interf_str + \
             f"[SIGNAL] " + \
             f"distance: {from_unit.pose.distance(to_unit.pose):.3f}(m), " + \

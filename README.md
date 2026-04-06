@@ -100,3 +100,55 @@ echo 'export PYTHONPATH=/usr/local/lib/python3.12/site-packages:$PYTHONPATH' >> 
 echo 'export LD_PRELOAD=/usr/local/lib/libfedtime1516e.so' >> ~/.bashrc
 source ~/.bashrc
 ```
+
+## 仿真环境部署
+
+### 1. 同步环境
+
+```bash
+uv sync
+```
+
+### 2. 开启 rtinode 服务
+
+```bash
+bash run_node.sh
+```
+
+### 3. 启动可视化
+
+```bash
+uv run run_visualization.py
+```
+
+## OpenRTI 开发
+
+### 0. 设置环境变量
+
+将项目 OpenRTI 的环境变量指向开发目录下的 `build`
+
+```bash
+# run_node.sh
+PROJECT_ROOT=/home/liusi/liusiming201407-openrti/build
+```
+
+```python
+# run_sim.py
+# run_visualization.py
+from tests.load_openrti import load_openrti
+OPENRTI_DEV_PATH = "/home/liusi/liusiming201407-openrti/build"
+load_openrti(OPENRTI_DEV_PATH)
+```
+
+### 1. 添加Message
+
+OpenRTI 所有接口几乎都要与 RTI ServerNode 进行交互, 交互的结构体在 `Message.h` `Message.cpp` 等文件中定义
+编辑 src/OpenRTI/codegen/Message.xml, 用 `messagegen.py` 脚本自动生成 Message 相关接口
+
+```bash
+sudo apt update
+sudo apt install python3-libxml2
+uv run src/OpenRTI/codegen/messagegen.py -m src/OpenRTI/codegen/Message.xml
+```
+
+将生成出的所有代码转移至 src/OpenRTI 下

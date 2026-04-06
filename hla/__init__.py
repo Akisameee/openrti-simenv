@@ -1,4 +1,3 @@
-import rti1516
 import rti1516e
 
 from .base import (

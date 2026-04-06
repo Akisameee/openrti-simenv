@@ -27,7 +27,7 @@ class FastBaseModel(BaseModel):
         self.__pydantic_private__[key] = value
 
     def patch(self, model: Type[T]) -> None:
-        for name in self.__dict__:
+        for name in self.__pydantic_fields_set__:
             self.set_attr_fast(name, getattr(model, name))
         for name in self.__pydantic_private__:
             self.set_private_attr_fast(name, getattr(model, name))

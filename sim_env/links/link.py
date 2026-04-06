@@ -67,7 +67,7 @@ class Link:
 
         self.transmit_count += 1
         if success:
-            logging.info(f"LogicalTime: {self.federate.logical_time}, Lookahead: {self.federate.lookahead}")
+            # logging.info(f"LogicalTime: {self.federate.logical_time}, Lookahead: {self.federate.lookahead}")
             request = ReceiveTransmitRequest.model_construct_fast(
                 time = packet.time + delay,
                 from_uid = packet.from_uid,

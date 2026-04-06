@@ -35,7 +35,7 @@ class HLAObjectClassMetaField(HLAMetaField):
 class HLAAttributeMetaField(HLAMetaField):
     data_type: Type[HLADataType]
     update_type: HLAUpdateType = "Static"
-    ownership: HLAOwnershipType = "NoTransfer"
+    ownership: HLAOwnershipType = "DivestAcquire"
     sharing: HLASharingType = "PublishSubscribe"
     dimensions: HLADimensionsType = "NA"
     transportation: HLATransportationType = "HLAreliable"

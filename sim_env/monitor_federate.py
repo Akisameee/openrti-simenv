@@ -99,14 +99,14 @@ class MonitorFederate(HLAFederate):
         self.register_instance(data)
         logging.debug(f"注册节点实例: {data.name} ({data._instance_handle})")
         data.sync_attrs(self.ambassador, "*")
-        data.divest_ownership(self.ambassador, "*")
+        self.divest_attr_ownership(data, "*", "if-wanted")
         self.unit_datas[data._instance_handle] = data
 
     def add_link(self, data: LinkData) -> None:
         self.register_instance(data)
         logging.debug(f"注册链路实例: {data.name} ({data._instance_handle})")
         data.sync_attrs(self.ambassador, "*")
-        data.divest_ownership(self.ambassador, "*")
+        self.divest_attr_ownership(data, "*", "if-wanted")
         self.link_datas[data._instance_handle] = data
 
     def _rti_register(self) -> None:
@@ -171,8 +171,8 @@ class MonitorFederate(HLAFederate):
         
         self.register_sync_point("InitSync")
 
-        # for unit_data in self.config.unit_datas:
-        #     self.add_unit(unit_data)
+        for unit_data in self.config.unit_datas:
+            self.add_unit(unit_data)
         # for link_data in self.config.link_datas:
         #     self.add_link(link_data)
 

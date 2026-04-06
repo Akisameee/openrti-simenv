@@ -101,21 +101,21 @@ class UnitFederate(HLAFederate):
         self._rti_register()
         if self.barrier:
             self.barrier.wait()
-        for idx, unit_data in enumerate(self.config.unit_datas):
-            if idx % self.config.n_unit_federate == self.fid:
-                self.add_unit(unit_data)
+        # for idx, unit_data in enumerate(self.config.unit_datas):
+        #     if idx % self.config.n_unit_federate == self.fid:
+        #         self.add_unit(unit_data)
         
         self.wait_sync_point("InitSync")
         self.evoke_all_callbacks()
-        # for unit_data in self.unit_datas.values():
-        #     if unit_data.uid % self.config.n_unit_federate == self.fid:
-        #         unit_data.aquire_ownership(self.ambassador, "*")
-        #         self.evoke_all_callbacks(0.01)
-        #         test = self.ambassador.isAttributeOwnedByFederate(unit_data._instance_handle, unit_data._attrs_to_handles["pose"])
-        #         print(test)
-        #         unit = BaseUnit.from_data(self, unit_data)
-        #         self.units[unit.data.uid] = unit
-        #         self.mobility_manager.add(unit.data.pose, unit.data.target)
+        for unit_data in self.unit_datas.values():
+            if unit_data.uid % self.config.n_unit_federate == self.fid:
+                self.aquire_attr_ownership(unit_data, "*", "request")
+                self.evoke_all_callbacks(0.1)
+                test = self.ambassador.isAttributeOwnedByFederate(unit_data._instance_handle, unit_data._attrs_to_handles["pose"])
+                print(test)
+                unit = BaseUnit.from_data(self, unit_data)
+                self.units[unit.data.uid] = unit
+                self.mobility_manager.add(unit.data.pose, unit.data.target)
 
         self.enable_time_constrained()
         self.enable_time_regulation(self.config.lookahead)
