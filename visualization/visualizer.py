@@ -3,19 +3,20 @@ import pygame
 os.environ['SDL_AUDIODRIVER'] = 'dummy'
 import math
 import time
+import logging
 from typing import TYPE_CHECKING, Dict, Optional, Tuple, List
 
 from sim_env.monitor_federate import MonitorFederate
 from sim_env.base import *
 from sim_env.mobility import *
 from sim_env.units import *
+from sim_env.links import *
 from sim_env.configs import SimulationConfig
 from visualization.base import *
 from visualization.unit_shape import *
 from visualization.link_shape import *
 from visualization.grids import *
 from visualization.contours import *
-from visualization.handler import *
 
 
 class PygameVisualizer(MonitorFederate):
@@ -50,8 +51,16 @@ class PygameVisualizer(MonitorFederate):
         self.offset_x = width // 2
         self.offset_y = height // 2
 
-        self.unit_datas: VisualizerUnitDataHandler = VisualizerUnitDataHandler(config.unit_datas)
-        self.link_datas: VisualizerLinkDataHandler = VisualizerLinkDataHandler(config.link_datas)
+        self.unit_datas: UnitDataHandler = UnitDataHandler(
+            config.unit_datas,
+            after_reflect_init=self.after_unit_data_reflect_init,
+            after_remove=self.after_unit_data_remove,
+        )
+        self.link_datas: LinkDataHandler = LinkDataHandler(
+            config.link_datas,
+            after_reflect_init=self.after_link_data_reflect_init,
+            after_remove=self.after_link_data_remove,
+        )
         self.unit_shapes: Dict[int, UnitShape] = {}
         self.link_shapes: Dict[int, LinkShape] = {}
         self.grid_shape = GridShape(self)
@@ -85,6 +94,18 @@ class PygameVisualizer(MonitorFederate):
         self.zoom_dirty = True
 
         pygame.display.update()
+
+    def after_unit_data_reflect_init(self, unit_data: UnitData) -> None:
+        self.unit_shapes[unit_data.uid] = UnitShape(self, unit_data)
+
+    def after_unit_data_remove(self, unit_data: UnitData) -> None:
+        self.unit_shapes.pop(unit_data.uid, None)
+
+    def after_link_data_reflect_init(self, link_data: LinkData) -> None:
+        self.link_shapes[link_data.lid] = LinkShape(self, link_data)
+
+    def after_link_data_remove(self, link_data: LinkData) -> None:
+        self.link_shapes.pop(link_data.lid, None)
 
     @property
     def dirty(self) -> bool:

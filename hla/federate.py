@@ -240,9 +240,9 @@ class HLAFederate:
         self,
         theObject: ObjectInstanceHandle,
         securedAttributes: Set[AttributeHandle],
-        theOwner: FederateHandle
+        theUserSuppliedTag: List[bytes]
     ) -> None:
-        logging.info(f"Ownership of {securedAttributes}({theObject}) is acquired by {theOwner}")
+        logging.debug(f"Acquired ownership of {securedAttributes}({theObject})")
 
     def attributeOwnershipUnavailable(
         self,
@@ -395,7 +395,9 @@ class HLAFederate:
         self,
         instance: HLAObject,
         attributes: Union[str, Set[str], Set[AttributeHandle]],
-        mode: Literal["request", "if-available"] = "if-available"
+        mode: Literal["request", "if-available"] = "if-available",
+        wait: bool = False,
+        approx_min_time: float = 0.01
     ) -> None:
         attribute_handles = instance._attr_names_to_handles(attributes)
         if mode == "request":
@@ -404,6 +406,12 @@ class HLAFederate:
             self._aquisition_if_available[instance._instance_handle] = attribute_handles
         else:
             raise ValueError(f"Invalid divestiture mode: {mode}")
+        if wait:
+            while not all(
+                self.ambassador.isAttributeOwnedByFederate(instance._instance_handle, attr_handle)
+                for attr_handle in attribute_handles
+            ):
+                self.ambassador.evokeCallback(approx_min_time)
 
     def send(
         self,

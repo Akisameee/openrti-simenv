@@ -54,7 +54,9 @@ class UnitFederate(HLAFederate):
         )
         self.handle: Optional[FederateHandle] = None
 
-        self.unit_datas: UnitDataHandler = UnitDataHandler()
+        self.unit_datas: UnitDataHandler = UnitDataHandler(
+            after_reflect_init=self.after_reflect_init
+        )
         self.units: Dict[int, BaseUnit] = {}
 
         self.mobility_manager: MobilityManager = MobilityManager()
@@ -62,6 +64,14 @@ class UnitFederate(HLAFederate):
         
         self.barrier = barrier
         self.terminated: bool = False
+
+    def after_reflect_init(self, unit_data: UnitData) -> None:
+        if unit_data.uid % self.config.n_unit_federate == self.fid:
+            # 从 MonitorFederate 接管实例属性的所有权
+            self.aquire_attr_ownership(unit_data, "*", "request")
+            unit = BaseUnit.from_data(self, unit_data)
+            self.units[unit.data.uid] = unit
+            self.mobility_manager.add(unit.data.pose, unit.data.target)
     
     def add_unit(self, unit_data: UnitData) -> None:
         self.register_instance(unit_data)
@@ -101,21 +111,16 @@ class UnitFederate(HLAFederate):
         self._rti_register()
         if self.barrier:
             self.barrier.wait()
-        # for idx, unit_data in enumerate(self.config.unit_datas):
-        #     if idx % self.config.n_unit_federate == self.fid:
-        #         self.add_unit(unit_data)
         
         self.wait_sync_point("InitSync")
         self.evoke_all_callbacks()
-        for unit_data in self.unit_datas.values():
-            if unit_data.uid % self.config.n_unit_federate == self.fid:
-                self.aquire_attr_ownership(unit_data, "*", "request")
-                self.evoke_all_callbacks(0.1)
-                test = self.ambassador.isAttributeOwnedByFederate(unit_data._instance_handle, unit_data._attrs_to_handles["pose"])
-                print(test)
-                unit = BaseUnit.from_data(self, unit_data)
-                self.units[unit.data.uid] = unit
-                self.mobility_manager.add(unit.data.pose, unit.data.target)
+        # for unit_data in self.unit_datas.values():
+        #     if unit_data.uid % self.config.n_unit_federate == self.fid:
+        #         # 从 MonitorFederate 接管实例属性的所有权
+        #         self.aquire_attr_ownership(unit_data, "*", "request")
+        #         unit = BaseUnit.from_data(self, unit_data)
+        #         self.units[unit.data.uid] = unit
+        #         self.mobility_manager.add(unit.data.pose, unit.data.target)
 
         self.enable_time_constrained()
         self.enable_time_regulation(self.config.lookahead)
