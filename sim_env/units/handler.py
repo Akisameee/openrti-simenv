@@ -102,7 +102,6 @@ class UnitDataHandler(dict[ObjectInstanceHandle, Optional[UnitData]]):
                     logging.error(f"无效的节点实例: {instance}")
             else:
                 self[handle].decode(attr_values)
-                logging.info(f"已更新节点实例: {handle}")
 
     def on_provide(
         self,

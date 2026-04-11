@@ -26,14 +26,14 @@ def _federate_worker(cls: Type["HLAFederate"], args: Any, kwargs: Any) -> None:
         if federate:
             try:
                 federate.resign()
-                logging.info(f"已退出联邦")
+                logging.info(f"Resigned from federation")
             except Exception as e:
-                logging.error(f"退出联邦错误: {e}")
+                logging.error(f"Error occurred while resigning from federation: {e}")
     try:
         federate = cls(*args, **kwargs)
         federate._run()
     except Exception as e:
-        logging.error(f"运行错误: {e}")
+        logging.error(f"Error occurred while running federate: {e}")
     finally:
         _federate_resign()
 
@@ -210,7 +210,7 @@ class HLAFederate:
         candidateAttributes: Set[AttributeHandle],
         theUserSuppliedTag: List[bytes]
     ) -> None:
-        logging.info(f"Requesting ownership release of {candidateAttributes}({theObject})")
+        logging.debug(f"Requesting ownership release of {candidateAttributes}({theObject})")
         if theObject in self._divestiture_if_wanted:
             divesting_attributes = self._divestiture_if_wanted[theObject]
             releasing_attributes = divesting_attributes & candidateAttributes
@@ -218,7 +218,7 @@ class HLAFederate:
             self._divestiture_if_wanted[theObject] -= releasing_attributes
             if releasing_attributes:
                 self.ambassador.attributeOwnershipDivestitureIfWanted(theObject, releasing_attributes)
-                logging.info(f"Divesting ownership of {releasing_attributes}({theObject})")
+                logging.debug(f"Divesting ownership of {releasing_attributes}({theObject})")
             if denied_attributes:
                 self.ambassador.attributeOwnershipReleaseDenied(theObject, denied_attributes)
     
@@ -269,6 +269,7 @@ class HLAFederate:
         if not isinstance(hla_object, HLAObject):
             raise TypeError("hla_object_class should be an instance of HLAObject")
         hla_object.rti_register_instance(self.ambassador)
+        self._instance_to_class[hla_object._instance_handle] = hla_object._handle
 
     def register_interaction(
         self,

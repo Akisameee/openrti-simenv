@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<objectModel
+    xmlns="http://standards.ieee.org/IEEE1516-2010"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://standards.ieee.org/IEEE1516-2010 http://standards.ieee.org/downloads/1516/1516.2-2010/IEEE1516-DIF.xsd">
+    <modelIdentification>
+        <name>AttributeOwnershipDemo</name>
+        <type>FOM</type>
+        <version>1.0</version>
+    </modelIdentification>
+
+    <fixedRecordDataTypes>
+        <fixedRecord>
+            <name>PositionRecord</name>
+            <encoding>HLAfixedRecord</encoding>
+            <field>
+                <name>Lat</name>
+                <dataType>HLAfloat64BE</dataType>
+            </field>
+            <field>
+                <name>Lon</name>
+                <dataType>HLAfloat64BE</dataType>
+            </field>
+            <field>
+                <name>Alt</name>
+                <dataType>HLAfloat64BE</dataType>
+            </field>
+        </fixedRecord>
+    </fixedRecordDataTypes>
+
+    <objects>
+        <objectClass>
+            <name>HLAobjectRoot</name>
+            <objectClass>
+                <name>OwnershipEntity</name>
+                <attribute>
+                    <name>uid</name>
+                    <dataType>HLAinteger32BE</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>DivestAcquire</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                </attribute>
+                <attribute>
+                    <name>position</name>
+                    <dataType>PositionRecord</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>DivestAcquire</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                </attribute>
+            </objectClass>
+        </objectClass>
+    </objects>
+
+    <interactions/>
+    <dimensions/>
+    <synchronizations/>
+    <transportations/>
+    <updateRates/>
+
+    <dataTypes>
+        <basicDataRepresentations/>
+        <simpleDataTypes/>
+        <enumeratedDataTypes/>
+        <arrayDataTypes/>
+        <fixedRecordDataTypes/>
+        <variantRecordDataTypes/>
+    </dataTypes>
+    <notes/>
+</objectModel>
