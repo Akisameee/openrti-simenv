@@ -40,7 +40,7 @@ class UnitDataHandler(dict[ObjectInstanceHandle, Optional[UnitData]]):
         unit_datas: List[UnitData] = None,
         after_discover: Optional[Callable[[ObjectInstanceHandle], None]] = None,
         after_reflect_init: Optional[Callable[[UnitData], None]] = None,
-        after_reflect: Optional[Callable[[UnitData], None]] = None,
+        after_reflect: Optional[Callable[[UnitData, Dict[AttributeHandle, bytes]], None]] = None,
         after_remove: Optional[Callable[[UnitData], None]] = None,
     ):
         super().__init__()
@@ -120,8 +120,8 @@ class UnitDataHandler(dict[ObjectInstanceHandle, Optional[UnitData]]):
             else:
                 instance = self[handle]
                 instance.decode(attr_values)
-            if self.after_reflect:
-                self.after_reflect(instance)
+                if self.after_reflect:
+                    self.after_reflect(instance, attr_values)
 
     def on_provide(
         self,

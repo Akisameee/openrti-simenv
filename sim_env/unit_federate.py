@@ -25,10 +25,10 @@ from .interactions import (
     TerminationEvent,
     SetWaypointRequest,
     AddWaypointRequest,
+    ArrivedTarget,
     TransmitRequest,
     ReceiveTransmitRequest
 )
-from .mobility import MobilityManager
 from .geos import AsterGDEMQuerier
 
 logging.basicConfig(
@@ -58,9 +58,6 @@ class UnitFederate(HLAFederate):
             after_reflect_init=self.after_reflect_init
         )
         self.units: Dict[int, BaseUnit] = {}
-
-        self.mobility_manager: MobilityManager = MobilityManager()
-        self.querier = AsterGDEMQuerier()
         
         self.barrier = barrier
         self.terminated: bool = False
@@ -68,10 +65,13 @@ class UnitFederate(HLAFederate):
     def after_reflect_init(self, unit_data: UnitData) -> None:
         if unit_data.uid % self.config.n_unit_federate == self.fid:
             # 从 MonitorFederate 接管实例属性的所有权
-            self.aquire_attr_ownership(unit_data, "*", "request")
+            self.aquire_attr_ownership(
+                unit_data,
+                set(UnitData.__hla_attr_metas__.keys()) - {"pose"},
+                "request"
+            )
             unit = BaseUnit.from_data(self, unit_data)
             self.units[unit.data.uid] = unit
-            self.mobility_manager.add(unit.data.pose, unit.data.target)
     
     def add_unit(self, unit_data: UnitData) -> None:
         self.register_instance(unit_data)
@@ -81,8 +81,6 @@ class UnitFederate(HLAFederate):
 
         unit = BaseUnit.from_data(self, unit_data)
         self.units[unit.data.uid] = unit
-
-        self.mobility_manager.add(unit.data.pose, unit.data.target)
 
     def _rti_register(self) -> None:
         self.register_class(UnitData, "*", "*")
@@ -96,6 +94,8 @@ class UnitFederate(HLAFederate):
         self.bind_receive_interaction(SetWaypointRequest._handle, SetWaypointRequest.on_receive)
         self.register_interaction(AddWaypointRequest, publish=False, subscribe=True)
         self.bind_receive_interaction(AddWaypointRequest._handle, AddWaypointRequest.on_receive)
+        self.register_interaction(ArrivedTarget, publish=False, subscribe=True)
+        self.bind_receive_interaction(ArrivedTarget._handle, ArrivedTarget.on_receive)
 
         self.register_interaction(TransmitRequest, publish=True, subscribe=False)
         self.bind_receive_interaction(TransmitRequest._handle, TransmitRequest.on_receive)
@@ -114,13 +114,6 @@ class UnitFederate(HLAFederate):
         
         self.wait_sync_point("InitSync")
         self.evoke_all_callbacks()
-        # for unit_data in self.unit_datas.values():
-        #     if unit_data.uid % self.config.n_unit_federate == self.fid:
-        #         # 从 MonitorFederate 接管实例属性的所有权
-        #         self.aquire_attr_ownership(unit_data, "*", "request")
-        #         unit = BaseUnit.from_data(self, unit_data)
-        #         self.units[unit.data.uid] = unit
-        #         self.mobility_manager.add(unit.data.pose, unit.data.target)
 
         self.enable_time_constrained()
         self.enable_time_regulation(self.config.lookahead)
@@ -141,10 +134,8 @@ class UnitFederate(HLAFederate):
             
             if int(self.time / self.config.update_interval) > timestep:
                 timestep = int(self.time / self.config.update_interval)
-                self.mobility_manager.update(self.config.update_interval)
                 for unit in self.units.values():
                     unit.update()
-                    unit.data.sync_attrs(self.ambassador, "pose")
             self.next_message_advance(target_time)
             logging.debug(f"已推进到 {self.time:4f}s")
 

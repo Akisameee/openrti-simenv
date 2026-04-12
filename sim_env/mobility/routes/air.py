@@ -1,9 +1,11 @@
 import numpy as np
-from typing import Union, List
+from typing import TYPE_CHECKING, Union, List
 
 from sim_env.geos import AsterGDEMQuerier, geod
 from .base import BaseRoute
 from ..base import Position, Pose
+if TYPE_CHECKING:
+    from sim_env.units.base import UnitData
 
 class AirRoute(BaseRoute):
 
@@ -17,10 +19,10 @@ class AirRoute(BaseRoute):
         min_height: float = 10.0,
         look_ahead_steps: int = 500
     ):
-        super().__init__(querier, pose, target, threshold)
         self.sample_distance = sample_distance
         self.min_height = min_height
         self.look_ahead_steps = look_ahead_steps
+        super().__init__(querier, pose, target, threshold)
 
     def _ensure_posture(self, target: Union[Position, Pose]) -> Pose:
         min_alt = self.querier.query_point(target.lon, target.lat) + self.min_height

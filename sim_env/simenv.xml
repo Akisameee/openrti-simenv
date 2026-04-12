@@ -374,6 +374,16 @@
                 </parameter>
             </interactionClass>
             <interactionClass>
+                <name>ArrivedTarget</name>
+                <sharing>PublishSubscribe</sharing>
+                <transportation>HLAreliable</transportation>
+                <order>Receive</order>
+                <parameter>
+                    <name>uid</name>
+                    <dataType>HLAinteger32BE</dataType>
+                </parameter>
+            </interactionClass>
+            <interactionClass>
                 <name>TransmitRequest</name>
                 <sharing>PublishSubscribe</sharing>
                 <transportation>HLAreliable</transportation>

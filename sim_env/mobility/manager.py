@@ -1,11 +1,13 @@
 import numpy as np
 from numpy.typing import NDArray
 from pyproj import Transformer
-from typing import TYPE_CHECKING, List, Dict, Optional
+from typing import TYPE_CHECKING, List, Dict
 if TYPE_CHECKING:
     from ..units import UnitData
+    from ..geos import AsterGDEMQuerier
 
 from .base import Pose
+from .routes import AirRoute, BaseRoute
 
 def _normalize_angle_array(angle: NDArray[np.float64]) -> NDArray[np.float64]:
     """批量归一化角度到 [-pi, pi]"""
@@ -82,9 +84,10 @@ def _compute_kinematics_batch(
 # ==========================================
 
 class MobilityManager:
-    def __init__(self):
-        self.poses: List[Pose] = []
-        self.targets: List[Pose] = []
+    def __init__(self, querier: "AsterGDEMQuerier"):
+        self.querier = querier
+        self.unit_datas: List["UnitData"] = []
+        self.routes: List[BaseRoute] = []
         
         # 将超参数改为列表存储，与 poses 一一对应
         self.kp_rhos: List[float] = []
@@ -98,8 +101,7 @@ class MobilityManager:
     
     def add(
         self, 
-        pose: Pose, 
-        target: Pose, 
+        unit_data: "UnitData",
         kp_rho: float = 1.0, 
         kp_alpha: float = 3.0, 
         kp_beta: float = -0.5, 
@@ -109,8 +111,9 @@ class MobilityManager:
         """
         添加一对 Pose 和 Target 时，一并记录它专属的控制参数。
         """
-        self.poses.append(pose)
-        self.targets.append(target)
+        self.unit_datas.append(unit_data)
+        route = AirRoute(self.querier, unit_data.pose, unit_data.target)
+        self.routes.append(route)
         
         self.kp_rhos.append(kp_rho)
         self.kp_alphas.append(kp_alpha)
@@ -118,16 +121,20 @@ class MobilityManager:
         self.kp_zs.append(kp_z)
         self.v_maxs.append(v_max)
 
+    def update_unit(self, unit_data: "UnitData") -> None:
+        for i, data in enumerate(self.unit_datas):
+            if data.uid == unit_data.uid:
+                self.routes[i].update_target(unit_data.target)
+                break
+
     def update(self, interval: float) -> None:
-        n = len(self.poses)
-        if n == 0:
-            return
+        if len(self.unit_datas) == 0: return
 
         # 1. 批量提取 LLA 和姿态数据 (指定 dtype 有助于 Numba 类型推导)
-        curr_lla = np.array([p.lla for p in self.poses], dtype=np.float64)
-        curr_rpy = np.array([p.rpy for p in self.poses], dtype=np.float64)
-        targ_lla = np.array([t.lla for t in self.targets], dtype=np.float64)
-        targ_yaw = np.array([t.yaw for t in self.targets], dtype=np.float64)
+        curr_lla = np.array([data.pose.lla for data in self.unit_datas], dtype=np.float64)
+        curr_rpy = np.array([data.pose.rpy for data in self.unit_datas], dtype=np.float64)
+        targ_lla = np.array([route.next_waypoint.lla for route in self.routes], dtype=np.float64)
+        targ_yaw = np.array([route.next_waypoint.yaw for route in self.routes], dtype=np.float64)
 
         curr_yaw = curr_rpy[:, 2]
         curr_pitch = curr_rpy[:, 1]
@@ -159,6 +166,6 @@ class MobilityManager:
         new_lla_0, new_lla_1, new_lla_2 = self._utm_to_lla.transform(new_x, new_y, new_z)
 
         # 6. 写回数据到 Pose 对象
-        for i in range(n):
-            self.poses[i].lla = (new_lla_0[i], new_lla_1[i], new_lla_2[i])
-            self.poses[i].rpy = (new_roll[i], new_pitch[i], new_yaw[i])
+        for i in range(len(self.unit_datas)):
+            self.unit_datas[i].pose.lla = (new_lla_0[i], new_lla_1[i], new_lla_2[i])
+            self.unit_datas[i].pose.rpy = (new_roll[i], new_pitch[i], new_yaw[i])

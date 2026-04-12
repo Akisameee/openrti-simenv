@@ -1,6 +1,5 @@
 from .base import (
     BaseRoute,
-    RouteDeque,
     DirectRoute
 )
 
@@ -10,7 +9,6 @@ from .air import (
 
 __all__ = [
     "BaseRoute",
-    "RouteDeque",
     "DirectRoute",
     "AirRoute",
 ]

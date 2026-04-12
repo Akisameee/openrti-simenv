@@ -15,7 +15,6 @@ from .manager import (
 
 from .routes import (
     BaseRoute,
-    RouteDeque,
     DirectRoute,
     AirRoute,
 )
@@ -28,7 +27,6 @@ __all__ = [
     "Pose",
     "MobilityManager",
     "BaseRoute",
-    "RouteDeque",
     "DirectRoute",
     "AirRoute"
 ]

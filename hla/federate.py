@@ -242,7 +242,7 @@ class HLAFederate:
         securedAttributes: Set[AttributeHandle],
         theUserSuppliedTag: List[bytes]
     ) -> None:
-        logging.debug(f"Acquired ownership of {securedAttributes}({theObject})")
+        logging.info(f"Acquired ownership of {securedAttributes}({theObject})")
 
     def attributeOwnershipUnavailable(
         self,
@@ -285,7 +285,7 @@ class HLAFederate:
     def bind_discover_instance(self, class_handle: ObjectClassHandle, handler: DiscoverInstanceHandler) -> None:
         self._discover_instance_handlers[class_handle] = handler
 
-    def bind_remove_instance(self, class_handle: InteractionClassHandle, handler: RemoveInstanceHandler) -> None:
+    def bind_remove_instance(self, class_handle: ObjectClassHandle, handler: RemoveInstanceHandler) -> None:
         self._remove_instance_handlers[class_handle] = handler
 
     def bind_reflect_attributes(self, instance_handle: ObjectInstanceHandle, handler: ReflectAttributesHandler) -> None:
@@ -412,6 +412,19 @@ class HLAFederate:
                 for attr_handle in attribute_handles
             ):
                 self.ambassador.evokeCallback(approx_min_time)
+
+    def wait_for_ownership(
+        self,
+        instance: HLAObject,
+        attributes: Union[str, Set[str], Set[AttributeHandle]],
+        approx_min_time: float = 0.01
+    ) -> None:
+        attribute_handles = instance._attr_names_to_handles(attributes)
+        while not all(
+            self.ambassador.isAttributeOwnedByFederate(instance._instance_handle, attr_handle)
+            for attr_handle in attribute_handles
+        ):
+            self.ambassador.evokeCallback(approx_min_time)
 
     def send(
         self,

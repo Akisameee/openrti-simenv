@@ -67,7 +67,7 @@ class HLAInteraction(HLABaseModel):
             if attr_names == '*':
                 return set(cls._attrs_to_handles.values())
             else:
-                return set(cls._attrs_to_handles[attr_names])
+                return {cls._attrs_to_handles[attr_names]}
         else:
             return set(
                 handle for name, handle in cls._attrs_to_handles.items()

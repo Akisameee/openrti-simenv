@@ -68,7 +68,20 @@ class AddWaypointRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField
             if uid in federate.units:
                 unit = federate.units[uid]
                 unit.add_waypoint(instance.waypoint)
+                uids.append(uid)
         if uids: logging.info(f"添加路径点: {uids} -> {instance.waypoint}")
+
+
+class ArrivedTarget(HLAInteraction, meta_field=HLAInteractionClassMetaField(order="Receive")):
+    uid: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
+    @classmethod
+    def on_receive(cls, federate: UnitDataFederateProtocol, attr_values: Dict[ParameterHandle, bytes]) -> None:
+        instance = cls.from_attrs(attr_values)
+        unit = federate.units.get(instance.uid)
+        if unit is None:
+            return
+        unit.on_arrived_target()
+        logging.info(f"节点到达目标: {instance.uid}")
 
 
 @runtime_checkable

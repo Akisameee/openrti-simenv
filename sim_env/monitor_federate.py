@@ -25,6 +25,7 @@ from .mobility import Pose
 from .configs import SimulationConfig
 from .units import UnitData, UnitType, UnitDataHandler
 from .unit_federate import UnitFederate
+from .mobility_federate import MobilityFederate
 from .links import LinkData, LinkDataHandler
 from .link_federate import LinkFederate
 
@@ -49,7 +50,11 @@ class MonitorFederate(HLAFederate):
             rtinode_address=config.rtinode_address
         )
         self.config = config
-        self.n_process = config.n_unit_federate + config.n_link_federate
+        self.n_process = (
+            config.n_mobility_federate +
+            config.n_unit_federate +
+            config.n_link_federate
+        )
         self.barrier = multiprocessing.Barrier(self.n_process + 1)
         self.fom_path = fom_path
     
@@ -139,8 +144,22 @@ class MonitorFederate(HLAFederate):
         self.join_federation(self.config.federation_name)
         logging.info(f"加入联邦 {self.config.federation_name} 成功")
 
+        for mobility_fid in range(self.config.n_mobility_federate):
+            federate_name = f"{self.config.federation_name}_MobilityFederate_{mobility_fid}"
+            process = MobilityFederate.run(
+                fid=mobility_fid,
+                config=self.config,
+                barrier=self.barrier
+            )
+            process.start()
+            self.federates[federate_name] = HLAFederateInstance(
+                name=federate_name,
+                process=process
+            )
+            logging.info(f"启动移动性联邦 {federate_name} 成功")
+
         for unit_fid in range(self.config.n_unit_federate):
-            federate_name = f"{self.name}_UnitFederate_{unit_fid}"
+            federate_name = f"{self.config.federation_name}_UnitFederate_{unit_fid}"
             process = UnitFederate.run(
                 fid=unit_fid,
                 config=self.config,
@@ -153,7 +172,7 @@ class MonitorFederate(HLAFederate):
             )
             logging.info(f"启动节点联邦 {federate_name} 成功")
         for link_fid in range(self.config.n_link_federate):
-            federate_name = f"{self.name}_LinkFederate_{unit_fid}"
+            federate_name = f"{self.config.federation_name}_LinkFederate_{link_fid}"
             process = LinkFederate.run(
                 fid=link_fid,
                 config=self.config,
