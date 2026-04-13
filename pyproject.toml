@@ -9,6 +9,7 @@ dependencies = [
     "construct>=2.10.70",
     "filelock>=3.25.2",
     "matplotlib>=3.10.8",
+    "networkx>=3.5",
     "numba>=0.63.1",
     "numpy>=2.3.5",
     "pydantic>=2.12.5",

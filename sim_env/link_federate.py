@@ -41,7 +41,10 @@ class LinkFederate(HLAFederate):
         self.handle: Optional[FederateHandle] = None
 
         self.unit_datas: UnitDataHandler = UnitDataHandler(config.unit_datas)
-        self.link_datas: LinkDataHandler = LinkDataHandler(config.link_datas)
+        self.link_datas: LinkDataHandler = LinkDataHandler(
+            config.link_datas,
+            after_reflect_init=self.after_link_reflect_init
+        )
         self.links: LinkHandler = LinkHandler()
         self.uids = set(
             data.uid for idx, data in enumerate(config.unit_datas)
@@ -54,24 +57,25 @@ class LinkFederate(HLAFederate):
         self.barrier = barrier
         self.terminated: bool = False
 
-    def check_link(self, unit_data_from: UnitData, unit_data_to: UnitData) -> bool:
-        return unit_data_from.protocol_type.support(unit_data_to.protocol_type) and \
-            unit_data_from.team == unit_data_to.team and \
-            unit_data_from.pose.distance(unit_data_to.pose) < self.config.max_comm_range
-        
+    def manages_link(self, link_data: LinkData) -> bool:
+        return link_data.from_uid in self.uids
+
     def add_link(self, link_data: LinkData) -> None:
-        self.register_instance(link_data)
-        logging.debug(f"注册链路实例: {link_data.name} ({link_data._instance_handle})")
-        link_data.sync_attrs(self.ambassador, "*")
         self.link_datas[link_data._instance_handle] = link_data
         self.links[link_data.lid] = Link(self, link_data)
+
+    def after_link_reflect_init(self, link_data: LinkData) -> None:
+        if not self.manages_link(link_data):
+            return
+        self.aquire_attr_ownership(link_data, {"path_loss", "sinr"}, "request")
+        self.add_link(link_data)
     
     def _rti_register(self) -> None:
         self.register_class(UnitData, None, "*")
         self.bind_discover_instance(UnitData, self.unit_datas.on_discover)
         self.bind_remove_instance(UnitData, self.unit_datas.on_remove)
         self.bind_reflect_attributes(UnitData, self.unit_datas.on_reflect)
-        self.register_class(LinkData, "*", "*")
+        self.register_class(LinkData, {"path_loss", "sinr"}, "*")
         self.bind_discover_instance(LinkData, self.link_datas.on_discover)
         self.bind_remove_instance(LinkData, self.link_datas.on_remove)
         self.bind_reflect_attributes(LinkData, self.link_datas.on_reflect)
@@ -92,21 +96,6 @@ class LinkFederate(HLAFederate):
         self._rti_register()
         if self.barrier:
             self.barrier.wait()
-        for unit_data_from in self.config.unit_datas:
-            if unit_data_from.uid in self.uids:
-                for unit_data_to in self.config.unit_datas:
-                    if unit_data_from.uid >= unit_data_to.uid: continue
-                    if self.check_link(unit_data_from, unit_data_to):
-                        link_data = LinkData.model_construct_fast(
-                            lid = len(self.link_datas),
-                            name = f"{unit_data_from.name}-{unit_data_to.name}",
-                            from_uid = unit_data_from.uid,
-                            to_uid = unit_data_to.uid,
-                            protocol_type = unit_data_from.protocol_type,
-                            distance = unit_data_from.pose.distance(unit_data_to.pose),
-                            freq = int(3e7),
-                        )
-                        self.add_link(link_data)
         
         self.wait_sync_point("InitSync")
         self.evoke_all_callbacks()
@@ -114,6 +103,9 @@ class LinkFederate(HLAFederate):
         self.enable_time_constrained()
         self.enable_time_regulation(self.config.lookahead)
         self.evoke_all_callbacks()
+        for link_data in self.link_datas.values():
+            if link_data is not None and self.manages_link(link_data):
+                self.wait_for_ownership(link_data, {"path_loss", "sinr"})
         logging.info(f"初始化完成")
 
     def _run(self) -> None:

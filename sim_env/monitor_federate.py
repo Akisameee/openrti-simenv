@@ -28,6 +28,7 @@ from .unit_federate import UnitFederate
 from .mobility_federate import MobilityFederate
 from .links import LinkData, LinkDataHandler
 from .link_federate import LinkFederate
+from .topology_federate import TopologyFederate
 
 multiprocessing.set_start_method('spawn', force=True)
 
@@ -53,7 +54,8 @@ class MonitorFederate(HLAFederate):
         self.n_process = (
             config.n_mobility_federate +
             config.n_unit_federate +
-            config.n_link_federate
+            config.n_link_federate +
+            config.n_topology_federate
         )
         self.barrier = multiprocessing.Barrier(self.n_process + 1)
         self.fom_path = fom_path
@@ -181,6 +183,19 @@ class MonitorFederate(HLAFederate):
                 process=process
             )
             logging.info(f"启动链路联邦 {federate_name} 成功")
+        for topology_fid in range(self.config.n_topology_federate):
+            federate_name = f"{self.config.federation_name}_TopologyFederate_{topology_fid}"
+            process = TopologyFederate.run(
+                fid=topology_fid,
+                config=self.config,
+                barrier=self.barrier
+            )
+            process.start()
+            self.federates[federate_name] = HLAFederateInstance(
+                name=federate_name,
+                process=process
+            )
+            logging.info(f"启动拓扑联邦 {federate_name} 成功")
         
         self._rti_register()
         self.barrier.wait()

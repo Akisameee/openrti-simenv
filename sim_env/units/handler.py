@@ -56,9 +56,9 @@ class UnitDataHandler(dict[ObjectInstanceHandle, Optional[UnitData]]):
     @property
     def available_units(self) -> List[UnitData]:
         return [
-            unit for unit in self.values() if unit
+            unit for unit in self.values() if unit is not None
         ]
-    
+
     def get_units(
         self,
         team: Team = None,
@@ -81,7 +81,8 @@ class UnitDataHandler(dict[ObjectInstanceHandle, Optional[UnitData]]):
         name: str,
     ) -> None:
         logging.debug(f"发现节点实例: {handle}")
-        self[handle] = None
+        if handle not in self:
+            self[handle] = None
         if self.after_discover:
             self.after_discover(handle)
 
@@ -91,7 +92,7 @@ class UnitDataHandler(dict[ObjectInstanceHandle, Optional[UnitData]]):
         handle: ObjectInstanceHandle
     ) -> UnitData:
         logging.info(f"移除节点实例: {handle}")
-        instance = self.pop(handle)
+        instance = self.pop(handle, None)
         if instance is not None:
             self.uid_map._pop(instance)
             if hasattr(federate, "units") and instance.uid in federate.units:

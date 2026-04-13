@@ -28,6 +28,11 @@ class Position(HLAFixedRecord, meta_field=HLARecordMetaField()):
         if hasattr(other, "lla"):
             return self.lla == other.lla
         else: return False
+
+    def set_attr_fast(self, key: str, value) -> None:
+        super().set_attr_fast(key, value)
+        if key in {"lon", "lat", "alt"}:
+            self._enu_cached = None
     
     @property
     def lla(self) -> Tuple[float, float, float]:

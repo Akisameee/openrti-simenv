@@ -63,8 +63,9 @@ class TeamConfig(BaseModel):
 
 class SimulationConfig(BaseModel):
     n_mobility_federate: int = Field(default=1, description="移动联邦数量")
-    n_unit_federate: int = Field(default=2, description="单元联邦数量")
+    n_unit_federate: int = Field(default=1, description="单元联邦数量")
     n_link_federate: int = Field(default=1, description="链路联邦数量")
+    n_topology_federate: int = Field(default=1, description="拓扑联邦数量")
 
     time: float = Field(default=0.0, description="起始时间")
     max_run_time: float = Field(default=10000.0, description="最大运行时间")
@@ -81,6 +82,7 @@ class SimulationConfig(BaseModel):
     max_comm_range: float = Field(default=10000.0, description="通信范围")
     transmit_interval: float = Field(default=1e-6, description="通信间隔")
     update_interval: float = Field(default=0.1, description="状态更新间隔")
+    topology_update_interval: float = Field(default=5.0, description="拓扑更新间隔")
     simple_record_lifetime: float = Field(default=0.1, description="记录生命周期")
     task_lifetime: float = Field(default=200.0, description="任务生命周期")
     
@@ -90,5 +92,12 @@ class SimulationConfig(BaseModel):
     enable_protocol_sim: bool = Field(default=True, description="是否启用协议模拟服务")
     task_assign_address: str = Field(default="10.10.20.15:9200", description="任务分配服务地址")
     topology_construction_address: str = Field(default="10.10.20.15:34561", description="拓扑构建服务地址")
+
+    @model_validator(mode="after")
+    def clamp_topology_federate_count(self) -> "SimulationConfig":
+        max_topology_federate = len(Team)
+        if self.n_topology_federate > max_topology_federate:
+            self.n_topology_federate = max_topology_federate
+        return self
 
 

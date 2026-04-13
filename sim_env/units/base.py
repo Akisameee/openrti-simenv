@@ -62,7 +62,7 @@ class UnitData(HLAObject, meta_field=HLAObjectClassMetaField()):
         semantics="节点状态"
     )] = Field(default=UnitState.IDLE)
     protocol_type: Annotated[ProtocolType, HLAAttributeMetaField(
-        HLAinteger32BE,
+        ProtocolType,
         order="Receive",
         semantics="链路协议类型"
     )] = Field(default=ProtocolType.BASE)

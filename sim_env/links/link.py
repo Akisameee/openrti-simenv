@@ -28,18 +28,29 @@ class Link:
         self.data = link_data
         self.radio_manager = federate.radio_manager
 
-        self.from_unit = federate.unit_datas.uid_map[link_data.from_uid]
-        self.to_unit = federate.unit_datas.uid_map[link_data.to_uid]
-
         self.transmit_count: int = 0
         self.transmit_success_count: int = 0
+
+    @property
+    def from_unit(self):
+        return self.federate.unit_datas.uid_map[self.data.from_uid]
+
+    @property
+    def to_unit(self):
+        return self.federate.unit_datas.uid_map[self.data.to_uid]
     
     def update(self) -> None:
+        if self.config.n_topology_federate > 0 and not self.data.active:
+            return
         self.data.distance = self.from_unit.pose.distance(self.to_unit.pose)
         self.data.path_loss = self.radio_manager.get_path_loss(
             self.from_unit.pose, self.to_unit.pose, self.data.freq
         )
-        self.data.sync_attrs(self.federate.ambassador, "path_loss")
+        if self.federate.ambassador.isAttributeOwnedByFederate(
+            self.data._instance_handle,
+            LinkData._attrs_to_handles["path_loss"]
+        ):
+            self.data.sync_attrs(self.federate.ambassador, "path_loss")
 
     def get_sinr(self, reverse: bool, tx_idx: int) -> float:
         """计算 SINR"""
@@ -54,6 +65,8 @@ class Link:
         packet: Union["TransmitRequest"],
         reverse: bool = False
     ) -> None:
+        if self.config.n_topology_federate > 0 and not self.data.active:
+            return
         # from_unit = self.from_unit if not reverse else self.to_unit
         to_unit = self.to_unit if not reverse else self.from_unit
         

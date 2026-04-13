@@ -69,8 +69,8 @@ class HLAFederate:
         self._instance_to_class: Dict[ObjectInstanceHandle, ObjectClassHandle] = {}
         self._discover_instance_handlers: Dict[ObjectClassHandle, DiscoverInstanceHandler] = {}
         self._remove_instance_handlers: Dict[ObjectClassHandle, RemoveInstanceHandler] = {}
-        self._reflect_attributes_handlers: Dict[ObjectInstanceHandle, ReflectAttributesHandler] = {}
-        self._provide_attributes_handlers: Dict[ObjectInstanceHandle, ReflectAttributesHandler] = {}
+        self._reflect_attributes_handlers: Dict[ObjectClassHandle, ReflectAttributesHandler] = {}
+        self._provide_attributes_handlers: Dict[ObjectClassHandle, ProvideAttributesHandler] = {}
         self._receive_interaction_handlers: Dict[InteractionClassHandle, ReceiveInteractionHandler] = {}
 
         self._divestiture_if_wanted: Dict[ObjectInstanceHandle, Set[AttributeHandle]] = {}
@@ -242,7 +242,7 @@ class HLAFederate:
         securedAttributes: Set[AttributeHandle],
         theUserSuppliedTag: List[bytes]
     ) -> None:
-        logging.info(f"Acquired ownership of {securedAttributes}({theObject})")
+        logging.debug(f"Acquired ownership of {securedAttributes}({theObject})")
 
     def attributeOwnershipUnavailable(
         self,
@@ -267,9 +267,18 @@ class HLAFederate:
         hla_object: HLAObject
     ) -> None:
         if not isinstance(hla_object, HLAObject):
-            raise TypeError("hla_object_class should be an instance of HLAObject")
-        hla_object.rti_register_instance(self.ambassador)
+            raise TypeError("hla_object should be an instance of HLAObject")
+        hla_object._instance_handle = self.ambassador.registerObjectInstance(hla_object._handle)
         self._instance_to_class[hla_object._instance_handle] = hla_object._handle
+
+    def delete_instance(
+        self,
+        hla_object: HLAObject,
+        tag: Optional[bytes] = b""
+    ) -> None:
+        if not isinstance(hla_object, HLAObject):
+            raise TypeError("hla_object should be an instance of HLAObject")
+        self.ambassador.deleteObjectInstance(hla_object._instance_handle, tag)
 
     def register_interaction(
         self,
@@ -288,11 +297,11 @@ class HLAFederate:
     def bind_remove_instance(self, cls: Type[HLAObject], handler: RemoveInstanceHandler) -> None:
         self._remove_instance_handlers[cls._handle] = handler
 
-    def bind_reflect_attributes(self, instance: HLAObject, handler: ReflectAttributesHandler) -> None:
-        self._reflect_attributes_handlers[instance._instance_handle] = handler
+    def bind_reflect_attributes(self, cls: Type[HLAObject], handler: ReflectAttributesHandler) -> None:
+        self._reflect_attributes_handlers[cls._handle] = handler
 
-    def bind_provide_attributes(self, instance: HLAObject, handler: ProvideAttributesHandler) -> None:
-        self._provide_attributes_handlers[instance._instance_handle] = handler
+    def bind_provide_attributes(self, cls: Type[HLAObject], handler: ProvideAttributesHandler) -> None:
+        self._provide_attributes_handlers[cls._handle] = handler
 
     def bind_receive_interaction(self, cls: Type[HLAInteraction], handler: ReceiveInteractionHandler) -> None:
         self._receive_interaction_handlers[cls._handle] = handler

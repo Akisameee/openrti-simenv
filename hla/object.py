@@ -106,13 +106,6 @@ class HLAObject(HLABaseModel):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
     
-    def rti_register_instance(
-        self,
-        ambassador: RTIambassador
-    ) -> ObjectInstanceHandle:
-        self._instance_handle = ambassador.registerObjectInstance(self._handle)
-        return self._instance_handle
-    
     def encode(
         self: T,
         attributes: Union[str, Set[str], Set[AttributeHandle]]

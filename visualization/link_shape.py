@@ -44,7 +44,13 @@ class LinkShape:
             #     )
         # else:
             # 绘制连接线
-        pygame.draw.line(
-            self.visualizer.screen, Color.BLACK.alpha(0.3),
-            screen_pos_from, screen_pos_to, 2
-        )
+        if self.link.active:
+            pygame.draw.line(
+                self.visualizer.screen, Color.BLACK.alpha(0.3),
+                screen_pos_from, screen_pos_to, 2
+            )
+        else:
+            pygame.draw.line(
+                self.visualizer.screen, Color.BLACK.alpha(0.05),
+                screen_pos_from, screen_pos_to, 1
+            )

@@ -178,7 +178,7 @@
                 </attribute>
                 <attribute>
                     <name>protocol_type</name>
-                    <dataType>HLAinteger32BE</dataType>
+                    <dataType>ProtocolType</dataType>
                     <updateType>Static</updateType>
                     <ownership>DivestAcquire</ownership>
                     <sharing>PublishSubscribe</sharing>
@@ -269,7 +269,7 @@
                 </attribute>
                 <attribute>
                     <name>protocol_type</name>
-                    <dataType>HLAinteger32BE</dataType>
+                    <dataType>ProtocolType</dataType>
                     <updateType>Static</updateType>
                     <ownership>DivestAcquire</ownership>
                     <sharing>PublishSubscribe</sharing>
@@ -290,7 +290,7 @@
                     <semantics>距离</semantics>
                 </attribute>
                 <attribute>
-                    <name>available</name>
+                    <name>active</name>
                     <dataType>HLAboolean</dataType>
                     <updateType>Static</updateType>
                     <ownership>DivestAcquire</ownership>
@@ -298,7 +298,7 @@
                     <dimensions>NA</dimensions>
                     <transportation>HLAreliable</transportation>
                     <order>Receive</order>
-                    <semantics>是否可用</semantics>
+                    <semantics>是否被当前拓扑激活</semantics>
                 </attribute>
                 <attribute>
                     <name>freq</name>

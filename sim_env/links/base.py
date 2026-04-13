@@ -34,7 +34,7 @@ class LinkData(HLAObject, meta_field=HLAObjectClassMetaField()):
     )]
     to_uid: Annotated[int, HLAAttributeMetaField(HLAinteger32BE, order="Receive", semantics="目标节点ID")]
     protocol_type: Annotated[ProtocolType, HLAAttributeMetaField(
-        HLAinteger32BE,
+        ProtocolType,
         order="Receive",
         semantics="链路协议类型"
     )]
@@ -43,10 +43,10 @@ class LinkData(HLAObject, meta_field=HLAObjectClassMetaField()):
         order="Receive",
         semantics="距离"
     )] = Field(None)
-    available: Annotated[bool, HLAAttributeMetaField(
+    active: Annotated[bool, HLAAttributeMetaField(
         HLAboolean,
         order="Receive",
-        semantics="是否可用"
+        semantics="是否被当前拓扑激活"
     )] = False
     freq: Annotated[float, HLAAttributeMetaField(
         HLAfloat64BE,

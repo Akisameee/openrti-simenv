@@ -63,7 +63,8 @@ class LinkDataHandler(dict[ObjectInstanceHandle, Optional[LinkData]]):
         name: str,
     ) -> None:
         logging.debug(f"发现链路实例: {handle}")
-        self[handle] = None
+        if handle not in self:
+            self[handle] = None
         if self.after_discover:
             self.after_discover(handle)
 
@@ -72,8 +73,8 @@ class LinkDataHandler(dict[ObjectInstanceHandle, Optional[LinkData]]):
         federate: "LinkFederate",
         handle: ObjectInstanceHandle
     ) -> LinkData:
-        logging.info(f"移除链路实例: {handle}")
-        instance = self.pop(handle)
+        logging.debug(f"移除链路实例: {handle}")
+        instance = self.pop(handle, None)
         if instance is not None:
             self.lid_map._pop(instance)
             if hasattr(federate, "links") and instance.lid in federate.links:
