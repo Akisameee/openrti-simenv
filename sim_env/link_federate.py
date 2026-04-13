@@ -68,21 +68,20 @@ class LinkFederate(HLAFederate):
     
     def _rti_register(self) -> None:
         self.register_class(UnitData, None, "*")
-        self.bind_discover_instance(UnitData._handle, self.unit_datas.on_discover)
-        self.bind_remove_instance(UnitData._handle, self.unit_datas.on_remove)
-        self.bind_reflect_attributes(UnitData._handle, self.unit_datas.on_reflect)
+        self.bind_discover_instance(UnitData, self.unit_datas.on_discover)
+        self.bind_remove_instance(UnitData, self.unit_datas.on_remove)
+        self.bind_reflect_attributes(UnitData, self.unit_datas.on_reflect)
         self.register_class(LinkData, "*", "*")
-        self.bind_discover_instance(LinkData._handle, self.link_datas.on_discover)
-        self.bind_remove_instance(LinkData._handle, self.link_datas.on_remove)
-        self.bind_reflect_attributes(LinkData._handle, self.link_datas.on_reflect)
+        self.bind_discover_instance(LinkData, self.link_datas.on_discover)
+        self.bind_remove_instance(LinkData, self.link_datas.on_remove)
+        self.bind_reflect_attributes(LinkData, self.link_datas.on_reflect)
 
         self.register_interaction(TerminationEvent, publish=False, subscribe=True)
-        self.bind_receive_interaction(TerminationEvent._handle, TerminationEvent.on_receive)
+        self.bind_receive_interaction(TerminationEvent, TerminationEvent.on_receive)
 
         self.register_interaction(TransmitRequest, publish=False, subscribe=True)
-        self.bind_receive_interaction(TransmitRequest._handle, TransmitRequest.on_receive)
+        self.bind_receive_interaction(TransmitRequest, TransmitRequest.on_receive)
         self.register_interaction(ReceiveTransmitRequest, publish=True, subscribe=False)
-        self.bind_receive_interaction(ReceiveTransmitRequest._handle, ReceiveTransmitRequest.on_receive)
 
     def initialize(self):
         self.connect()

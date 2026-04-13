@@ -77,12 +77,12 @@ class MobilityFederate(HLAFederate):
 
     def _rti_register(self) -> None:
         self.register_class(UnitData, "pose", {"uid", "target", "pose", "state"})
-        self.bind_discover_instance(UnitData._handle, self.unit_datas.on_discover)
-        self.bind_remove_instance(UnitData._handle, self.unit_datas.on_remove)
-        self.bind_reflect_attributes(UnitData._handle, self.unit_datas.on_reflect)
+        self.bind_discover_instance(UnitData, self.unit_datas.on_discover)
+        self.bind_remove_instance(UnitData, self.unit_datas.on_remove)
+        self.bind_reflect_attributes(UnitData, self.unit_datas.on_reflect)
 
         self.register_interaction(TerminationEvent, publish=False, subscribe=True)
-        self.bind_receive_interaction(TerminationEvent._handle, TerminationEvent.on_receive)
+        self.bind_receive_interaction(TerminationEvent, TerminationEvent.on_receive)
         self.register_interaction(ArrivedTarget, publish=True, subscribe=False)
 
     def initialize(self):

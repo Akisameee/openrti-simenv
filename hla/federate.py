@@ -282,20 +282,20 @@ class HLAFederate:
         hla_interaction_class.rti_register_class(self.ambassador, publish, subscribe)
 
     # --- Bind Callbacks ---
-    def bind_discover_instance(self, class_handle: ObjectClassHandle, handler: DiscoverInstanceHandler) -> None:
-        self._discover_instance_handlers[class_handle] = handler
+    def bind_discover_instance(self, cls: Type[HLAObject], handler: DiscoverInstanceHandler) -> None:
+        self._discover_instance_handlers[cls._handle] = handler
 
-    def bind_remove_instance(self, class_handle: ObjectClassHandle, handler: RemoveInstanceHandler) -> None:
-        self._remove_instance_handlers[class_handle] = handler
+    def bind_remove_instance(self, cls: Type[HLAObject], handler: RemoveInstanceHandler) -> None:
+        self._remove_instance_handlers[cls._handle] = handler
 
-    def bind_reflect_attributes(self, instance_handle: ObjectInstanceHandle, handler: ReflectAttributesHandler) -> None:
-        self._reflect_attributes_handlers[instance_handle] = handler
+    def bind_reflect_attributes(self, instance: HLAObject, handler: ReflectAttributesHandler) -> None:
+        self._reflect_attributes_handlers[instance._instance_handle] = handler
 
-    def bind_provide_attributes(self, instance_handle: ObjectInstanceHandle, handler: ProvideAttributesHandler) -> None:
-        self._provide_attributes_handlers[instance_handle] = handler
+    def bind_provide_attributes(self, instance: HLAObject, handler: ProvideAttributesHandler) -> None:
+        self._provide_attributes_handlers[instance._instance_handle] = handler
 
-    def bind_receive_interaction(self, interaction_handle: InteractionClassHandle, handler: ReceiveInteractionHandler) -> None:
-        self._receive_interaction_handlers[interaction_handle] = handler
+    def bind_receive_interaction(self, cls: Type[HLAInteraction], handler: ReceiveInteractionHandler) -> None:
+        self._receive_interaction_handlers[cls._handle] = handler
 
     # --- Python Interfaces ---
     def connect(self) -> None:
