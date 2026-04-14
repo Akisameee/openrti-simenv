@@ -9,7 +9,7 @@ from rti1516e import (
 )
 import logging
 from collections import defaultdict
-from typing import TYPE_CHECKING, Callable, Dict, List, Set, Union, Optional
+from typing import TYPE_CHECKING, Callable, Dict, List, Set, Union, Optional, Tuple
 if TYPE_CHECKING:
     from ..link_federate import LinkFederate
 
@@ -17,23 +17,6 @@ from hla import HLAFederate
 from .base import LinkData
 from .link import Link
 from ..interactions import TransmitRequest
-
-
-class IDProxy:
-    def __init__(self):
-        self._lid_map: Dict[int, LinkData] = {}
-
-    def __getitem__(self, uid: str) -> Optional[LinkData]:
-        return self._lid_map.get(uid)
-    
-    def __contains__(self, uid: str) -> bool:
-        return uid in self._lid_map
-    
-    def _set(self, unit_data: LinkData) -> None:
-        self._lid_map[unit_data.lid] = unit_data
-
-    def _pop(self, unit_data: LinkData) -> None:
-        self._lid_map.pop(unit_data.lid, None)
     
 
 class LinkDataHandler(dict[ObjectInstanceHandle, Optional[LinkData]]):
@@ -46,11 +29,14 @@ class LinkDataHandler(dict[ObjectInstanceHandle, Optional[LinkData]]):
         after_remove: Optional[Callable[[LinkData], None]] = None
     ):
         super().__init__()
-        self.lid_map = IDProxy()
+        self.from_uid_map: Dict[int, List[LinkData]] = defaultdict(list)
+        self.to_uid_map: Dict[int, List[LinkData]] = defaultdict(list)
         if link_datas is not None:
             for link_data in link_datas:
-                self.lid_map._set(link_data)
-        self.transmitting: Dict[int, List[int]] = defaultdict(list)
+                if hasattr(link_data, "from_uid") and hasattr(link_data, "to_uid"):
+                    self.from_uid_map[link_data.from_uid].append(link_data)
+                    self.to_uid_map[link_data.to_uid].append(link_data)
+        self.transmitting: Dict[int, List[Tuple[int, int]]] = defaultdict(list)
         self.after_discover = after_discover
         self.after_reflect_init = after_reflect_init
         self.after_reflect = after_reflect
@@ -76,9 +62,14 @@ class LinkDataHandler(dict[ObjectInstanceHandle, Optional[LinkData]]):
         logging.debug(f"移除链路实例: {handle}")
         instance = self.pop(handle, None)
         if instance is not None:
-            self.lid_map._pop(instance)
-            if hasattr(federate, "links") and instance.lid in federate.links:
-                del federate.links[instance.lid]
+            if hasattr(instance, "from_uid") and hasattr(instance, "to_uid"):
+                if instance in self.from_uid_map[instance.from_uid]:
+                    self.from_uid_map[instance.from_uid].remove(instance)
+                if instance in self.to_uid_map[instance.to_uid]:
+                    self.to_uid_map[instance.to_uid].remove(instance)
+                edge = (instance.from_uid, instance.to_uid)
+                if hasattr(federate, "links") and edge in federate.links:
+                    del federate.links[edge]
             if self.after_remove:
                 self.after_remove(instance)
         return instance
@@ -93,9 +84,10 @@ class LinkDataHandler(dict[ObjectInstanceHandle, Optional[LinkData]]):
             if self[handle] is None:
                 instance = LinkData.from_attrs(attr_values, handle)
                 self[handle] = instance
-                if hasattr(instance, "lid"):
-                    self.lid_map._set(instance)
-                    logging.debug(f"已创建链路实例: {instance.lid}")
+                if hasattr(instance, "from_uid") and hasattr(instance, "to_uid"):
+                    self.from_uid_map[instance.from_uid].append(instance)
+                    self.to_uid_map[instance.to_uid].append(instance)
+                    logging.debug(f"已创建链路实例: ({instance.from_uid}, {instance.to_uid})")
                 else:
                     logging.error(f"无效的链路实例: {instance}")
                 if self.after_reflect_init:
@@ -116,27 +108,27 @@ class LinkDataHandler(dict[ObjectInstanceHandle, Optional[LinkData]]):
         if link_data:
             link_data.sync_attrs(federate.ambassador, attrs)
 
-    def handle_transmit_request(self, freq: int, lid: int) -> None:
-        self.transmitting[freq].append(lid)
+    def handle_transmit_request(self, freq: int, edge: Tuple[int, int]) -> None:
+        self.transmitting[freq].append(edge)
 
     def clear_transmitting(self) -> None:
         self.transmitting.clear()
 
 
-class LinkHandler(dict[int, Link]):
+class LinkHandler(dict[Tuple[int, int], Link]):
     def __init__(self, links: List[Link] = None) -> None:
         super().__init__()
         if links is not None:
             for link in links:
-                self[link.data.lid] = link
+                self[(link.data.from_uid, link.data.to_uid)] = link
         self.uid_map: Dict[int, List[Link]] = defaultdict(list)
 
-    def __setitem__(self, key: int, value: Link) -> None:
+    def __setitem__(self, key: Tuple[int, int], value: Link) -> None:
         self.uid_map[value.data.from_uid].append(value)
         self.uid_map[value.data.to_uid].append(value)
         super().__setitem__(key, value)
 
-    def __delitem__(self, key: int) -> None:
-        link = self.pop(key)
+    def __delitem__(self, key: Tuple[int, int]) -> None:
+        link = super().pop(key)
         self.uid_map[link.data.from_uid].remove(link)
         self.uid_map[link.data.to_uid].remove(link)

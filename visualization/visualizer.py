@@ -62,7 +62,7 @@ class PygameVisualizer(MonitorFederate):
             after_remove=self.after_link_data_remove,
         )
         self.unit_shapes: Dict[int, UnitShape] = {}
-        self.link_shapes: Dict[int, LinkShape] = {}
+        self.link_shapes: Dict[Tuple[int, int], LinkShape] = {}
         self.grid_shape = GridShape(self)
         self.contour_shape = ContoursShape(self)
         
@@ -102,10 +102,12 @@ class PygameVisualizer(MonitorFederate):
         self.unit_shapes.pop(unit_data.uid, None)
 
     def after_link_data_reflect_init(self, link_data: LinkData) -> None:
-        self.link_shapes[link_data.lid] = LinkShape(self, link_data)
+        edge = (link_data.from_uid, link_data.to_uid)
+        self.link_shapes[edge] = LinkShape(self, link_data)
 
     def after_link_data_remove(self, link_data: LinkData) -> None:
-        self.link_shapes.pop(link_data.lid, None)
+        edge = (link_data.from_uid, link_data.to_uid)
+        self.link_shapes.pop(edge, None)
 
     @property
     def dirty(self) -> bool:
@@ -534,7 +536,8 @@ class PygameVisualizer(MonitorFederate):
 
     def add_link(self, data: LinkData):
         super().add_link(data)
-        self.link_shapes[data.lid] = LinkShape(self, data)
+        edge = (data.from_uid, data.to_uid)
+        self.link_shapes[edge] = LinkShape(self, data)
         self.dirty = True
     
     def _run(self) -> None:

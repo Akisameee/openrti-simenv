@@ -62,7 +62,7 @@ class LinkFederate(HLAFederate):
 
     def add_link(self, link_data: LinkData) -> None:
         self.link_datas[link_data._instance_handle] = link_data
-        self.links[link_data.lid] = Link(self, link_data)
+        self.links[(link_data.from_uid, link_data.to_uid)] = Link(self, link_data)
 
     def after_link_reflect_init(self, link_data: LinkData) -> None:
         if not self.manages_link(link_data):
@@ -119,13 +119,13 @@ class LinkFederate(HLAFederate):
             if target_time > self.config.max_run_time:
                 break
             
-            # self.next_message_advance(target_time, wait=False)
             self.next_message_advance(target_time, wait=False)
             while not self.time_granted:
                 for link in list(self.links.values()):
                     link.update()
                     self.evoke_all_callbacks()
                     if self.time_granted: break
+                self.evoke_all_callbacks()
             logging.debug(f"已推进到 {self.time:4f}s")
 
     @classmethod

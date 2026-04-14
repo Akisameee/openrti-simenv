@@ -8,6 +8,7 @@ from typing import *
 if TYPE_CHECKING:
     from ..unit_federate import UnitFederate
     from ..links import Link
+    from ..links import LinkData
 
 from sim_env.mobility import *
 from sim_env.base import *
@@ -50,6 +51,12 @@ class BaseUnit:
         self.tasks: List[Task] = []
         self.set_state(self.data.state)
         self._alley_uids = None
+        self.active_incident_edges: Set[Tuple[int, int]] = set()
+        self.antenna_map: Dict[Tuple[int, int], int] = {}
+        self.transceiver_indices: List[int] = [
+            index for index, antenna in enumerate(self.data.antennas)
+            if antenna.type == AntennaType.TRANSCEIVER
+        ]
         # self.destroy_event: simpy.Event = env.event()
 
         # self.resources: Resources = Resources()
@@ -60,7 +67,7 @@ class BaseUnit:
         # self.networking_alley_uids: List[int] = []
 
         # self.freq_hop_tables: Dict[FrequencyBand, FrequencyHopTable] = self.team_config.freq_hop_tables
-        # self.link_ptrs: Dict[int, int] = {}
+        # self.link_ptrs: Dict[Tuple[int, int], int] = {}
         # self.router: RouterSimple = RouterSimple(self)
 
         # self.transmit_power: float = 15.0
@@ -123,34 +130,39 @@ class BaseUnit:
     # 链路与跳频
     # =========================================================================
     
-    def get_freq(self, link: 'Link') -> Optional[float]:
-        """获取频率"""
-        if link.lid not in self.link_ptrs:
-            return None
-        else:
-            ptr = self.link_ptrs[link.lid]
-            return self.freq_hop_tables[link.freq_band].get_freq(ptr)
+    # def get_freq(self, link: 'Link') -> Optional[float]:
+    #     """获取频率"""
+    #     if link.edge not in self.link_ptrs:
+    #         return None
+    #     else:
+    #         ptr = self.link_ptrs[link.edge]
+    #         return self.freq_hop_tables[link.freq_band].get_freq(ptr)
 
-    def add_link(self, link: 'Link') -> None:
-        """添加链路"""
-        self.link_ptrs[link.lid] = link.start_ptr
-        self.antenna_manager.alloc_antenna(link)
-        self.antenna_manager.refresh_cache()
+    def on_link_active(self, link_data: "LinkData") -> None:
+        """链路激活回调"""
+        idx, trx = self.data.antennas.get_available_trx()
+        if trx is not None:
+            self.data.antennas.set_freq(idx, link_data.freq)
+            self.antenna_map[link_data.edge] = idx
+            logging.info(f"{self.data.name} 为链路 {link_data.edge} 分配天线 {idx} 频率 {link_data.freq} Hz")
+        else: logging.warning(f"{self.data.name} 没有可用的天线来激活链路 {link_data.edge}")
 
-    def remove_link(self, link: 'Link') -> None:
-        """删除链路"""
-        del self.link_ptrs[link.lid]
-        self.antenna_manager.unalloc_antenna(link)
-        self.antenna_manager.refresh_cache()
+    def on_link_inactive(self, link_data: "LinkData") -> None:
+        """链路失效回调"""
+        idx = self.antenna_map.pop(link_data.edge, None)
+        if idx is not None:
+            self.data.antennas.unset_freq(idx)
+            logging.info(f"{self.data.name} 为链路 {link_data.edge} 取消分配天线 {idx}")
+        else: logging.warning(f"{self.data.name} 没有给链路 {link_data.edge} 分配天线")
 
-    def update_link(self, link: 'Link') -> None:
-        """更新链路"""
-        self.antenna_manager.update_antenna(link)
+    # def update_link(self, link: 'Link') -> None:
+    #     """更新链路"""
+    #     self.antenna_manager.update_antenna(link)
 
-    def hop(self, link: 'Link') -> None:
-        """跳频"""
-        self.link_ptrs[link.lid] =+ 1
-        self.antenna_manager.refresh_cache()
+    # def hop(self, link: 'Link') -> None:
+    #     """跳频"""
+    #     self.link_ptrs[link.edge] += 1
+    #     self.antenna_manager.refresh_cache()
 
     # =========================================================================
     # 状态转换与行为
@@ -276,9 +288,9 @@ class BaseUnit:
         
         self.federate.topology_managers[self.team].destroy_queue.put(self)
         
-        for lid in list(self.link_ptrs.keys()):
-            if lid in self.federate.links:
-                self.federate.remove_link(self.federate.links[lid])
+        for edge in list(self.link_ptrs.keys()):
+            if edge in self.federate.links:
+                self.federate.remove_link(self.federate.links[edge])
 
         if not self.destroy_event.triggered:
             self.destroy_event.succeed()

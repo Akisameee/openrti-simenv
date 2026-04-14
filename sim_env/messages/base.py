@@ -18,7 +18,7 @@ class MessageType(NamedEnumMixin, HLAIntEnumDataType):
     ALLEY_POSITION = 1
     ENEMY_POSITION = 2
     TASK = 3
-    MANAGE = 4
+    TOPOLOGY = 4
 
 class Message(BaseModel):
     _message_type_map: ClassVar[Dict[ProtocolType, str]] = {}

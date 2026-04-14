@@ -38,6 +38,10 @@ class Link:
     @property
     def to_unit(self):
         return self.federate.unit_datas.uid_map[self.data.to_uid]
+
+    @property
+    def edge(self) -> tuple[int, int]:
+        return (self.data.from_uid, self.data.to_uid)
     
     def update(self) -> None:
         if self.config.n_topology_federate > 0 and not self.data.active:
@@ -110,7 +114,7 @@ class Link:
         self.federate.team_graphs[self.from_unit.team].remove_edge(
             self.from_unit.uid, self.to_unit.uid
         )
-        del self.federate.links[self.lid]
+        del self.federate.links[self.edge]
 
     # def to_dict(self, mode: Literal["full", "minimal"] = "full") -> Dict[str, Any]:
     #     packet_loss_rate = None

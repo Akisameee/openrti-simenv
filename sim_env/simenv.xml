@@ -224,17 +224,6 @@
             <objectClass>
                 <name>LinkData</name>
                 <attribute>
-                    <name>lid</name>
-                    <dataType>HLAinteger32BE</dataType>
-                    <updateType>Static</updateType>
-                    <ownership>DivestAcquire</ownership>
-                    <sharing>PublishSubscribe</sharing>
-                    <dimensions>NA</dimensions>
-                    <transportation>HLAreliable</transportation>
-                    <order>Receive</order>
-                    <semantics>链路ID</semantics>
-                </attribute>
-                <attribute>
                     <name>name</name>
                     <dataType>HLAunicodeString</dataType>
                     <updateType>Static</updateType>

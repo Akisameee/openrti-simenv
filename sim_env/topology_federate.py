@@ -33,12 +33,10 @@ class TopologyFederate(HLAFederate):
 
         self.unit_datas: UnitDataHandler = UnitDataHandler()
         self.topology_manager = TopologyManager(config.max_comm_range)
-        self._edge_lids: Dict[Tuple[int, int], int] = self.topology_manager.build_edge_lids(config.unit_datas)
 
-        n_topology_federate = max(1, min(config.n_topology_federate, len(Team)))
         self.managed_teams = tuple(
             team for index, team in enumerate(Team)
-            if index % n_topology_federate == fid
+            if index % config.n_topology_federate == fid
         )
         self.managed_links: Dict[Team, Dict[Tuple[int, int], LinkData]] = {
             team: {} for team in self.managed_teams
@@ -85,7 +83,8 @@ class TopologyFederate(HLAFederate):
         logging.info("初始化完成")
 
     def _sync_link_topology(self) -> None:
-        self.topology_manager.update(self.unit_datas.values(), self.managed_teams)
+        for team in self.managed_teams:
+            self.topology_manager.update(self.unit_datas.get_units(team=team))
 
         for team in self.managed_teams:
             available_edges = set(self.topology_manager.available_graphs[team].edges())
@@ -107,7 +106,6 @@ class TopologyFederate(HLAFederate):
                 from_unit = self.unit_datas.uid_map[from_uid]
                 to_unit = self.unit_datas.uid_map[to_uid]
                 link_data = LinkData.model_construct_fast(
-                    lid=self._edge_lids[edge],
                     name=f"{from_unit.name}-{to_unit.name}",
                     from_uid=from_uid,
                     to_uid=to_uid,
@@ -126,7 +124,7 @@ class TopologyFederate(HLAFederate):
                 link_data.sync_attrs(self.ambassador, {"distance", "active"})
 
             logging.info(
-                "[Topology %s] nodes=%d available_edges=%d active_edges=%d",
+                "[Team %s] nodes: %d available_edges: %d active_edges: %d",
                 team.name,
                 self.topology_manager.available_graphs[team].number_of_nodes(),
                 self.topology_manager.available_graphs[team].number_of_edges(),

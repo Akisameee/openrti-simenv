@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, List, Tuple, Dict, Optional, Annotated
 from collections import defaultdict
 if TYPE_CHECKING:
     from ..units.base_unit import UnitData
-    from ..links.link import Link
+    from ..links.link import LinkData
 
 from hla import (
     HLAFixedRecord,
@@ -95,7 +95,6 @@ class AntennaManager(list[Antenna], PydanticListMixin):
         super().__init__(antennas)
         # self.freq_hop_tables: Dict[FrequencyBand, FrequencyHopTable] = unit.freq_hop_tables
         # self.antennas: List[Antenna] = unit.antennas
-        self.link_antennas: Dict[int, Antenna] = {}
 
         self._available_tx_rx = None
         self.refresh_cache()
@@ -121,7 +120,6 @@ class AntennaManager(list[Antenna], PydanticListMixin):
         self._all_rx_like = self._transceivers + self._omnis + self._radars
         self._tx_freq_index = self._build_freq_index(self._all_tx_like)
         self._rx_freq_index = self._build_freq_index(self._all_rx_like)
-        self._available_trx = [tx for tx in self._transceivers if tx.freq is None]
     
     def append_antenna(self, antenna: Antenna) -> None:
         self.append(antenna)
@@ -163,36 +161,28 @@ class AntennaManager(list[Antenna], PydanticListMixin):
             antenna.get_gain(azimuth, elevation) 
             for antenna in rx_antennas
         )
-
-    def get_rx(self, freq: float) -> Optional[Antenna]:
-        """获取接收天线"""
-        antennas = self._rx_freq_index.get(freq, None)
-        if antennas: return antennas[0]
+    
+    def get_available_trx(self) -> Optional[Tuple[int, Antenna]]:
+        """获取可用的收发天线"""
+        for idx, trx in enumerate(self._all_tx_like):
+            if trx.freq == 0.0:
+                return idx, trx
         return None
-    
-    def alloc_antenna(self, link: 'Link') -> None:
-        """为链路分配天线"""
-        other_unit = link.from_unit if link.to_unit == self.unit else link.to_unit
-        azim_elev = self.unit.pose.azim_elev_to(other_unit.pose)
-        for trx in self._available_trx:
-            trx._freq_scource = self.freq_hop_tables[link.freq_band]
-            trx.set_azim_elev(azim_elev)
-            self.link_antennas[link.lid] = trx
-            return
-        self.link_antennas[link.lid] = None
-        logging.warning(f"{self.unit.name} 没有额外天线用于建立链路 {link.name}")
-    
-    def unalloc_antenna(self, link: 'Link') -> None:
-        """为链路取消分配天线"""
-        for antenna in self.link_antennas[link.lid]:
-            antenna._freq_scource = None
-        del self.link_antennas[link.lid]
 
-    def update_antenna(self, link: 'Link') -> None:
-        """更新天线的方位角和俯仰角"""
-        other_unit = link.from_unit if link.to_unit == self.unit else link.to_unit
-        azim_elev = self.unit.pose.azim_elev_to(other_unit.pose)
-        for antenna in self.link_antennas[link.lid]:
-            antenna.set_azim_elev(azim_elev)
+    def set_freq(self, idx: int, freq: float) -> None:
+        """为目标分配天线"""
+        if idx > len(self): raise IndexError(f"天线索引 {idx} 超出范围")
+        self[idx].freq = freq
+        self._tx_freq_index = self._build_freq_index(self._all_tx_like)
+        self._rx_freq_index = self._build_freq_index(self._all_rx_like)
+    
+    def unset_freq(self, idx: int) -> None:
+        """为链路取消分配天线"""
+        if 0 <= idx < len(self):
+            self[idx].freq = 0.0
+            self._tx_freq_index = self._build_freq_index(self._all_tx_like)
+            self._rx_freq_index = self._build_freq_index(self._all_rx_like)
+        else:
+            raise IndexError(f"天线索引 {idx} 超出范围")
 
     

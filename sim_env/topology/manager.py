@@ -1,6 +1,6 @@
 import logging
 from itertools import combinations
-from typing import Dict, Iterable, Iterator, Tuple
+from typing import Dict, Iterable, Iterator, List, Tuple
 
 import networkx as nx
 from networkx.utils import UnionFind
@@ -13,12 +13,6 @@ from ..units import UnitData
 class TopologyManager:
     def __init__(self, max_comm_range: float) -> None:
         self.max_comm_range = max_comm_range
-        self.available_graphs: Dict[Team, nx.Graph] = {
-            team: nx.Graph(team=team.name) for team in Team
-        }
-        self.topology_graphs: Dict[Team, nx.Graph] = {
-            team: nx.Graph(team=team.name) for team in Team
-        }
 
     def get_transceiver_count(self, unit_data: UnitData) -> int:
         return sum(
@@ -45,18 +39,6 @@ class TopologyManager:
                 continue
             yield unit_data_from, unit_data_to
 
-    def build_edge_lids(self, unit_datas: Iterable[UnitData]) -> Dict[Tuple[int, int], int]:
-        edge_lids: Dict[Tuple[int, int], int] = {}
-        lid = 0
-        sorted_units = sorted(
-            (unit_data for unit_data in unit_datas if unit_data is not None),
-            key=lambda unit_data: unit_data.uid
-        )
-        for unit_data_from, unit_data_to in self.iter_compatible_pairs(sorted_units):
-            edge_lids[(unit_data_from.uid, unit_data_to.uid)] = lid
-            lid += 1
-        return edge_lids
-
     def check_link(
         self,
         unit_data_from: UnitData,
@@ -70,13 +52,12 @@ class TopologyManager:
 
     def build_available_graph(
         self,
-        unit_datas: Iterable[UnitData],
-        team: Team
+        unit_datas: Iterable[UnitData]
     ) -> nx.Graph:
-        graph = nx.Graph(team=team.name)
+        graph = nx.Graph()
         team_units = sorted([
             unit_data for unit_data in unit_datas
-            if unit_data is not None and unit_data.alive and unit_data.team == team
+            if unit_data is not None and unit_data.alive
         ], key=lambda unit_data: unit_data.uid)
 
         for unit_data in team_units:
@@ -135,24 +116,7 @@ class TopologyManager:
 
     def update(
         self,
-        unit_datas: Iterable[UnitData],
-        teams: Iterable[Team] | None = None
-    ) -> Dict[Team, nx.Graph]:
-        unit_datas = list(unit_datas)
-        teams = list(Team) if teams is None else list(teams)
-        for team in teams:
-            available_graph = self.build_available_graph(unit_datas, team)
-            topology_graph = self.degree_constrained_kruskal(available_graph)
-            self.available_graphs[team] = available_graph
-            self.topology_graphs[team] = topology_graph
-
-            if available_graph.number_of_nodes() == 0:
-                continue
-            if topology_graph.number_of_edges() < max(0, available_graph.number_of_nodes() - 1):
-                logging.info(
-                    "[Topology %s] available_links=%d, active_links=%d, graph may be disconnected or degree-limited",
-                    team.name,
-                    available_graph.number_of_edges(),
-                    topology_graph.number_of_edges(),
-                )
-        return self.topology_graphs
+        unit_datas: List[UnitData]
+    ) -> nx.Graph:
+        available_graph = self.build_available_graph(unit_datas)
+        return self.degree_constrained_kruskal(available_graph)

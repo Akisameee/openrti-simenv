@@ -16,6 +16,11 @@ from .tasks import (
     TaskMessage
 )
 
+from .topology import (
+    TopologyLink,
+    TopologyMessage
+)
+
 __all__ = [
     "CastType",
     "MessageType",
@@ -25,5 +30,7 @@ __all__ = [
     "AirPositionMessage",
     "SurfacePositionMessage",
     "GroundPositionMessage",
-    "TaskMessage"
+    "TaskMessage",
+    "TopologyLink",
+    "TopologyMessage",
 ]

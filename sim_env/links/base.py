@@ -1,5 +1,5 @@
 from pydantic import Field
-from typing import Annotated, Optional, List
+from typing import Annotated, Optional, List, Tuple
 
 from ..base import Team, ProtocolType
 from ..utils import NamedEnumMixin
@@ -17,11 +17,6 @@ from hla import (
 
 
 class LinkData(HLAObject, meta_field=HLAObjectClassMetaField()):
-    lid: Annotated[int, HLAAttributeMetaField(
-        HLAinteger32BE,
-        order="Receive",
-        semantics="链路ID"
-    )]
     name: Annotated[Optional[str], HLAAttributeMetaField(
         HLAunicodeString,
         order="Receive",
@@ -63,5 +58,9 @@ class LinkData(HLAObject, meta_field=HLAObjectClassMetaField()):
         order="Receive",
         semantics="信噪比"
     )] = Field(None)
+
+    @property
+    def edge(self) -> Tuple[int, int]:
+        return (self.from_uid, self.to_uid)
 
     

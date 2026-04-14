@@ -1,6 +1,4 @@
 {
-    "n_unit_federate": 2,
-    "n_link_federate": 2,
     "time": 0.0,
     "max_run_time": 10000.0,
     "lookahead": 0.001,

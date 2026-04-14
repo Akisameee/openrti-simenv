@@ -13,14 +13,13 @@ import random
 import time
 import threading
 import multiprocessing
-from typing import TYPE_CHECKING, Dict, List, Set, Tuple, Optional, Callable
+from typing import TYPE_CHECKING, Dict, List, Set, Tuple, Optional, Union
 if TYPE_CHECKING:
     from .configs import SimulationConfig
 
 from hla import HLAFederate
-from .units.base import UnitData
-from .units.handler import UnitDataHandler
-from .units.base_unit import BaseUnit
+from .units import UnitData, UnitDataHandler, BaseUnit
+from .links import LinkData, LinkDataHandler
 from .interactions import (
     TerminationEvent,
     SetWaypointRequest,
@@ -55,15 +54,19 @@ class UnitFederate(HLAFederate):
         self.handle: Optional[FederateHandle] = None
 
         self.unit_datas: UnitDataHandler = UnitDataHandler(
-            after_reflect_init=self.after_reflect_init
+            after_reflect_init=self.after_unit_reflect_init
         )
         self.units: Dict[int, BaseUnit] = {}
         
         self.barrier = barrier
         self.terminated: bool = False
 
-    def after_reflect_init(self, unit_data: UnitData) -> None:
-        if unit_data.uid % self.config.n_unit_federate == self.fid:
+    def _manages_unit(self, unit: Union[int, UnitData]) -> bool:
+        if isinstance(unit, int): return unit % self.config.n_unit_federate == self.fid
+        else: return unit.uid % self.config.n_unit_federate == self.fid
+
+    def after_unit_reflect_init(self, unit_data: UnitData) -> None:
+        if self._manages_unit(unit_data):
             # 从 MonitorFederate 接管实例属性的所有权
             self.aquire_attr_ownership(
                 unit_data,
@@ -87,7 +90,7 @@ class UnitFederate(HLAFederate):
         self.bind_discover_instance(UnitData, self.unit_datas.on_discover)
         self.bind_remove_instance(UnitData, self.unit_datas.on_remove)
         self.bind_reflect_attributes(UnitData, self.unit_datas.on_reflect)
-
+        
         self.register_interaction(TerminationEvent, publish=False, subscribe=True)
         self.bind_receive_interaction(TerminationEvent, TerminationEvent.on_receive)
         self.register_interaction(SetWaypointRequest, publish=False, subscribe=True)
