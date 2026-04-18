@@ -1,18 +1,32 @@
+import json
 import logging
+import random
 from itertools import combinations
-from typing import Dict, Iterable, Iterator, List, Tuple
+from typing import Dict, Iterable, Iterator, List, Optional, Tuple
 
 import networkx as nx
 from networkx.utils import UnionFind
 
-from ..base import Team
+from ..base import CastType, ProtocolType
+from ..interactions import TransmitRequest
+from ..messages import HeartbeatMessage, MessageType, TopologyLink, TopologyMessage
+from ..mobility import Pose
 from ..radios import AntennaType
-from ..units import UnitData
+from ..units.base import UnitData, UnitType
+from .base import BaseTopologyManager
 
 
-class TopologyManager:
-    def __init__(self, max_comm_range: float) -> None:
-        self.max_comm_range = max_comm_range
+class SimpleTopologyManager(BaseTopologyManager):
+    heartbeat_message_cls = HeartbeatMessage
+    topology_message_cls = TopologyMessage
+
+    def __init__(self, unit) -> None:
+        super().__init__(unit)
+        self.max_comm_range = unit.config.max_comm_range
+        self.heartbeat_positions: Dict[int, Pose] = {}
+        self.topology_message: TopologyMessage = self.topology_message_cls()
+        self.last_update_time: float = float("-inf")
+        self._freq_pool_cache: Dict[str, List[int]] = {}
 
     def get_transceiver_count(self, unit_data: UnitData) -> int:
         return sum(
@@ -47,27 +61,28 @@ class TopologyManager:
     ) -> bool:
         if not self.is_link_compatible(unit_data_from, unit_data_to):
             return False
-        if distance is None: distance = unit_data_from.pose.distance(unit_data_to.pose)
+        if distance is None:
+            distance = unit_data_from.pose.distance(unit_data_to.pose)
         return distance < self.max_comm_range
 
     def build_available_graph(
         self,
         unit_datas: Iterable[UnitData]
     ) -> nx.Graph:
-        graph = nx.Graph()
-        team_units = sorted([
-            unit_data for unit_data in unit_datas
-            if unit_data is not None and unit_data.alive
-        ], key=lambda unit_data: unit_data.uid)
+        known_units = sorted(
+            [unit_data for unit_data in unit_datas if unit_data is not None and unit_data.alive],
+            key=lambda unit_data: unit_data.uid,
+        )
+        graph = nx.Graph(team=self.unit.data.team.name)
 
-        for unit_data in team_units:
+        for unit_data in known_units:
             graph.add_node(
                 unit_data.uid,
                 unit_data=unit_data,
                 max_degree=self.get_transceiver_count(unit_data),
             )
 
-        for unit_data_from, unit_data_to in self.iter_compatible_pairs(team_units):
+        for unit_data_from, unit_data_to in self.iter_compatible_pairs(known_units):
             distance = unit_data_from.pose.distance(unit_data_to.pose)
             if not self.check_link(unit_data_from, unit_data_to, distance):
                 continue
@@ -114,9 +129,118 @@ class TopologyManager:
 
         return mst
 
-    def update(
-        self,
-        unit_datas: List[UnitData]
-    ) -> nx.Graph:
-        available_graph = self.build_available_graph(unit_datas)
-        return self.degree_constrained_kruskal(available_graph)
+    def on_receive_heartbeat(self, heartbeat_message: HeartbeatMessage) -> None:
+        if not self.unit.alive or self.unit.data.type != UnitType.COMMAND:
+            return
+        unit_data = self.unit.federate.unit_datas.uid_map[heartbeat_message.from_uid]
+        if unit_data is None or not unit_data.alive or unit_data.team != self.unit.data.team:
+            return
+        self.heartbeat_positions[heartbeat_message.from_uid] = Pose.from_pos(
+            heartbeat_message.to_position()
+        )
+
+    def on_receive_topology(self, topology_message: TopologyMessage) -> None:
+        self.topology_message = topology_message
+        self.unit.apply_topology_message(topology_message)
+
+    def get_networking_freq(self) -> int:
+        return int(self.unit.team_config.networking_freq)
+
+    def get_transceiver_freq(self, unit_data_from: UnitData, unit_data_to: UnitData) -> int:
+        from ..configs.base import FREQ_BANDS
+
+        candidate_protocol_types = [
+            unit_data_from.protocol_type,
+            unit_data_to.protocol_type,
+        ]
+        freq_bands = []
+        for protocol_type in candidate_protocol_types:
+            if protocol_type in {ProtocolType.BASE, ProtocolType.UNKNOWN, ProtocolType.CONVERTER}:
+                continue
+            freq_bands = [
+                freq_band for freq_band in FREQ_BANDS
+                if freq_band.protocol_type == protocol_type
+            ]
+            if freq_bands:
+                break
+
+        if not freq_bands:
+            freq_bands = list(FREQ_BANDS)
+
+        freq_band = random.choice(freq_bands)
+        if freq_band.name not in self._freq_pool_cache:
+            self._freq_pool_cache[freq_band.name] = [
+                int(freq) for freq in freq_band.interval_split().tolist()
+            ]
+        return random.choice(self._freq_pool_cache[freq_band.name])
+
+    def build_known_unit_datas(self) -> List[UnitData]:
+        team_unit_datas = self.unit.federate.unit_datas.get_units(
+            team=self.unit.data.team,
+            alive=True,
+        )
+        self.heartbeat_positions[self.unit.data.uid] = self.unit.data.pose.model_copy()
+
+        known_unit_datas: List[UnitData] = []
+        for unit_data in team_unit_datas:
+            pose = self.heartbeat_positions.get(unit_data.uid)
+            if pose is None:
+                continue
+            known_unit_data = unit_data.model_copy()
+            known_unit_data.pose = pose.model_copy()
+            known_unit_datas.append(known_unit_data)
+        return known_unit_datas
+
+    def update(self) -> Optional[TopologyMessage]:
+        if not self.unit.alive or self.unit.data.type != UnitType.COMMAND:
+            return None
+        if self.unit.federate.time < self.last_update_time + self.unit.config.topology_update_interval:
+            return None
+
+        self.last_update_time = self.unit.federate.time
+        known_unit_datas = self.build_known_unit_datas()
+        available_graph = self.build_available_graph(known_unit_datas)
+        topology_graph = self.degree_constrained_kruskal(available_graph)
+
+        topology: Dict[int, List[TopologyLink]] = {
+            uid: [] for uid in sorted(topology_graph.nodes())
+        }
+        for from_uid, to_uid in sorted(topology_graph.edges()):
+            from_unit = topology_graph.nodes[from_uid]["unit_data"]
+            to_unit = topology_graph.nodes[to_uid]["unit_data"]
+            freq = self.get_transceiver_freq(from_unit, to_unit)
+            topology[from_uid].append(
+                TopologyLink(to_uid=to_uid, freq=freq)
+            )
+            topology[to_uid].append(
+                TopologyLink(to_uid=from_uid, freq=freq)
+            )
+
+        topology_message = self.topology_message_cls(topology=topology)
+        self.topology_message = topology_message
+        _, payload_dict = topology_message.to_payload(self.unit.data.protocol_type)
+        payload = json.dumps(payload_dict).encode()
+        start_time = self.unit.federate.time + self.unit.config.lookahead + self.unit.data.uid / 1000
+        self.unit.federate.send(
+            TransmitRequest.model_construct_fast(
+                time=start_time,
+                from_uid=self.unit.data.uid,
+                to_uids=[],
+                cast_type=CastType.BROADCAST,
+                next_hops=[],
+                freq=self.get_networking_freq(),
+                message_type=MessageType.TOPOLOGY,
+                payload=payload,
+            ),
+            target_time=start_time,
+        )
+        logging.debug(
+            "%s 广播拓扑消息, nodes=%d edges=%d",
+            self.unit.data.name,
+            topology_graph.number_of_nodes(),
+            topology_graph.number_of_edges(),
+        )
+        return topology_message
+
+
+TopologyManager = SimpleTopologyManager

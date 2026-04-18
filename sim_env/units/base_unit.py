@@ -14,6 +14,8 @@ from sim_env.mobility import *
 from sim_env.base import *
 from sim_env.messages import *
 from sim_env.radios import *
+from sim_env.topology.base import BaseTopologyManager
+from sim_env.topology.manager import SimpleTopologyManager
 from sim_env.utils import *
 from .base import *
 from ..interactions import TransmitRequest, ReceiveTransmitRequest
@@ -51,6 +53,7 @@ class BaseUnit:
         self.tasks: List[Task] = []
         self.set_state(self.data.state)
         self._alley_uids = None
+        self.topology_manager: BaseTopologyManager = SimpleTopologyManager(self)
         self.active_incident_edges: Set[Tuple[int, int]] = set()
         self.antenna_map: Dict[Tuple[int, int], int] = {}
         self.transceiver_indices: List[int] = [
@@ -142,7 +145,8 @@ class BaseUnit:
         """链路激活回调"""
         idx, trx = self.data.antennas.get_available_trx()
         if trx is not None:
-            self.data.antennas.set_freq(idx, link_data.freq)
+            target_uid = link_data.to_uid if link_data.from_uid == self.data.uid else link_data.from_uid
+            self.data.antennas.set_channel(idx, link_data.freq, target_uid)
             self.antenna_map[link_data.edge] = idx
             logging.info(f"{self.data.name} 为链路 {link_data.edge} 分配天线 {idx} 频率 {link_data.freq} Hz")
         else: logging.warning(f"{self.data.name} 没有可用的天线来激活链路 {link_data.edge}")
@@ -151,7 +155,7 @@ class BaseUnit:
         """链路失效回调"""
         idx = self.antenna_map.pop(link_data.edge, None)
         if idx is not None:
-            self.data.antennas.unset_freq(idx)
+            self.data.antennas.unset_channel(idx)
             logging.info(f"{self.data.name} 为链路 {link_data.edge} 取消分配天线 {idx}")
         else: logging.warning(f"{self.data.name} 没有给链路 {link_data.edge} 分配天线")
 
@@ -208,6 +212,7 @@ class BaseUnit:
             logging.info(f"{self.data.name} 已被摧毁")
         if int(self.federate.time / self.config.update_interval) % self.heartbeat_count == self.data.uid:
             self.heartbeat()
+        self.topology_manager.update()
 
     def get_switch_state(self) -> UnitState:
         """切换状态"""
@@ -337,18 +342,23 @@ class BaseUnit:
     def heartbeat(self) -> None:
         """心跳函数"""
         start_time = self.federate.time + self.config.lookahead + self.data.uid / 1000
+        freq = int(self.team_config.networking_freq)
+        heartbeat_message = HeartbeatMessage(
+            from_uid=self.data.uid,
+            lon=self.data.pose.lon,
+            lat=self.data.pose.lat,
+            alt=self.data.pose.alt,
+        )
+        self.topology_manager.on_receive_heartbeat(heartbeat_message)
         transmit_request = TransmitRequest.model_construct_fast(
             time=start_time,
             from_uid=self.data.uid,
             to_uids=[],
-            tx_idx=0,
+            cast_type=CastType.BROADCAST,
+            next_hops=[],
+            freq=freq,
             message_type=MessageType.HEARTBEAT,
-            payload=json.dumps(dict(
-                from_uid=self.data.uid,
-                lat=self.data.pose.lat,
-                lon=self.data.pose.lon,
-                alt=self.data.pose.alt
-            )).encode()
+            payload=json.dumps(heartbeat_message.model_dump(mode="json")).encode()
         )
         self.federate.send(
             transmit_request,
@@ -356,10 +366,82 @@ class BaseUnit:
         )
 
     def on_receive_heartbeat(self, packet: ReceiveTransmitRequest) -> None:
+        sender = self.federate.unit_datas.uid_map[packet.from_uid]
+        protocol_type = sender.protocol_type if sender is not None else self.data.protocol_type
+        heartbeat_message = self.topology_manager.heartbeat_message_cls.from_payload(
+            protocol_type,
+            "",
+            json.loads(packet.payload.decode())
+        )
+        self.topology_manager.on_receive_heartbeat(heartbeat_message)
         logging.debug(f"接收到心跳: {packet}")
 
     def on_receive_packet(self, packet: ReceiveTransmitRequest) -> None:
+        if packet.message_type == MessageType.TOPOLOGY:
+            sender = self.federate.unit_datas.uid_map[packet.from_uid]
+            protocol_type = sender.protocol_type if sender is not None else self.data.protocol_type
+            topology_message = self.topology_manager.topology_message_cls.from_payload(
+                protocol_type,
+                "",
+                json.loads(packet.payload.decode())
+            )
+            self.topology_manager.on_receive_topology(topology_message)
         logging.debug(f"接收到数据: {packet}")
+
+    def apply_topology_message(self, topology_message: TopologyMessage) -> None:
+        desired_links = {
+            link.to_uid: link.freq
+            for link in topology_message.topology.get(self.data.uid, [])
+        }
+        used_indices = set()
+        changed = False
+
+        for edge in list(self.antenna_map.keys()):
+            to_uid = edge[1]
+            if to_uid in desired_links:
+                used_indices.add(self.antenna_map[edge])
+                continue
+            antenna_idx = self.antenna_map.pop(edge)
+            self.data.antennas.unset_channel(antenna_idx)
+            self.active_incident_edges.discard(edge)
+            changed = True
+            logging.info(f"{self.data.name} 释放拓扑链路 {edge} 的天线 {antenna_idx}")
+
+        for to_uid, freq in sorted(desired_links.items()):
+            edge = (self.data.uid, to_uid)
+            antenna_idx = self.antenna_map.get(edge)
+            if antenna_idx is None:
+                antenna_idx = next(
+                    (
+                        idx for idx in self.transceiver_indices
+                        if idx not in used_indices
+                    ),
+                    None
+                )
+                if antenna_idx is None:
+                    logging.warning(
+                        f"{self.data.name} 没有空闲收发天线来应用拓扑链路 {edge}"
+                    )
+                    continue
+                self.antenna_map[edge] = antenna_idx
+                changed = True
+                logging.info(f"{self.data.name} 为拓扑链路 {edge} 分配天线 {antenna_idx}")
+
+            antenna = self.data.antennas[antenna_idx]
+            if antenna.freq != freq or antenna.target_uid != to_uid:
+                self.data.antennas.set_channel(antenna_idx, freq, to_uid)
+                changed = True
+
+            peer_unit = self.federate.unit_datas.uid_map[to_uid]
+            if peer_unit is not None:
+                antenna.set_azim_elev(self.data.pose.azim_elev_to(peer_unit.pose))
+                changed = True
+
+            used_indices.add(antenna_idx)
+            self.active_incident_edges.add(edge)
+
+        if changed:
+            self.data.sync_attrs(self.federate.ambassador, "antennas")
 
     # def heartbeat_loop(self) -> Generator[simpy.Timeout, Any, None]:
     #     """心跳循环"""

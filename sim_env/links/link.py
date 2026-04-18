@@ -54,14 +54,14 @@ class Link:
             self.data._instance_handle,
             LinkData._attrs_to_handles["path_loss"]
         ):
-            self.data.sync_attrs(self.federate.ambassador, "path_loss")
+            self.data.sync_attrs(self.federate.ambassador, {"distance", "path_loss"})
 
-    def get_sinr(self, reverse: bool, tx_idx: int) -> float:
+    def get_sinr(self, reverse: bool, freq: int) -> float:
         """计算 SINR"""
         from_unit = self.from_unit if not reverse else self.to_unit
         to_unit = self.to_unit if not reverse else self.from_unit
         return self.radio_manager.get_sinr(
-            from_unit, to_unit, self.data.freq, tx_idx
+            from_unit, to_unit, freq
         )
 
     def transmit(
@@ -78,7 +78,7 @@ class Link:
         #     self.logger.warning(f"{self.lid} 发送数据包 {packet.freq} 超出频率范围")
 
         delay = self.config.lookahead * 2
-        sinr = self.get_sinr(reverse, packet.tx_idx)
+        sinr = self.get_sinr(reverse, packet.freq)
 
         success = True if sinr > -20 else False
 
@@ -90,6 +90,8 @@ class Link:
                 from_uid = packet.from_uid,
                 to_uids = packet.to_uids,
                 receive_uid = to_unit.uid,
+                cast_type = packet.cast_type,
+                freq = packet.freq,
                 message_type = packet.message_type,
                 payload = packet.payload
             )

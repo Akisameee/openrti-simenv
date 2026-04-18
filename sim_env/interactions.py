@@ -87,6 +87,7 @@ class ArrivedTarget(HLAInteraction, meta_field=HLAInteractionClassMetaField(orde
 @runtime_checkable
 class LinkFederateProtocol(Protocol):
     links: "LinkHandler"
+    networking_links: "LinkHandler"
 
 
 class TransmitRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField(order="TimeStamp")):
@@ -95,22 +96,27 @@ class TransmitRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField(or
     to_uids: Annotated[List[int], HLAParameterMetaField(HLAvariableArray[HLAinteger32BE])]
     cast_type: Annotated[CastType, HLAParameterMetaField(CastType)]
     next_hops: Annotated[List[int], HLAParameterMetaField(HLAvariableArray[HLAinteger32BE])]
-    tx_idx: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
+    freq: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
     message_type: Annotated[MessageType, HLAParameterMetaField(MessageType)]
     payload: Annotated[bytes, HLAParameterMetaField(HLAbyte)]
     @classmethod
     def on_receive(cls, federate: LinkFederateProtocol, attr_values: Dict[ParameterHandle, bytes]) -> None:
         instance = cls.from_attrs(attr_values)
-        if instance.message_type == MessageType.HEARTBEAT:
-            for link in federate.links.uid_map[instance.from_uid]:
-                if link.data.from_uid == instance.from_uid: link.transmit(instance, False)
-                elif link.data.to_uid == instance.from_uid: link.transmit(instance, True)
+        if instance.message_type in {MessageType.HEARTBEAT, MessageType.TOPOLOGY}:
+            links = federate.networking_links.get_uid_links(instance.freq, instance.from_uid)
         else:
-            for link in federate.links.uid_map[instance.from_uid]:
-                if link.data.to_uid in instance.next_hops and link.data.from_uid == instance.from_uid:
+            links = federate.links.get_uid_links(instance.freq, instance.from_uid)
+        for link in links:
+            if instance.message_type in {MessageType.HEARTBEAT, MessageType.TOPOLOGY}:
+                if link.data.from_uid == instance.from_uid:
                     link.transmit(instance, False)
-                if link.data.from_uid in instance.next_hops and link.data.to_uid == instance.from_uid:
+                elif link.data.to_uid == instance.from_uid:
                     link.transmit(instance, True)
+                continue
+            if link.data.to_uid in instance.next_hops and link.data.from_uid == instance.from_uid:
+                link.transmit(instance, False)
+            if link.data.from_uid in instance.next_hops and link.data.to_uid == instance.from_uid:
+                link.transmit(instance, True)
 
 
 class ReceiveTransmitRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField(order="TimeStamp")):
@@ -119,6 +125,7 @@ class ReceiveTransmitRequest(HLAInteraction, meta_field=HLAInteractionClassMetaF
     to_uids: Annotated[List[int], HLAParameterMetaField(HLAvariableArray[HLAinteger32BE])]
     receive_uid: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
     cast_type: Annotated[CastType, HLAParameterMetaField(CastType)]
+    freq: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
     message_type: Annotated[MessageType, HLAParameterMetaField(MessageType)]
     payload: Annotated[bytes, HLAParameterMetaField(HLAbyte)]
     @classmethod

@@ -47,7 +47,8 @@ class Antenna(HLAFixedRecord, meta_field=HLARecordMetaField()):
     azimuth_decay: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE, semantics="方位角旁瓣衰减因子")] = Field(0.5)
     elevation_decay: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE, semantics="俯仰角旁瓣衰减因子")] = Field(0.5)
 
-    freq: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE, semantics="工作频率")] = Field(0.0)
+    freq: Annotated[int, HLARecordFieldMetaField(HLAinteger32BE, semantics="工作频率")] = Field(0)
+    target_uid: Annotated[int, HLARecordFieldMetaField(HLAinteger32BE, semantics="当前指向的目标节点ID")] = Field(-1)
     model_config: ConfigDict = ConfigDict(arbitrary_types_allowed=True)
 
     def get_gain(self, azimuth: float, elevation: float) -> float:
@@ -71,18 +72,18 @@ class Antenna(HLAFixedRecord, meta_field=HLARecordMetaField()):
             azim_elev[1] + np.random.uniform(-rand, rand) if rand else azim_elev[1]
         )
 
-    def get_tx_gain(self, from_pos: Position, to_pos: Position, freq: float) -> float:
+    def get_tx_gain(self, from_pos: Position, to_pos: Position, freq: int) -> float:
         """根据方位角和俯仰角计算天线增益 (dBi)"""
         if self.freq != freq:
             return -60.0
         azimuth, elevation = from_pos.azim_elev_to(to_pos)
         return self.get_gain(azimuth, elevation)
     
-    def get_tx_power(self, from_pos: Position, to_pos: Position, freq: float) -> float:
+    def get_tx_power(self, from_pos: Position, to_pos: Position, freq: int) -> float:
         """获取发射功率 (dBm)"""
         return self.transmit_power + self.get_tx_gain(from_pos, to_pos, freq)
     
-    def get_rx_gain(self, from_pos: Position, to_pos: Position, freq: float) -> float:
+    def get_rx_gain(self, from_pos: Position, to_pos: Position, freq: int) -> float:
         """根据方位角和俯仰角计算天线增益 (dBi)"""
         if self.freq != freq:
             return -60.0
@@ -103,8 +104,8 @@ class AntennaManager(list[Antenna], PydanticListMixin):
         return [antenna for antenna in self if antenna.type == antenna_type]
     
     @staticmethod
-    def _build_freq_index(antennas: List[Antenna]) -> Dict[float, List[Antenna]]:
-        freq_index: Dict[float, List[Antenna]] = defaultdict(list)
+    def _build_freq_index(antennas: List[Antenna]) -> Dict[int, List[Antenna]]:
+        freq_index: Dict[int, List[Antenna]] = defaultdict(list)
         for antenna in antennas:
             freq = antenna.freq
             if freq is not None:
@@ -129,7 +130,7 @@ class AntennaManager(list[Antenna], PydanticListMixin):
         self.remove(antenna)
         self.refresh_cache()
     
-    def get_tx_gain(self, from_pos: Position, to_pos: Position, freq: float) -> float:
+    def get_tx_gain(self, from_pos: Position, to_pos: Position, freq: int) -> float:
         """根据方位角和俯仰角计算天线增益 (dBi)"""
         azimuth, elevation = from_pos.azim_elev_to(to_pos)
         tx_antennas = self._tx_freq_index.get(freq, [])
@@ -140,7 +141,7 @@ class AntennaManager(list[Antenna], PydanticListMixin):
             for antenna in tx_antennas
         )
     
-    def get_tx_power(self, from_pos: Position, to_pos: Position, freq: float) -> float:
+    def get_tx_power(self, from_pos: Position, to_pos: Position, freq: int) -> float:
         """获取发射功率 (dBm)"""
         azimuth, elevation = from_pos.azim_elev_to(to_pos)
         tx_antennas = self._tx_freq_index.get(freq, [])
@@ -151,7 +152,7 @@ class AntennaManager(list[Antenna], PydanticListMixin):
             for antenna in tx_antennas
         )
     
-    def get_rx_gain(self, from_pos: Position, to_pos: Position, freq: float) -> float:
+    def get_rx_gain(self, from_pos: Position, to_pos: Position, freq: int) -> float:
         """根据方位角和俯仰角计算天线增益 (dBi)"""
         rx_antennas = self._rx_freq_index.get(freq, [])
         if not rx_antennas:
@@ -165,21 +166,23 @@ class AntennaManager(list[Antenna], PydanticListMixin):
     def get_available_trx(self) -> Optional[Tuple[int, Antenna]]:
         """获取可用的收发天线"""
         for idx, trx in enumerate(self._all_tx_like):
-            if trx.freq == 0.0:
+            if trx.freq == 0:
                 return idx, trx
         return None
 
-    def set_freq(self, idx: int, freq: float) -> None:
-        """为目标分配天线"""
-        if idx > len(self): raise IndexError(f"天线索引 {idx} 超出范围")
+    def set_channel(self, idx: int, freq: int, target_uid: int) -> None:
+        """为目标分配信道"""
+        if idx >= len(self): raise IndexError(f"天线索引 {idx} 超出范围")
         self[idx].freq = freq
+        self[idx].target_uid = target_uid
         self._tx_freq_index = self._build_freq_index(self._all_tx_like)
         self._rx_freq_index = self._build_freq_index(self._all_rx_like)
     
-    def unset_freq(self, idx: int) -> None:
-        """为链路取消分配天线"""
+    def unset_channel(self, idx: int) -> None:
+        """取消天线信道"""
         if 0 <= idx < len(self):
-            self[idx].freq = 0.0
+            self[idx].freq = 0
+            self[idx].target_uid = -1
             self._tx_freq_index = self._build_freq_index(self._all_tx_like)
             self._rx_freq_index = self._build_freq_index(self._all_rx_like)
         else:

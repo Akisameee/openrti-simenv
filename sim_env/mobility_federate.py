@@ -21,7 +21,6 @@ from hla import HLAFederate
 from .units.base import UnitData
 from .units.handler import UnitDataHandler
 from .interactions import (
-    TerminationEvent,
     ArrivedTarget,
 )
 from .mobility import MobilityManager
@@ -81,8 +80,6 @@ class MobilityFederate(HLAFederate):
         self.bind_remove_instance(UnitData, self.unit_datas.on_remove)
         self.bind_reflect_attributes(UnitData, self.unit_datas.on_reflect)
 
-        self.register_interaction(TerminationEvent, publish=False, subscribe=True)
-        self.bind_receive_interaction(TerminationEvent, TerminationEvent.on_receive)
         self.register_interaction(ArrivedTarget, publish=True, subscribe=False)
 
     def initialize(self):

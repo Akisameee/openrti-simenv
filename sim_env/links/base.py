@@ -43,8 +43,8 @@ class LinkData(HLAObject, meta_field=HLAObjectClassMetaField()):
         order="Receive",
         semantics="是否被当前拓扑激活"
     )] = False
-    freq: Annotated[float, HLAAttributeMetaField(
-        HLAfloat64BE,
+    freq: Annotated[int, HLAAttributeMetaField(
+        HLAinteger32BE,
         order="Receive",
         semantics="工作频率"
     )]

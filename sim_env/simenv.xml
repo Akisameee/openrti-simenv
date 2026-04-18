@@ -111,8 +111,13 @@
             </field>
             <field>
                 <name>freq</name>
-                <dataType>HLAfloat64BE</dataType>
+                <dataType>HLAinteger32BE</dataType>
                 <semantics>工作频率</semantics>
+            </field>
+            <field>
+                <name>target_uid</name>
+                <dataType>HLAinteger32BE</dataType>
+                <semantics>当前指向的目标节点ID</semantics>
             </field>
         </fixedRecord>
     </fixedRecordDataTypes>
@@ -291,7 +296,7 @@
                 </attribute>
                 <attribute>
                     <name>freq</name>
-                    <dataType>HLAfloat64BE</dataType>
+                    <dataType>HLAinteger32BE</dataType>
                     <updateType>Static</updateType>
                     <ownership>DivestAcquire</ownership>
                     <sharing>PublishSubscribe</sharing>
@@ -398,7 +403,7 @@
                     <dataType>HLAinteger32BEArray</dataType>
                 </parameter>
                 <parameter>
-                    <name>tx_idx</name>
+                    <name>freq</name>
                     <dataType>HLAinteger32BE</dataType>
                 </parameter>
                 <parameter>
@@ -434,6 +439,10 @@
                 <parameter>
                     <name>cast_type</name>
                     <dataType>CastType</dataType>
+                </parameter>
+                <parameter>
+                    <name>freq</name>
+                    <dataType>HLAinteger32BE</dataType>
                 </parameter>
                 <parameter>
                     <name>message_type</name>
@@ -616,7 +625,7 @@
                     <value>3</value>
                 </enumerator>
                 <enumerator>
-                    <name>MANAGE</name>
+                    <name>TOPOLOGY</name>
                     <value>4</value>
                 </enumerator>
             </enumeratedData>

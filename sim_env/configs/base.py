@@ -42,6 +42,7 @@ class AntennaConfig(BaseModel):
 class TeamConfig(BaseModel):
     link_update_interval: float = Field(default=10.0, description="链路更新间隔")
     heartbeat_interval: float = Field(default=5.0, description="心跳间隔")
+    networking_freq: int = Field(default=int(3e7), description="组网系统工作频率")
 
     active_recon_range: float = Field(default=3000.0, description="主动侦察范围")
     active_recon_width: float = Field(default=2.0 * np.pi, description="侦察宽度")
@@ -98,6 +99,12 @@ class SimulationConfig(BaseModel):
         max_topology_federate = len(Team)
         if self.n_topology_federate > max_topology_federate:
             self.n_topology_federate = max_topology_federate
+        for unit_data in self.unit_datas:
+            team_config = self.team_configs[unit_data.team]
+            for antenna in unit_data.antennas:
+                if antenna.type == AntennaType.OMNI:
+                    antenna.freq = int(team_config.networking_freq)
+            unit_data.antennas.refresh_cache()
         return self
 
 

@@ -13,6 +13,8 @@ class LinkShape:
         self.link = link
         self.from_unit = visualizer.unit_datas.uid_map[link.from_uid]
         self.to_unit = visualizer.unit_datas.uid_map[link.to_uid]
+        self.team_config = visualizer.config.team_configs[self.from_unit.team]
+        self.is_networking_link = link.freq == self.team_config.networking_freq
         self.color = TEAM_COLORS[self.from_unit.team]
         self.arrow = LineArrow(7, 30, 2, Color.BLACK)
 
@@ -44,13 +46,13 @@ class LinkShape:
             #     )
         # else:
             # 绘制连接线
-        if self.link.active:
-            pygame.draw.line(
-                self.visualizer.screen, Color.BLACK.alpha(0.3),
-                screen_pos_from, screen_pos_to, 2
-            )
-        else:
+        if self.is_networking_link:
             pygame.draw.line(
                 self.visualizer.screen, Color.BLACK.alpha(0.05),
                 screen_pos_from, screen_pos_to, 1
+            )
+        else:
+            pygame.draw.line(
+                self.visualizer.screen, Color.BLACK.alpha(0.3),
+                screen_pos_from, screen_pos_to, 2
             )

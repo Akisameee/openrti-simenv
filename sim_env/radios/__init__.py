@@ -29,7 +29,6 @@ def numba_warm_up() -> None:
         Position(118.5, 25.5, querier.query_point(118.5, 25.5)),
         Position(118.6, 25.6, querier.query_point(118.6, 25.6)),
     )
-    radio_manager.get_sinr()
 
 
 

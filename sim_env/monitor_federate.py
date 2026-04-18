@@ -16,7 +16,6 @@ from typing import Dict, List, Tuple, Set, Any, Optional
 
 from hla import HLAFederate
 from .interactions import (
-    TerminationEvent,
     SetWaypointRequest,
     AddWaypointRequest
 )
@@ -84,7 +83,6 @@ class MonitorFederate(HLAFederate):
 
     def terminate(self) -> None:
         if not self.terminated:
-            self.send(TerminationEvent())
             self.terminated = True
             logging.info("仿真环境终止运行")
 
@@ -126,7 +124,6 @@ class MonitorFederate(HLAFederate):
         self.bind_remove_instance(LinkData, self.link_datas.on_remove)
         self.bind_reflect_attributes(LinkData, self.link_datas.on_reflect)
 
-        self.register_interaction(TerminationEvent, publish=True, subscribe=False)
         self.register_interaction(SetWaypointRequest, publish=True, subscribe=False)
         self.register_interaction(AddWaypointRequest, publish=True, subscribe=False)
 

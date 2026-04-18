@@ -42,7 +42,7 @@ omni_antenna_kwargs = {
     "elevation_width": 1.0,
     "azimuth_decay": 0.0,
     "elevation_decay": 0.0,
-    "freq": 3e7
+    "freq": 0
 }
 
 transceive_antenna_kwargs = {
