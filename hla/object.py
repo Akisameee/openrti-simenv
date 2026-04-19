@@ -10,7 +10,7 @@ from typing import Dict, Optional, Set, Tuple, List, Any, ClassVar, Type, Union,
 
 from .base import HLABaseModel
 from .types import HLADataType, HLAvariableArray
-from .annotation import HLAObjectClassMetaField, HLAAttributeMetaField
+from .annotation import HLAObjectClassAnnotation, HLAAttributeAnnotation
 from .record import HLAFixedRecord
 from .xml_builder import FOMRegistry
 
@@ -19,8 +19,8 @@ T = TypeVar("T", bound="HLAObject")
 
 
 class HLAObject(HLABaseModel):
-    __hla_meta__: ClassVar[HLAObjectClassMetaField]
-    __hla_attr_metas__: ClassVar[Dict[str, HLAAttributeMetaField]]
+    __hla_meta__: ClassVar[HLAObjectClassAnnotation]
+    __hla_attr_metas__: ClassVar[Dict[str, HLAAttributeAnnotation]]
 
     _handle: ClassVar[Optional[ObjectClassHandle]] = None
     _instance_handle: Optional[ObjectInstanceHandle] = None
@@ -149,18 +149,19 @@ class HLAObject(HLABaseModel):
         self,
         ambassador: RTIambassador,
         attributes: Union[str, Set[str], Set[AttributeHandle]],
+        tag: bytes = b"",
         target_time: Optional[float] = None
     ) -> None:
         if target_time is None:
             ambassador.updateAttributeValues(
                 self._instance_handle,
                 self.encode(attributes),
-                b""
+                tag
             )
         else:
             ambassador.updateAttributeValues(
                 self._instance_handle,
                 self.encode(attributes),
-                b"",
+                tag,
                 target_time
             )

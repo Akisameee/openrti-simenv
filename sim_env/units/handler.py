@@ -8,7 +8,8 @@ from rti1516e import (
 
 )
 import logging
-from typing import TYPE_CHECKING, Callable, Dict, List, Set, Tuple, Optional
+from collections.abc import Iterator, MutableMapping
+from typing import TYPE_CHECKING, Callable, Dict, List, Set, Tuple, Optional, Union
 if TYPE_CHECKING:
     from ..unit_federate import UnitFederate
 
@@ -17,47 +18,50 @@ from .base import UnitData, UnitType
 from ..base import Team
 
 
-class IDProxy:
-    def __init__(self):
-        self._uid_map: Dict[int, UnitData] = {}
-
-    def __getitem__(self, uid: str) -> Optional[UnitData]:
-        return self._uid_map.get(uid)
-    
-    def __contains__(self, uid: str) -> bool:
-        return uid in self._uid_map
-    
-    def _set(self, unit_data: UnitData) -> None:
-        self._uid_map[unit_data.uid] = unit_data
-
-    def _pop(self, unit_data: UnitData) -> None:
-        self._uid_map.pop(unit_data.uid, None)
-
-
-class UnitDataHandler(dict[ObjectInstanceHandle, Optional[UnitData]]):
+class UnitDataHandler(MutableMapping[ObjectInstanceHandle, Optional[UnitData]]):
     def __init__(
         self,
         unit_datas: List[UnitData] = None,
         after_discover: Optional[Callable[[ObjectInstanceHandle], None]] = None,
-        after_reflect_init: Optional[Callable[[UnitData], None]] = None,
+        after_add: Optional[Callable[[UnitData], None]] = None,
         after_reflect: Optional[Callable[[UnitData, Dict[AttributeHandle, bytes]], None]] = None,
         after_remove: Optional[Callable[[UnitData], None]] = None,
     ):
         super().__init__()
-        self.uid_map = IDProxy()
-        if unit_datas is not None:
-            for unit_data in unit_datas:
-                self.uid_map._set(unit_data)
+        self._data: Dict[ObjectInstanceHandle, Optional[UnitData]] = {}
+        self.uid_map: Dict[int, UnitData] = {unit_data.uid: unit_data for unit_data in (unit_datas or [])}
         self.after_discover = after_discover
-        self.after_reflect_init = after_reflect_init
+        self.after_add = after_add
         self.after_reflect = after_reflect
         self.after_remove = after_remove
 
     @property
     def available_units(self) -> List[UnitData]:
-        return [
-            unit for unit in self.values() if unit is not None
-        ]
+        return [unit for unit in self.values() if unit is not None]
+    
+    def __getitem__(self, key: Union[ObjectInstanceHandle, int]) -> Optional[UnitData]:
+        if isinstance(key, int): return self.uid_map.get(key)
+        elif isinstance(key, ObjectInstanceHandle): return self._data[key]
+        else: raise KeyError("Key must be an ObjectInstanceHandle or int")
+
+    def __setitem__(self, key: ObjectInstanceHandle, value: Optional[UnitData]) -> None:
+        if value is not None and not isinstance(value, UnitData):
+            raise ValueError("Value must be an instance of UnitData or None")
+        self._data[key] = value
+        if value is not None:
+            self.uid_map[value.uid] = value
+
+    def __delitem__(self, key: Union[ObjectInstanceHandle, int]) -> None:
+        unit_data = self._data.get(key)
+        if unit_data is not None:
+            self.uid_map.pop(unit_data.uid, None)
+        del self._data[key]
+
+    def __iter__(self) -> Iterator[ObjectInstanceHandle]:
+        return iter(self._data)
+
+    def __len__(self) -> int:
+        return len(self._data)
 
     def get_units(
         self,
@@ -94,9 +98,6 @@ class UnitDataHandler(dict[ObjectInstanceHandle, Optional[UnitData]]):
         logging.info(f"移除节点实例: {handle}")
         instance = self.pop(handle, None)
         if instance is not None:
-            self.uid_map._pop(instance)
-            if hasattr(federate, "units") and instance.uid in federate.units:
-                del federate.units[instance.uid]
             if self.after_remove:
                 self.after_remove(instance)
         return instance
@@ -112,12 +113,11 @@ class UnitDataHandler(dict[ObjectInstanceHandle, Optional[UnitData]]):
                 instance = UnitData.from_attrs(attr_values, handle)
                 self[handle] = instance
                 if hasattr(instance, "uid"):
-                    self.uid_map._set(instance)
                     logging.debug(f"已创建节点实例: {instance.uid}")
                 else:
                     logging.error(f"无效的节点实例: {instance}")
-                if self.after_reflect_init:
-                    self.after_reflect_init(instance)
+                if self.after_add:
+                    self.after_add(instance)
             else:
                 instance = self[handle]
                 instance.decode(attr_values)

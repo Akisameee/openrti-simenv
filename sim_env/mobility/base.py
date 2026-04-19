@@ -9,16 +9,16 @@ from pyproj import Transformer
 
 from hla import (
     HLAFixedRecord,
-    HLARecordMetaField,
-    HLARecordFieldMetaField,
+    HLARecordAnnotation,
+    HLARecordFieldAnnotation,
     HLAfloat64BE
 )
 
-class Position(HLAFixedRecord, meta_field=HLARecordMetaField()):
+class Position(HLAFixedRecord, meta_field=HLARecordAnnotation()):
     """坐标"""
-    lon: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE)]
-    lat: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE)]
-    alt: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE)]
+    lon: Annotated[float, HLARecordFieldAnnotation(HLAfloat64BE)]
+    lat: Annotated[float, HLARecordFieldAnnotation(HLAfloat64BE)]
+    alt: Annotated[float, HLARecordFieldAnnotation(HLAfloat64BE)]
     _enu_cached: Optional[Tuple[float, float, float]] = PrivateAttr(default=None)
     
     _lla_to_utm: ClassVar[Transformer] = Transformer.from_crs("EPSG:4326", "EPSG:32650", always_xy=True)
@@ -121,11 +121,11 @@ class Position(HLAFixedRecord, meta_field=HLARecordMetaField()):
             "alt": float(self.alt)
         }
 
-class Attitude(HLAFixedRecord, meta_field=HLARecordMetaField()):
+class Attitude(HLAFixedRecord, meta_field=HLARecordAnnotation()):
     """姿态"""
-    roll: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE)]
-    pitch: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE)]
-    yaw: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE)]
+    roll: Annotated[float, HLARecordFieldAnnotation(HLAfloat64BE)]
+    pitch: Annotated[float, HLARecordFieldAnnotation(HLAfloat64BE)]
+    yaw: Annotated[float, HLARecordFieldAnnotation(HLAfloat64BE)]
     # rpy旋转顺序, 大写表示内旋, 小写表示外旋
     rot_seq: Literal["ZYX", "XYZ", "zyx", "xyz"] = Field(default="ZYX", exclude=True)
     _init_heading: ClassVar[List[float]] = [1.0, 0.0, 0.0]
@@ -226,7 +226,7 @@ class Attitude(HLAFixedRecord, meta_field=HLARecordMetaField()):
         }
 
 
-class Pose(Attitude, Position, meta_field=HLARecordMetaField()):
+class Pose(Attitude, Position, meta_field=HLARecordAnnotation()):
     """位置姿态"""
     def __eq__(self, other: "Pose"):
         if hasattr(other, "lla"): same_lla = self.lla == other.lla

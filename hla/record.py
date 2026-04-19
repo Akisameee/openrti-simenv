@@ -11,7 +11,7 @@ from typing import Dict, Optional, Set, Tuple, List, Any, ClassVar, Type, TypeVa
 
 from .base import HLABaseModel
 from .types import HLADataType
-from .annotation import HLARecordMetaField, HLARecordFieldMetaField
+from .annotation import HLARecordAnnotation, HLARecordFieldAnnotation
 from .xml_builder import FOMRegistry
     
 
@@ -34,8 +34,8 @@ class RecordStructAdapter(cs.Adapter):
     
 
 class HLAFixedRecord(HLABaseModel):
-    __hla_meta__: ClassVar[HLARecordMetaField]
-    __hla_attr_metas__: ClassVar[Dict[str, HLARecordFieldMetaField]]
+    __hla_meta__: ClassVar[HLARecordAnnotation]
+    __hla_attr_metas__: ClassVar[Dict[str, HLARecordFieldAnnotation]]
     _handle: ClassVar[Optional[AttributeHandle]] = None
     _construct: cs.Construct
 

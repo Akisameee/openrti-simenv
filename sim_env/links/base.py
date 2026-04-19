@@ -5,8 +5,8 @@ from ..base import Team, ProtocolType
 from ..utils import NamedEnumMixin
 from hla import (
     HLAObject,
-    HLAObjectClassMetaField,
-    HLAAttributeMetaField,
+    HLAObjectClassAnnotation,
+    HLAAttributeAnnotation,
     HLAinteger32BE,
     HLAfloat64BE,
     HLAboolean,
@@ -16,44 +16,44 @@ from hla import (
 )
 
 
-class LinkData(HLAObject, meta_field=HLAObjectClassMetaField()):
-    name: Annotated[Optional[str], HLAAttributeMetaField(
+class LinkData(HLAObject, meta_field=HLAObjectClassAnnotation()):
+    name: Annotated[Optional[str], HLAAttributeAnnotation(
         HLAunicodeString,
         order="Receive",
         semantics="链路名称"
     )] = Field(None)
-    from_uid: Annotated[int, HLAAttributeMetaField(
+    from_uid: Annotated[int, HLAAttributeAnnotation(
         HLAinteger32BE,
         order="Receive",
         semantics="起始节点ID"
     )]
-    to_uid: Annotated[int, HLAAttributeMetaField(HLAinteger32BE, order="Receive", semantics="目标节点ID")]
-    protocol_type: Annotated[ProtocolType, HLAAttributeMetaField(
+    to_uid: Annotated[int, HLAAttributeAnnotation(HLAinteger32BE, order="Receive", semantics="目标节点ID")]
+    protocol_type: Annotated[ProtocolType, HLAAttributeAnnotation(
         ProtocolType,
         order="Receive",
         semantics="链路协议类型"
     )]
-    distance: Annotated[Optional[float], HLAAttributeMetaField(
+    distance: Annotated[Optional[float], HLAAttributeAnnotation(
         HLAfloat64BE,
         order="Receive",
         semantics="距离"
     )] = Field(None)
-    active: Annotated[bool, HLAAttributeMetaField(
+    active: Annotated[bool, HLAAttributeAnnotation(
         HLAboolean,
         order="Receive",
         semantics="是否被当前拓扑激活"
     )] = False
-    freq: Annotated[int, HLAAttributeMetaField(
+    freq: Annotated[int, HLAAttributeAnnotation(
         HLAinteger32BE,
         order="Receive",
         semantics="工作频率"
     )]
-    path_loss: Annotated[Optional[float], HLAAttributeMetaField(
+    path_loss: Annotated[Optional[float], HLAAttributeAnnotation(
         HLAfloat64BE,
         order="Receive",
         semantics="路损"
     )] = Field(None)
-    sinr: Annotated[Optional[float], HLAAttributeMetaField(
+    sinr: Annotated[Optional[float], HLAAttributeAnnotation(
         HLAfloat64BE,
         order="Receive",
         semantics="信噪比"

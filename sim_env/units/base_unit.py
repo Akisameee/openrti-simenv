@@ -141,23 +141,23 @@ class BaseUnit:
     #         ptr = self.link_ptrs[link.edge]
     #         return self.freq_hop_tables[link.freq_band].get_freq(ptr)
 
-    def on_link_active(self, link_data: "LinkData") -> None:
-        """链路激活回调"""
-        idx, trx = self.data.antennas.get_available_trx()
-        if trx is not None:
-            target_uid = link_data.to_uid if link_data.from_uid == self.data.uid else link_data.from_uid
-            self.data.antennas.set_channel(idx, link_data.freq, target_uid)
-            self.antenna_map[link_data.edge] = idx
-            logging.info(f"{self.data.name} 为链路 {link_data.edge} 分配天线 {idx} 频率 {link_data.freq} Hz")
-        else: logging.warning(f"{self.data.name} 没有可用的天线来激活链路 {link_data.edge}")
+    # def on_link_active(self, link_data: "LinkData") -> None:
+    #     """链路激活回调"""
+    #     idx, trx = self.data.antennas.get_available_trx()
+    #     if trx is not None:
+    #         target_uid = link_data.to_uid if link_data.from_uid == self.data.uid else link_data.from_uid
+    #         self.data.antennas.set_channel(idx, link_data.freq, target_uid)
+    #         self.antenna_map[link_data.edge] = idx
+    #         logging.info(f"{self.data.name} 为链路 {link_data.edge} 分配天线 {idx} 频率 {link_data.freq} Hz")
+    #     else: logging.warning(f"{self.data.name} 没有可用的天线来激活链路 {link_data.edge}")
 
-    def on_link_inactive(self, link_data: "LinkData") -> None:
-        """链路失效回调"""
-        idx = self.antenna_map.pop(link_data.edge, None)
-        if idx is not None:
-            self.data.antennas.unset_channel(idx)
-            logging.info(f"{self.data.name} 为链路 {link_data.edge} 取消分配天线 {idx}")
-        else: logging.warning(f"{self.data.name} 没有给链路 {link_data.edge} 分配天线")
+    # def on_link_inactive(self, link_data: "LinkData") -> None:
+    #     """链路失效回调"""
+    #     idx = self.antenna_map.pop(link_data.edge, None)
+    #     if idx is not None:
+    #         self.data.antennas.unset_channel(idx)
+    #         logging.info(f"{self.data.name} 为链路 {link_data.edge} 取消分配天线 {idx}")
+    #     else: logging.warning(f"{self.data.name} 没有给链路 {link_data.edge} 分配天线")
 
     # def update_link(self, link: 'Link') -> None:
     #     """更新链路"""
@@ -210,7 +210,8 @@ class BaseUnit:
         if not self.alive:
             self.set_state(UnitState.DESTROYED)
             logging.info(f"{self.data.name} 已被摧毁")
-        if int(self.federate.time / self.config.update_interval) % self.heartbeat_count == self.data.uid:
+        timestep = int(self.federate.time / self.config.update_interval)
+        if timestep % self.heartbeat_count == self.data.uid % self.heartbeat_count:
             self.heartbeat()
         self.topology_manager.update()
 
@@ -405,7 +406,7 @@ class BaseUnit:
             self.data.antennas.unset_channel(antenna_idx)
             self.active_incident_edges.discard(edge)
             changed = True
-            logging.info(f"{self.data.name} 释放拓扑链路 {edge} 的天线 {antenna_idx}")
+            logging.debug(f"{self.data.name} 释放拓扑链路 {edge} 的天线 {antenna_idx}")
 
         for to_uid, freq in sorted(desired_links.items()):
             edge = (self.data.uid, to_uid)
@@ -425,7 +426,7 @@ class BaseUnit:
                     continue
                 self.antenna_map[edge] = antenna_idx
                 changed = True
-                logging.info(f"{self.data.name} 为拓扑链路 {edge} 分配天线 {antenna_idx}")
+                logging.debug(f"{self.data.name} 为拓扑链路 {edge} 分配天线 {antenna_idx}")
 
             antenna = self.data.antennas[antenna_idx]
             if antenna.freq != freq or antenna.target_uid != to_uid:

@@ -23,6 +23,7 @@ class SimpleTopologyManager(BaseTopologyManager):
     def __init__(self, unit) -> None:
         super().__init__(unit)
         self.max_comm_range = unit.config.max_comm_range
+        self.networking_freq = int(self.unit.team_config.networking_freq)
         self.heartbeat_positions: Dict[int, Pose] = {}
         self.topology_message: TopologyMessage = self.topology_message_cls()
         self.last_update_time: float = float("-inf")
@@ -143,9 +144,6 @@ class SimpleTopologyManager(BaseTopologyManager):
         self.topology_message = topology_message
         self.unit.apply_topology_message(topology_message)
 
-    def get_networking_freq(self) -> int:
-        return int(self.unit.team_config.networking_freq)
-
     def get_transceiver_freq(self, unit_data_from: UnitData, unit_data_to: UnitData) -> int:
         from ..configs.base import FREQ_BANDS
 
@@ -171,6 +169,7 @@ class SimpleTopologyManager(BaseTopologyManager):
         if freq_band.name not in self._freq_pool_cache:
             self._freq_pool_cache[freq_band.name] = [
                 int(freq) for freq in freq_band.interval_split().tolist()
+                if int(freq) != self.networking_freq
             ]
         return random.choice(self._freq_pool_cache[freq_band.name])
 
@@ -228,18 +227,19 @@ class SimpleTopologyManager(BaseTopologyManager):
                 to_uids=[],
                 cast_type=CastType.BROADCAST,
                 next_hops=[],
-                freq=self.get_networking_freq(),
+                freq=self.networking_freq,
                 message_type=MessageType.TOPOLOGY,
                 payload=payload,
             ),
             target_time=start_time,
         )
-        logging.debug(
+        logging.info(
             "%s 广播拓扑消息, nodes=%d edges=%d",
             self.unit.data.name,
             topology_graph.number_of_nodes(),
             topology_graph.number_of_edges(),
         )
+        self.on_receive_topology(topology_message)
         return topology_message
 
 

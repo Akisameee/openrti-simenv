@@ -1,4 +1,5 @@
 import logging
+import construct as cs
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field, computed_field, PrivateAttr
 from typing import TYPE_CHECKING, List, Tuple, Dict, Optional, Annotated
@@ -13,8 +14,8 @@ from hla import (
     HLAinteger32BE,
     HLAfloat64BE,
     HLAvariableArray,
-    HLARecordMetaField,
-    HLARecordFieldMetaField
+    HLARecordAnnotation,
+    HLARecordFieldAnnotation
 )
 from sim_env.mobility import *
 from sim_env.utils import NamedEnumMixin, PydanticListMixin
@@ -36,20 +37,24 @@ def random_attitude() -> Attitude:
         yaw=np.random.uniform(-np.pi, np.pi)
     )
 
-class Antenna(HLAFixedRecord, meta_field=HLARecordMetaField()):
-    type: Annotated[AntennaType, HLARecordFieldMetaField(AntennaType, semantics="天线类型")]
-    attitude: Annotated[Attitude, HLARecordFieldMetaField(Attitude, semantics="天线姿态")] = Field(default_factory=random_attitude)
-    transmit_power: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE, semantics="功率 (dBm)")] = Field(15.0)
-    max_gain: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE, semantics="最大增益 (dBi)")] = Field(5.0)
-    min_gain: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE, semantics="最小增益 (dBi)")] = Field(-13.5)
-    azimuth_width: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE, semantics="方位角主瓣宽度 (弧度制)")] = Field(1.5)
-    elevation_width: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE, semantics="俯仰角主瓣宽度 (弧度制)")] = Field(1.0)
-    azimuth_decay: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE, semantics="方位角旁瓣衰减因子")] = Field(0.5)
-    elevation_decay: Annotated[float, HLARecordFieldMetaField(HLAfloat64BE, semantics="俯仰角旁瓣衰减因子")] = Field(0.5)
+class Antenna(HLAFixedRecord, meta_field=HLARecordAnnotation()):
+    type: Annotated[AntennaType, HLARecordFieldAnnotation(AntennaType, semantics="天线类型")]
+    attitude: Annotated[Attitude, HLARecordFieldAnnotation(Attitude, semantics="天线姿态")] = Field(default_factory=random_attitude)
+    transmit_power: Annotated[float, HLARecordFieldAnnotation(HLAfloat64BE, semantics="功率 (dBm)")] = Field(15.0)
+    max_gain: Annotated[float, HLARecordFieldAnnotation(HLAfloat64BE, semantics="最大增益 (dBi)")] = Field(5.0)
+    min_gain: Annotated[float, HLARecordFieldAnnotation(HLAfloat64BE, semantics="最小增益 (dBi)")] = Field(-13.5)
+    azimuth_width: Annotated[float, HLARecordFieldAnnotation(HLAfloat64BE, semantics="方位角主瓣宽度 (弧度制)")] = Field(1.5)
+    elevation_width: Annotated[float, HLARecordFieldAnnotation(HLAfloat64BE, semantics="俯仰角主瓣宽度 (弧度制)")] = Field(1.0)
+    azimuth_decay: Annotated[float, HLARecordFieldAnnotation(HLAfloat64BE, semantics="方位角旁瓣衰减因子")] = Field(0.5)
+    elevation_decay: Annotated[float, HLARecordFieldAnnotation(HLAfloat64BE, semantics="俯仰角旁瓣衰减因子")] = Field(0.5)
 
-    freq: Annotated[int, HLARecordFieldMetaField(HLAinteger32BE, semantics="工作频率")] = Field(0)
-    target_uid: Annotated[int, HLARecordFieldMetaField(HLAinteger32BE, semantics="当前指向的目标节点ID")] = Field(-1)
+    freq: Annotated[int, HLARecordFieldAnnotation(HLAinteger32BE, semantics="工作频率")] = Field(0)
+    target_uid: Annotated[int, HLARecordFieldAnnotation(HLAinteger32BE, semantics="当前指向的目标节点ID")] = Field(-1)
     model_config: ConfigDict = ConfigDict(arbitrary_types_allowed=True)
+
+    @property
+    def working(self) -> bool:
+        return self.freq != 0
 
     def get_gain(self, azimuth: float, elevation: float) -> float:
         if self.type == AntennaType.OMNI:
@@ -91,14 +96,32 @@ class Antenna(HLAFixedRecord, meta_field=HLARecordMetaField()):
         return self.get_gain(azimuth, elevation)
     
 class AntennaManager(list[Antenna], PydanticListMixin):
+    _construct: cs.Construct
 
     def __init__(self, antennas: List[Antenna]) -> None:
         super().__init__(antennas)
-        # self.freq_hop_tables: Dict[FrequencyBand, FrequencyHopTable] = unit.freq_hop_tables
-        # self.antennas: List[Antenna] = unit.antennas
-
-        self._available_tx_rx = None
+        self._update_target: List[Tuple[Antenna, Antenna]] = []
         self.refresh_cache()
+
+    @classmethod
+    def decode(cls, b: bytes, target: Optional[List[Antenna]] = None) -> List[Antenna]:
+        if target is None:
+            return cls(cls._construct.parse(b))
+
+        prev_states = [antenna.model_copy() for antenna in target]
+        antennas: List[Antenna] = cls._construct.parse(b, target=target)
+
+        if isinstance(target, cls):
+            target._update_target.clear()
+            for prev_antenna, antenna in zip(prev_states, antennas):
+                if prev_antenna.target_uid != antenna.target_uid or \
+                    prev_antenna.freq != antenna.freq:
+                    target._update_target.append((prev_antenna, antenna.model_copy()))
+
+        target[:] = antennas
+        if isinstance(target, cls):
+            target.refresh_cache()
+        return target
 
     def _filter_antennas(self, antenna_type: AntennaType) -> List[Antenna]:
         return [antenna for antenna in self if antenna.type == antenna_type]
@@ -162,29 +185,22 @@ class AntennaManager(list[Antenna], PydanticListMixin):
             antenna.get_gain(azimuth, elevation) 
             for antenna in rx_antennas
         )
-    
-    def get_available_trx(self) -> Optional[Tuple[int, Antenna]]:
-        """获取可用的收发天线"""
-        for idx, trx in enumerate(self._all_tx_like):
-            if trx.freq == 0:
-                return idx, trx
-        return None
 
     def set_channel(self, idx: int, freq: int, target_uid: int) -> None:
         """为目标分配信道"""
         if idx >= len(self): raise IndexError(f"天线索引 {idx} 超出范围")
         self[idx].freq = freq
         self[idx].target_uid = target_uid
-        self._tx_freq_index = self._build_freq_index(self._all_tx_like)
-        self._rx_freq_index = self._build_freq_index(self._all_rx_like)
+        self._tx_freq_index[freq].append(self[idx])
+        self._rx_freq_index[freq].append(self[idx])
     
     def unset_channel(self, idx: int) -> None:
         """取消天线信道"""
         if 0 <= idx < len(self):
+            self._tx_freq_index[self[idx].freq].remove(self[idx])
+            self._rx_freq_index[self[idx].freq].remove(self[idx])
             self[idx].freq = 0
             self[idx].target_uid = -1
-            self._tx_freq_index = self._build_freq_index(self._all_tx_like)
-            self._rx_freq_index = self._build_freq_index(self._all_rx_like)
         else:
             raise IndexError(f"天线索引 {idx} 超出范围")
 

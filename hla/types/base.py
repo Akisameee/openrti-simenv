@@ -13,11 +13,9 @@ class HLADataType(Protocol):
 
 class HLAPrimitiveDataType:
     _construct: cs.Construct
-
     @classmethod
     def encode(cls, value: Any) -> bytes:
         return cls._construct.build(value)
-    
     @classmethod
     def decode(cls, b: bytes) -> Any:
         return cls._construct.parse(b)

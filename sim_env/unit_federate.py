@@ -54,19 +54,20 @@ class UnitFederate(HLAFederate):
         self.handle: Optional[FederateHandle] = None
 
         self.unit_datas: UnitDataHandler = UnitDataHandler(
-            after_reflect_init=self.after_unit_reflect_init
+            after_add=self.after_unit_add,
+            after_remove=self.after_unit_remove
         )
         self.units: Dict[int, BaseUnit] = {}
         
         self.barrier = barrier
         self.terminated: bool = False
 
-    def _manages_unit(self, unit: Union[int, UnitData]) -> bool:
-        if isinstance(unit, int): return unit % self.config.n_unit_federate == self.fid
-        else: return unit.uid % self.config.n_unit_federate == self.fid
+    def manages(self, data: Union[int, UnitData]) -> bool:
+        if isinstance(data, int): return data % self.config.n_unit_federate == self.fid
+        else: return data.uid % self.config.n_unit_federate == self.fid
 
-    def after_unit_reflect_init(self, unit_data: UnitData) -> None:
-        if self._manages_unit(unit_data):
+    def after_unit_add(self, unit_data: UnitData) -> None:
+        if self.manages(unit_data):
             # 从 MonitorFederate 接管实例属性的所有权
             self.aquire_attr_ownership(
                 unit_data,
@@ -75,6 +76,10 @@ class UnitFederate(HLAFederate):
             )
             unit = BaseUnit.from_data(self, unit_data)
             self.units[unit.data.uid] = unit
+    
+    def after_unit_remove(self, unit_data: UnitData) -> None:
+        if self.manages(unit_data):
+            self.units.pop(unit_data.uid, None)
     
     def add_unit(self, unit_data: UnitData) -> None:
         self.register_instance(unit_data)

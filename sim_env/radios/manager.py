@@ -117,8 +117,8 @@ class RadioManager:
                 max(1.0, from_pos.alt - float(elevations[0])),
                 to_antenna_gain, from_antenna_gain, FlagVP
             )
-        except Exception as e:
-            self.env.logger.error(f"bt_loss error: {e}")
+        except Exception:
+            logging.exception(f"bt_loss error")
             path_loss = tl_free_space(GHz, distance / 1000)
         return max(0.0, path_loss)
 

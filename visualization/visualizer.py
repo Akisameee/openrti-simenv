@@ -53,12 +53,12 @@ class PygameVisualizer(MonitorFederate):
 
         self.unit_datas: UnitDataHandler = UnitDataHandler(
             config.unit_datas,
-            after_reflect_init=self.after_unit_data_reflect_init,
+            after_add=self.after_unit_data_reflect_init,
             after_remove=self.after_unit_data_remove,
         )
         self.link_datas: LinkDataHandler = LinkDataHandler(
             config.link_datas,
-            after_reflect_init=self.after_link_data_reflect_init,
+            after_add=self.after_link_data_reflect_init,
             after_remove=self.after_link_data_remove,
         )
         self.unit_shapes: Dict[int, UnitShape] = {}

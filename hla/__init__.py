@@ -2,16 +2,16 @@ import rti1516e
 
 from .base import (
     HLABaseModel,
-    HLAMetaField,
+    HLAAnnotation,
 )
 
 from .annotation import (
-    HLAObjectClassMetaField,
-    HLAAttributeMetaField,
-    HLAInteractionClassMetaField,
-    HLAParameterMetaField,
-    HLARecordMetaField,
-    HLARecordFieldMetaField
+    HLAObjectClassAnnotation,
+    HLAAttributeAnnotation,
+    HLAInteractionClassAnnotation,
+    HLAParameterAnnotation,
+    HLARecordAnnotation,
+    HLARecordFieldAnnotation
 )
 
 from .types import (
@@ -51,14 +51,14 @@ __all__ = [
     "rti1516e",
 
     "HLABaseModel",
-    "HLAMetaField",
+    "HLAAnnotation",
 
-    "HLAObjectClassMetaField",
-    "HLAAttributeMetaField",
-    "HLAInteractionClassMetaField",
-    "HLAParameterMetaField",
-    "HLARecordMetaField",
-    "HLARecordFieldMetaField",
+    "HLAObjectClassAnnotation",
+    "HLAAttributeAnnotation",
+    "HLAInteractionClassAnnotation",
+    "HLAParameterAnnotation",
+    "HLARecordAnnotation",
+    "HLARecordFieldAnnotation",
     
     "HLADataType",
     "HLAinteger32BE",

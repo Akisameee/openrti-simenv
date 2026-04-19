@@ -50,7 +50,7 @@ class MobilityFederate(HLAFederate):
         self.querier = AsterGDEMQuerier()
 
         self.unit_datas: UnitDataHandler = UnitDataHandler(
-            after_reflect_init=self.after_reflect_init,
+            after_add=self.after_reflect_init,
             after_reflect=self.after_reflect,
         )
 

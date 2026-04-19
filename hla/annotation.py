@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from typing import Optional, Annotated, Literal, Union, Type
 
 from .types.base import HLADataType
-from .base import HLAMetaField
+from .base import HLAAnnotation
 
 
 HLADimensionNormalizationType = Literal["linear"]
@@ -10,7 +10,7 @@ HLADimensionValueType = Union[Literal["Excluded"], str]
 
 
 @dataclass
-class HLADimensionMetaField(HLAMetaField):
+class HLADimensionAnnotation(HLAAnnotation):
     name: str
     data_type: Type[HLADataType]
     upper_bound: Optional[int] = None
@@ -21,18 +21,18 @@ class HLADimensionMetaField(HLAMetaField):
 HLAUpdateType = Literal["Static", "Periodic", "Conditional", "NA"]
 HLAOwnershipType = Literal["Divest", "Acquire", "DivestAcquire", "NoTransfer"]
 HLASharingType = Literal["Publish", "Subscribe", "PublishSubscribe", "Neither"]
-HLADimensionsType = Union[Literal["NA"], HLADimensionMetaField]
+HLADimensionsType = Union[Literal["NA"], HLADimensionAnnotation]
 HLATransportationType = Literal["HLAreliable", "HLAbestEffort"]
 HLAOrderType = Literal["Receive", "TimeStamp"]
 
 
 @dataclass
-class HLAObjectClassMetaField(HLAMetaField):
+class HLAObjectClassAnnotation(HLAAnnotation):
     semantics: Optional[str] = None
 
 
 @dataclass
-class HLAAttributeMetaField(HLAMetaField):
+class HLAAttributeAnnotation(HLAAnnotation):
     data_type: Type[HLADataType]
     update_type: HLAUpdateType = "Static"
     ownership: HLAOwnershipType = "DivestAcquire"
@@ -44,7 +44,7 @@ class HLAAttributeMetaField(HLAMetaField):
 
 
 @dataclass
-class HLAInteractionClassMetaField(HLAMetaField):
+class HLAInteractionClassAnnotation(HLAAnnotation):
     sharing: HLASharingType = "PublishSubscribe"
     transportation: HLATransportationType = "HLAreliable"
     order: HLAOrderType = "TimeStamp"
@@ -52,7 +52,7 @@ class HLAInteractionClassMetaField(HLAMetaField):
 
 
 @dataclass
-class HLAParameterMetaField(HLAMetaField):
+class HLAParameterAnnotation(HLAAnnotation):
     data_type: Type[HLADataType]
     semantics: Optional[str] = None
 
@@ -62,13 +62,13 @@ HLAvariableArrayEncodingType = Literal["HLAvariableArray"]
 
 
 @dataclass
-class HLARecordMetaField(HLAMetaField):
+class HLARecordAnnotation(HLAAnnotation):
     encoding: HLARecordEncodingType = "HLAfixedRecord"
     semantics: Optional[str] = None
 
 
 @dataclass
-class HLARecordFieldMetaField(HLAMetaField):
+class HLARecordFieldAnnotation(HLAAnnotation):
     data_type: Type[HLADataType]
     semantics: Optional[str] = None
 
@@ -76,7 +76,7 @@ HLAVariableArrayCardinalityType = Literal["Dynamic"]
 
 
 @dataclass
-class HLAVariableArrayMetaField(HLAMetaField):
+class HLAVariableArrayAnnotation(HLAAnnotation):
     data_type: Type[HLADataType]
     cardinality: HLAVariableArrayCardinalityType = "Dynamic"
     encoding: HLAvariableArrayEncodingType = "HLAvariableArray"

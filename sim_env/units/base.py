@@ -5,8 +5,8 @@ from ..base import Team, ProtocolType
 from ..utils import NamedEnumMixin
 from hla import (
     HLAObject,
-    HLAObjectClassMetaField,
-    HLAAttributeMetaField,
+    HLAObjectClassAnnotation,
+    HLAAttributeAnnotation,
     HLAinteger32BE,
     HLAunicodeString,
     HLAIntEnumDataType,
@@ -32,51 +32,50 @@ class UnitState(NamedEnumMixin, HLAIntEnumDataType):
     EXECUTING = 3
     DESTROYED = 4
 
-Antennas = HLAvariableArray[Antenna]
-Antennas._container_type = AntennaManager
+Antennas = HLAvariableArray[Antenna, AntennaManager]
 
-class UnitData(HLAObject, meta_field=HLAObjectClassMetaField()):
-    uid: Annotated[int, HLAAttributeMetaField(
+class UnitData(HLAObject, meta_field=HLAObjectClassAnnotation()):
+    uid: Annotated[int, HLAAttributeAnnotation(
         HLAinteger32BE,
         order="Receive",
         semantics="节点ID"
     )]
-    name: Annotated[Optional[str], HLAAttributeMetaField(
+    name: Annotated[Optional[str], HLAAttributeAnnotation(
         HLAunicodeString,
         order="Receive",
         semantics="节点名称"
     )] = Field(default=None)
-    team: Annotated[Team, HLAAttributeMetaField(
+    team: Annotated[Team, HLAAttributeAnnotation(
         Team,
         order="Receive",
         semantics="节点所属队伍"
     )]
-    type: Annotated[UnitType, HLAAttributeMetaField(
+    type: Annotated[UnitType, HLAAttributeAnnotation(
         UnitType,
         order="Receive",
         semantics="节点类型"
     )] = Field(default=UnitType.BASE)
-    state: Annotated[UnitState, HLAAttributeMetaField(
+    state: Annotated[UnitState, HLAAttributeAnnotation(
         UnitState,
         order="Receive",
         semantics="节点状态"
     )] = Field(default=UnitState.IDLE)
-    protocol_type: Annotated[ProtocolType, HLAAttributeMetaField(
+    protocol_type: Annotated[ProtocolType, HLAAttributeAnnotation(
         ProtocolType,
         order="Receive",
         semantics="链路协议类型"
     )] = Field(default=ProtocolType.BASE)
-    pose: Annotated[Pose, HLAAttributeMetaField(
+    pose: Annotated[Pose, HLAAttributeAnnotation(
         Pose,
         order="Receive",
         semantics="节点位置姿态"
     )]
-    target: Annotated[Optional[Pose], HLAAttributeMetaField(
+    target: Annotated[Optional[Pose], HLAAttributeAnnotation(
         Pose,
         order="Receive",
         semantics="节点目标"
     )] = Field(default=None)
-    antennas: Annotated[AntennaManager, HLAAttributeMetaField(
+    antennas: Annotated[AntennaManager, HLAAttributeAnnotation(
         Antennas,
         order="Receive",
         semantics="节点天线"

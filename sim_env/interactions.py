@@ -13,8 +13,8 @@ if TYPE_CHECKING:
 from hla import (
     HLAFederate,
     HLAInteraction,
-    HLAInteractionClassMetaField,
-    HLAParameterMetaField,
+    HLAInteractionClassAnnotation,
+    HLAParameterAnnotation,
     HLAfloat64BE,
     HLAinteger32BE,
     HLAbyte,
@@ -30,7 +30,7 @@ class RunningFederateProtocol(Protocol):
     terminated: bool
 
 
-class TerminationEvent(HLAInteraction, meta_field=HLAInteractionClassMetaField(order="TimeStamp")):
+class TerminationEvent(HLAInteraction, meta_field=HLAInteractionClassAnnotation(order="TimeStamp")):
     @classmethod
     def on_receive(cls, federate: RunningFederateProtocol, attr_values: Dict[ParameterHandle, bytes]) -> None:
         federate.terminated = True
@@ -42,9 +42,9 @@ class UnitDataFederateProtocol(Protocol):
     units: Dict[int, "BaseUnit"]
 
 
-class SetWaypointRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField(order="Receive")):
-    uids: Annotated[List[int], HLAParameterMetaField(HLAvariableArray[HLAinteger32BE])]
-    waypoint: Annotated[Position, HLAParameterMetaField(Position)]
+class SetWaypointRequest(HLAInteraction, meta_field=HLAInteractionClassAnnotation(order="Receive")):
+    uids: Annotated[List[int], HLAParameterAnnotation(HLAvariableArray[HLAinteger32BE])]
+    waypoint: Annotated[Position, HLAParameterAnnotation(Position)]
     @classmethod
     def on_receive(cls, federate: UnitDataFederateProtocol, attr_values: Dict[ParameterHandle, bytes]) -> None:
         instance = cls.from_attrs(attr_values)
@@ -57,9 +57,9 @@ class SetWaypointRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField
         if uids: logging.info(f"设置路径点: {uids} -> {instance.waypoint}")
 
 
-class AddWaypointRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField(order="Receive")):
-    uids: Annotated[List[int], HLAParameterMetaField(HLAvariableArray[HLAinteger32BE])]
-    waypoint: Annotated[Position, HLAParameterMetaField(Position)]
+class AddWaypointRequest(HLAInteraction, meta_field=HLAInteractionClassAnnotation(order="Receive")):
+    uids: Annotated[List[int], HLAParameterAnnotation(HLAvariableArray[HLAinteger32BE])]
+    waypoint: Annotated[Position, HLAParameterAnnotation(Position)]
     @classmethod
     def on_receive(cls, federate: UnitDataFederateProtocol, attr_values: Dict[ParameterHandle, bytes]) -> None:
         instance = cls.from_attrs(attr_values)
@@ -72,8 +72,8 @@ class AddWaypointRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField
         if uids: logging.info(f"添加路径点: {uids} -> {instance.waypoint}")
 
 
-class ArrivedTarget(HLAInteraction, meta_field=HLAInteractionClassMetaField(order="Receive")):
-    uid: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
+class ArrivedTarget(HLAInteraction, meta_field=HLAInteractionClassAnnotation(order="Receive")):
+    uid: Annotated[int, HLAParameterAnnotation(HLAinteger32BE)]
     @classmethod
     def on_receive(cls, federate: UnitDataFederateProtocol, attr_values: Dict[ParameterHandle, bytes]) -> None:
         instance = cls.from_attrs(attr_values)
@@ -90,44 +90,55 @@ class LinkFederateProtocol(Protocol):
     networking_links: "LinkHandler"
 
 
-class TransmitRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField(order="TimeStamp")):
-    time: Annotated[float, HLAParameterMetaField(HLAfloat64BE)]
-    from_uid: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
-    to_uids: Annotated[List[int], HLAParameterMetaField(HLAvariableArray[HLAinteger32BE])]
-    cast_type: Annotated[CastType, HLAParameterMetaField(CastType)]
-    next_hops: Annotated[List[int], HLAParameterMetaField(HLAvariableArray[HLAinteger32BE])]
-    freq: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
-    message_type: Annotated[MessageType, HLAParameterMetaField(MessageType)]
-    payload: Annotated[bytes, HLAParameterMetaField(HLAbyte)]
+class TransmitRequest(HLAInteraction, meta_field=HLAInteractionClassAnnotation(order="TimeStamp")):
+    time: Annotated[float, HLAParameterAnnotation(HLAfloat64BE)]
+    from_uid: Annotated[int, HLAParameterAnnotation(HLAinteger32BE)]
+    to_uids: Annotated[List[int], HLAParameterAnnotation(HLAvariableArray[HLAinteger32BE])]
+    cast_type: Annotated[CastType, HLAParameterAnnotation(CastType)]
+    next_hops: Annotated[List[int], HLAParameterAnnotation(HLAvariableArray[HLAinteger32BE])]
+    freq: Annotated[int, HLAParameterAnnotation(HLAinteger32BE)]
+    message_type: Annotated[MessageType, HLAParameterAnnotation(MessageType)]
+    payload: Annotated[bytes, HLAParameterAnnotation(HLAbyte)]
     @classmethod
     def on_receive(cls, federate: LinkFederateProtocol, attr_values: Dict[ParameterHandle, bytes]) -> None:
         instance = cls.from_attrs(attr_values)
+        # if instance.message_type in {MessageType.HEARTBEAT, MessageType.TOPOLOGY}:
+        #     links = federate.networking_links.get_uid_links(instance.freq, instance.from_uid)
+        # else:
+        #     links = federate.links.get_uid_links(instance.freq, instance.from_uid)
+        # for link in links:
+        #     if instance.message_type in {MessageType.HEARTBEAT, MessageType.TOPOLOGY}:
+        #         if link.data.from_uid == instance.from_uid:
+        #             link.transmit(instance, False)
+        #         elif link.data.to_uid == instance.from_uid:
+        #             link.transmit(instance, True)
+        #         continue
+        #     if link.data.to_uid in instance.next_hops and link.data.from_uid == instance.from_uid:
+        #         link.transmit(instance, False)
+        #     if link.data.from_uid in instance.next_hops and link.data.to_uid == instance.from_uid:
+        #         link.transmit(instance, True)
+
         if instance.message_type in {MessageType.HEARTBEAT, MessageType.TOPOLOGY}:
-            links = federate.networking_links.get_uid_links(instance.freq, instance.from_uid)
+            for link in federate.links.get_uid_links(instance.freq, instance.from_uid):
+                if link.data.from_uid == instance.from_uid: link.transmit(instance, False)
+                elif link.data.to_uid == instance.from_uid: link.transmit(instance, True)
         else:
-            links = federate.links.get_uid_links(instance.freq, instance.from_uid)
-        for link in links:
-            if instance.message_type in {MessageType.HEARTBEAT, MessageType.TOPOLOGY}:
-                if link.data.from_uid == instance.from_uid:
+            for link in federate.links.get_uid_links(instance.freq, instance.from_uid):
+                if link.data.to_uid in instance.next_hops and link.data.from_uid == instance.from_uid:
                     link.transmit(instance, False)
-                elif link.data.to_uid == instance.from_uid:
+                if link.data.from_uid in instance.next_hops and link.data.to_uid == instance.from_uid:
                     link.transmit(instance, True)
-                continue
-            if link.data.to_uid in instance.next_hops and link.data.from_uid == instance.from_uid:
-                link.transmit(instance, False)
-            if link.data.from_uid in instance.next_hops and link.data.to_uid == instance.from_uid:
-                link.transmit(instance, True)
 
 
-class ReceiveTransmitRequest(HLAInteraction, meta_field=HLAInteractionClassMetaField(order="TimeStamp")):
-    time: Annotated[float, HLAParameterMetaField(HLAfloat64BE)]
-    from_uid: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
-    to_uids: Annotated[List[int], HLAParameterMetaField(HLAvariableArray[HLAinteger32BE])]
-    receive_uid: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
-    cast_type: Annotated[CastType, HLAParameterMetaField(CastType)]
-    freq: Annotated[int, HLAParameterMetaField(HLAinteger32BE)]
-    message_type: Annotated[MessageType, HLAParameterMetaField(MessageType)]
-    payload: Annotated[bytes, HLAParameterMetaField(HLAbyte)]
+class ReceiveTransmitRequest(HLAInteraction, meta_field=HLAInteractionClassAnnotation(order="TimeStamp")):
+    time: Annotated[float, HLAParameterAnnotation(HLAfloat64BE)]
+    from_uid: Annotated[int, HLAParameterAnnotation(HLAinteger32BE)]
+    to_uids: Annotated[List[int], HLAParameterAnnotation(HLAvariableArray[HLAinteger32BE])]
+    receive_uid: Annotated[int, HLAParameterAnnotation(HLAinteger32BE)]
+    cast_type: Annotated[CastType, HLAParameterAnnotation(CastType)]
+    freq: Annotated[int, HLAParameterAnnotation(HLAinteger32BE)]
+    message_type: Annotated[MessageType, HLAParameterAnnotation(MessageType)]
+    payload: Annotated[bytes, HLAParameterAnnotation(HLAbyte)]
     @classmethod
     def on_receive(cls, federate: UnitDataFederateProtocol, attr_values: Dict[ParameterHandle, bytes]) -> None:
         instance = cls.from_attrs(attr_values)

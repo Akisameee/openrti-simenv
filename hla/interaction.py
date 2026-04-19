@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 from .base import HLABaseModel
 from .types import HLADataType
-from .annotation import HLAInteractionClassMetaField, HLAParameterMetaField
+from .annotation import HLAInteractionClassAnnotation, HLAParameterAnnotation
 from .record import HLAFixedRecord
 from .xml_builder import FOMRegistry
 
@@ -25,8 +25,8 @@ class HLAInteractionHandler(Protocol):
 T = TypeVar("T", bound="HLAInteraction")
 
 class HLAInteraction(HLABaseModel):
-    __hla_meta__: ClassVar[HLAInteractionClassMetaField]
-    __hla_attr_metas__: ClassVar[Dict[str, HLAParameterMetaField]]
+    __hla_meta__: ClassVar[HLAInteractionClassAnnotation]
+    __hla_attr_metas__: ClassVar[Dict[str, HLAParameterAnnotation]]
 
     _handle: ClassVar[Optional[InteractionClassHandle]] = None
     _attrs_to_handles: ClassVar[Dict[str, ParameterHandle]]

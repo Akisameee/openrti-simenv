@@ -33,7 +33,7 @@ class FastBaseModel(BaseModel):
             self.set_private_attr_fast(name, getattr(model, name))
 
 @dataclass
-class HLAMetaField: pass
+class HLAAnnotation: pass
 
 
 class HLAMetaclass(ModelMetaclass):
@@ -42,7 +42,7 @@ class HLAMetaclass(ModelMetaclass):
         name: str,
         bases: Tuple[type[Any], ...],
         namespace: Dict[str, Any],
-        meta_field: Optional[HLAMetaField] = None,
+        meta_field: Optional[HLAAnnotation] = None,
         **kwargs: Any
     ) -> "HLABaseModel":
         cls: "HLABaseModel" = super().__new__(mcs, name, bases, namespace, **kwargs)
@@ -51,8 +51,8 @@ class HLAMetaclass(ModelMetaclass):
 
 
 class HLABaseModel(FastBaseModel, metaclass=HLAMetaclass):
-    __hla_meta__: ClassVar[Optional[HLAMetaField]]
-    __hla_attr_metas__: ClassVar[Dict[str, HLAMetaField]]
+    __hla_meta__: ClassVar[Optional[HLAAnnotation]]
+    __hla_attr_metas__: ClassVar[Dict[str, HLAAnnotation]]
 
     @classmethod
     def __pydantic_init_subclass__(cls, **kwargs):
@@ -62,10 +62,10 @@ class HLABaseModel(FastBaseModel, metaclass=HLAMetaclass):
         for field_name, hint in hints.items():
             if get_origin(hint) is not Annotated:
                 continue
-            metadata = [m for m in get_args(hint)[1:] if isinstance(m, HLAMetaField)]
+            metadata = [m for m in get_args(hint)[1:] if isinstance(m, HLAAnnotation)]
             if not metadata:
                 continue
-            meta: HLAMetaField = metadata[0]
+            meta: HLAAnnotation = metadata[0]
             cls.__hla_attr_metas__[field_name] = meta
 
     def model_dump_hla(self) -> Dict[str, Any]:

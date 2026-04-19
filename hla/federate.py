@@ -27,13 +27,13 @@ def _federate_worker(cls: Type["HLAFederate"], args: Any, kwargs: Any) -> None:
             try:
                 federate.resign()
                 logging.info(f"Resigned from federation")
-            except Exception as e:
-                logging.error(f"Error occurred while resigning from federation: {e.with_traceback()}")
+            except Exception:
+                logging.exception("Error occurred while resigning from federation")
     try:
         federate = cls(*args, **kwargs)
         federate._run()
-    except Exception as e:
-        logging.error(f"Error occurred while running federate: {e.with_traceback()}")
+    except Exception:
+        logging.exception("Error occurred while running federate")
     finally:
         _federate_resign()
 
