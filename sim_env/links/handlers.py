@@ -10,7 +10,7 @@ from rti1516e import (
 import logging
 from collections import defaultdict
 from collections.abc import MutableMapping
-from typing import TYPE_CHECKING, Callable, Dict, List, Set, Union, Optional, Tuple
+from typing import TYPE_CHECKING, Callable, Dict, Iterator, List, Set, Union, Optional, Tuple
 if TYPE_CHECKING:
     from ..link_federate import LinkFederate
 
@@ -31,6 +31,7 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
         super().__init__()
         self._data: Dict[ObjectInstanceHandle, Optional[LinkData]] = {}
         self.freq_map: Dict[int, Dict[Tuple[int, int], LinkData]] = defaultdict(dict)
+        self._round_robin_next_handle: Optional[ObjectInstanceHandle] = None
         if link_datas is not None:
             for link_data in link_datas:
                 if link_data._instance_handle is not None:
@@ -60,6 +61,8 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
             self.freq_map[link_data.freq].pop(link_data.edge, None)
             if not self.freq_map[link_data.freq]:
                 self.freq_map.pop(link_data.freq, None)
+        if self._round_robin_next_handle == key:
+            self._round_robin_next_handle = None
         del self._data[key]
 
     def __iter__(self):
@@ -67,6 +70,27 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
     
     def __len__(self) -> int:
         return len(self._data)
+
+    def round_robin(self) -> Iterator[LinkData]:
+        if len(self._data) == 0:
+            self._round_robin_next_handle = None
+            return
+        link_items = [
+            (handle, link_data)
+            for handle, link_data in self._data.items()
+            if link_data is not None
+        ]
+        start_index = 0
+        if self._round_robin_next_handle is not None:
+            for index, (handle, _) in enumerate(link_items):
+                if handle == self._round_robin_next_handle:
+                    start_index = index
+                    break
+        item_count = len(link_items)
+        for offset in range(item_count):
+            index = (start_index + offset) % item_count
+            self._round_robin_next_handle = link_items[(index + 1) % item_count][0]
+            yield link_items[index][1]
 
     def on_discover(
         self,
@@ -163,37 +187,6 @@ class LinkHandler(MutableMapping[Tuple[int, Tuple[int, int]], Link]):
     
     def __len__(self) -> int:
         return len(self._data)
-
-    # def add(self, link: Link) -> None:
-    #     freq = int(link.data.freq)
-    #     edge = (link.data.from_uid, link.data.to_uid)
-    #     if freq not in self:
-    #         super().__setitem__(freq, {})
-    #     super().__getitem__(freq)[edge] = link
-    #     self.uid_map[freq][link.data.from_uid].append(link)
-    #     self.uid_map[freq][link.data.to_uid].append(link)
-
-    # def get(self, freq: int, edge: Tuple[int, int]) -> Optional[Link]:
-    #     return super().get(freq, {}).get(edge)
-
-    # def remove(self, freq: int, edge: Tuple[int, int]) -> Optional[Link]:
-    #     freq_links = super().get(freq)
-    #     if freq_links is None:
-    #         return None
-    #     link = freq_links.pop(edge, None)
-    #     if link is None:
-    #         return None
-    #     self.uid_map[freq][link.data.from_uid].remove(link)
-    #     self.uid_map[freq][link.data.to_uid].remove(link)
-    #     if not self.uid_map[freq][link.data.from_uid]:
-    #         del self.uid_map[freq][link.data.from_uid]
-    #     if not self.uid_map[freq][link.data.to_uid]:
-    #         del self.uid_map[freq][link.data.to_uid]
-    #     if not self.uid_map[freq]:
-    #         del self.uid_map[freq]
-    #     if not freq_links:
-    #         super().pop(freq, None)
-    #     return link
 
     def get_uid_links(self, freq: int, uid: int) -> List[Link]:
         return list(self.uid_map.get(freq, {}).get(uid, []))

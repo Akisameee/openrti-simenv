@@ -1,10 +1,11 @@
 from rti1516e import (
-    AttributeHandle
+    AttributeHandle,
 )
 import logging
 import multiprocessing
 import threading
 from itertools import combinations
+from functools import cache, cached_property
 from typing import TYPE_CHECKING, Any, Dict, Set, Union, Optional, Tuple
 
 from hla import HLAFederate
@@ -48,6 +49,10 @@ class TopologyFederate(HLAFederate):
         self.querier = AsterGDEMQuerier()
         self.radio_manager = RadioManager(self.querier)
 
+    @cached_property
+    def _antenna_handle(self):
+        return UnitData._attrs_to_handles["antennas"]
+    
     def manages(self, data: Union[int, UnitData, LinkData]) -> bool:
         if isinstance(data, int): uid = data
         elif isinstance(data, UnitData): uid = data.uid
@@ -150,7 +155,6 @@ class TopologyFederate(HLAFederate):
         freq, (from_uid, to_uid) = key
         if not self.manages(from_uid): return
 
-        # 已经有链路了，说明状态已同步，直接跳过
         link_data = self.link_datas.get((freq, (from_uid, to_uid)))
         if link_data is not None:
             logging.warning(
@@ -158,23 +162,20 @@ class TopologyFederate(HLAFederate):
                 unit_uid, antenna.target_uid, freq
             )
             return
-
+        
         pending_uid = self.building_links.get(key)
+        # 第一个端点上线，等待对端
         if pending_uid is None:
-            # 第一个端点上线，等待对端
             self.building_links[key] = antenna.target_uid
             return
-
+        # 第二个端点上线，创建链路
         if pending_uid == unit_uid:
-            # 对端已经先记录过，这次刚好凑齐
             self.building_links.pop(key, None)
             link_data = self.build_link_data(from_uid, to_uid, freq)
             self.add_link(link_data)
             return
-
-        if pending_uid == antenna.target_uid:
-            # 同一端重复上报“我要连过去”，忽略
-            return
+        # 同一端重复上线
+        if pending_uid == antenna.target_uid: return
 
         logging.warning(
             "链路建立状态冲突: %d -> %d @ %d Hz, pending_uid=%s",
@@ -190,12 +191,12 @@ class TopologyFederate(HLAFederate):
         if not self.manages(from_uid): return
 
         link_data = self.link_datas.get(key)
+        # 第一个端点下线，删除链路
         if link_data is not None:
-            # 真正存在链路，先删链，再记录“这一侧已下线”
             self.remove_link(link_data)
             self.building_links[key] = unit_uid
             return
-
+        
         pending_uid = self.building_links.get(key)
         if pending_uid is None:
             logging.warning(
@@ -203,19 +204,12 @@ class TopologyFederate(HLAFederate):
                 unit_uid, antenna.target_uid, freq
             )
             return
-
+        # 第二个端点下线，清空记录
         if pending_uid == antenna.target_uid:
-            # 另一侧已先下线，或之前是未完成建立的待建状态，现在可以清掉
             self.building_links.pop(key, None)
             return
-
-        if pending_uid == unit_uid:
-            # 同一侧重复下线
-            logging.warning(
-                "检测到潜在的传输链路断开: %d <-> %d @ %d Hz, 但已记录为该侧下线",
-                unit_uid, antenna.target_uid, freq
-            )
-            return
+        # 同一侧重复下线
+        if pending_uid == unit_uid: return
 
         logging.warning(
             "链路删除状态冲突: %d <-> %d @ %d MHz, pending_uid=%s",
@@ -228,11 +222,7 @@ class TopologyFederate(HLAFederate):
             self._activate_link(unit_data.uid, antenna_new)
 
     def after_unit_reflect(self, unit_data: UnitData, attr_values: Dict[AttributeHandle, bytes]) -> None:
-        if any(
-            attr_name in {"antennas"}
-            for attr_handle in attr_values
-            for attr_name in [UnitData._handles_to_attrs.get(attr_handle)]
-        ):
+        if self._antenna_handle in attr_values:
             self.update_transceiver_links(unit_data)
 
     def _rti_register(self) -> None:
@@ -242,9 +232,6 @@ class TopologyFederate(HLAFederate):
         self.bind_reflect_attributes(UnitData, self.unit_datas.on_reflect)
 
         self.register_class(LinkData, publish="*", subscribe=None)
-        # self.bind_discover_instance(LinkData, self.link_datas.on_discover)
-        # self.bind_remove_instance(LinkData, self.link_datas.on_remove)
-        # self.bind_reflect_attributes(LinkData, self.link_datas.on_reflect)
 
     def initialize(self) -> None:
         self.connect()
@@ -276,14 +263,19 @@ class TopologyFederate(HLAFederate):
             
             self.update_networking_links()
             self.time_advance(target_time, wait=False)
+            n_link_updates = 0
             while not self.time_granted:
-                for link_data in list(self.link_datas.values()):
+                for link_data in self.link_datas.round_robin():
                     self.update_link(link_data)
+                    n_link_updates += 1
                     self.evoke_all_callbacks()
                     if self.time_granted:
                         break
                 self.evoke_all_callbacks()
-            logging.debug("已推进到 %.4fs", self.time)
+            logging.info(
+                "已推进到 %.4fs, 更新 %d/%d 条链路",
+                self.time, n_link_updates, len(self.link_datas)
+            )
 
     @classmethod
     def run(
