@@ -66,7 +66,7 @@ class SimulationConfig(BaseModel):
     n_mobility_federate: int = Field(1, description="移动联邦数量")
     n_unit_federate: int = Field(1, description="单元联邦数量")
     n_link_federate: int = Field(1, description="链路联邦数量")
-    n_topology_federate: int = Field(2, description="拓扑联邦数量")
+    n_topology_federate: int = Field(1, description="拓扑联邦数量")
 
     time: float = Field(0.0, description="起始时间")
     max_run_time: float = Field(10000.0, description="最大运行时间")

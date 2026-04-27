@@ -102,10 +102,12 @@ class PygameVisualizer(MonitorFederate):
         self.unit_shapes.pop(unit_data.uid, None)
 
     def after_link_data_reflect_init(self, link_data: LinkData) -> None:
+        # if link_data.type == LinkType.NETWORKING: return
         edge = (link_data.from_uid, link_data.to_uid)
         self.link_shapes[edge] = LinkShape(self, link_data)
 
     def after_link_data_remove(self, link_data: LinkData) -> None:
+        # if link_data.type == LinkType.NETWORKING: return
         edge = (link_data.from_uid, link_data.to_uid)
         self.link_shapes.pop(edge, None)
 

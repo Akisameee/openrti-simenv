@@ -10,13 +10,14 @@ from rti1516e import (
 import logging
 from collections import defaultdict
 from collections.abc import MutableMapping
-from typing import TYPE_CHECKING, Callable, Dict, Iterator, List, Set, Union, Optional, Tuple
+from typing import TYPE_CHECKING, Callable, Dict, List, Set, Union, Optional, Tuple
 if TYPE_CHECKING:
     from ..link_federate import LinkFederate
 
 from hla import HLAFederate
 from .base import LinkData
 from .link import Link
+from ..utils import LRUContainer
     
 
 class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
@@ -31,7 +32,7 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
         super().__init__()
         self._data: Dict[ObjectInstanceHandle, Optional[LinkData]] = {}
         self.freq_map: Dict[int, Dict[Tuple[int, int], LinkData]] = defaultdict(dict)
-        self._round_robin_next_handle: Optional[ObjectInstanceHandle] = None
+        self._updated_lru: LRUContainer[ObjectInstanceHandle] = LRUContainer()
         if link_datas is not None:
             for link_data in link_datas:
                 if link_data._instance_handle is not None:
@@ -52,6 +53,7 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
         if value is not None and not isinstance(value, LinkData):
             raise ValueError("Value must be an instance of LinkData or None")
         self._data[key] = value
+        self._updated_lru.add(key)
         if value is not None:
             self.freq_map[value.freq][(value.from_uid, value.to_uid)] = value
 
@@ -61,8 +63,7 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
             self.freq_map[link_data.freq].pop(link_data.edge, None)
             if not self.freq_map[link_data.freq]:
                 self.freq_map.pop(link_data.freq, None)
-        if self._round_robin_next_handle == key:
-            self._round_robin_next_handle = None
+        self._updated_lru.remove(key)
         del self._data[key]
 
     def __iter__(self):
@@ -71,26 +72,15 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
     def __len__(self) -> int:
         return len(self._data)
 
-    def round_robin(self) -> Iterator[LinkData]:
-        if len(self._data) == 0:
-            self._round_robin_next_handle = None
-            return
-        link_items = [
-            (handle, link_data)
-            for handle, link_data in self._data.items()
-            if link_data is not None
-        ]
-        start_index = 0
-        if self._round_robin_next_handle is not None:
-            for index, (handle, _) in enumerate(link_items):
-                if handle == self._round_robin_next_handle:
-                    start_index = index
-                    break
-        item_count = len(link_items)
-        for offset in range(item_count):
-            index = (start_index + offset) % item_count
-            self._round_robin_next_handle = link_items[(index + 1) % item_count][0]
-            yield link_items[index][1]
+    def get_least_recent_updated(self) -> Optional[LinkData]:
+        for _ in range(len(self._updated_lru)):
+            handle = self._updated_lru.get_least_recent()
+            if handle is None: return None
+            self._updated_lru.set_used(handle)
+            link_data = self._data.get(handle)
+            if link_data is not None:
+                return link_data
+        return None
 
     def on_discover(
         self,
@@ -135,6 +125,7 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
             else:
                 instance = self[handle]
                 instance.decode(attr_values)
+                self._updated_lru.set_used(handle)
             if self.after_reflect:
                 self.after_reflect(instance)
 

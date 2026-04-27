@@ -262,6 +262,17 @@
                     <semantics>目标节点ID</semantics>
                 </attribute>
                 <attribute>
+                    <name>type</name>
+                    <dataType>LinkType</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>DivestAcquire</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>链路类型</semantics>
+                </attribute>
+                <attribute>
                     <name>protocol_type</name>
                     <dataType>ProtocolType</dataType>
                     <updateType>Static</updateType>
@@ -627,6 +638,18 @@
                 <enumerator>
                     <name>TOPOLOGY</name>
                     <value>4</value>
+                </enumerator>
+            </enumeratedData>
+            <enumeratedData>
+                <name>LinkType</name>
+                <representation>HLAinteger32BE</representation>
+                <enumerator>
+                    <name>NETWORKING</name>
+                    <value>0</value>
+                </enumerator>
+                <enumerator>
+                    <name>TRANSMIT</name>
+                    <value>1</value>
                 </enumerator>
             </enumeratedData>
         </enumeratedDataTypes>

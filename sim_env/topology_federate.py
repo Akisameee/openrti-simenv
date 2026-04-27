@@ -5,15 +5,14 @@ import logging
 import multiprocessing
 import threading
 from itertools import combinations
-from functools import cache, cached_property
+from functools import cached_property
 from typing import TYPE_CHECKING, Any, Dict, Set, Union, Optional, Tuple
 
 from hla import HLAFederate
-from sim_env.radios.antenna import AntennaType
 
 from .base import Team
 from .geos import AsterGDEMQuerier
-from .links import LinkData, LinkDataHandler
+from .links import LinkData, LinkDataHandler, LinkType
 from .radios import RadioManager, Antenna
 from .units import UnitData, UnitDataHandler
 
@@ -60,7 +59,7 @@ class TopologyFederate(HLAFederate):
         else: return False
         return uid % self.config.n_topology_federate == self.fid
     
-    def build_link_data(self, from_uid: int, to_uid: int, freq: int) -> Optional[LinkData]:
+    def build_link_data(self, from_uid: int, to_uid: int, freq: int, type: LinkType) -> Optional[LinkData]:
         from_unit = self.unit_datas.uid_map.get(from_uid)
         to_unit = self.unit_datas.uid_map.get(to_uid)
         if from_unit is None or to_unit is None:
@@ -69,6 +68,7 @@ class TopologyFederate(HLAFederate):
             name=f"{from_unit.name}<->{to_unit.name}",
             from_uid=from_uid,
             to_uid=to_uid,
+            type=type,
             protocol_type=from_unit.protocol_type,
             distance=from_unit.pose.distance(to_unit.pose),
             active=True,
@@ -94,7 +94,7 @@ class TopologyFederate(HLAFederate):
     def update_link(self, link_data: LinkData) -> None:
         if not self.link_datas.get(link_data._instance_handle):
             return
-        from_unit = self.unit_datas.uid_map[link_data.from_uid]
+        from_unit = self.unit_datas[link_data.from_uid]
         to_unit = self.unit_datas.uid_map[link_data.to_uid]
         if from_unit is None or to_unit is None:
             return
@@ -138,7 +138,7 @@ class TopologyFederate(HLAFederate):
 
             for edge, distance in available_edges.items():
                 from_uid, to_uid = edge
-                link_data = self.build_link_data(from_uid, to_uid, networking_freq)
+                link_data = self.build_link_data(from_uid, to_uid, networking_freq, LinkType.NETWORKING)
                 self.add_link(link_data)
 
     # --- 传输链路更新 ---
@@ -158,7 +158,7 @@ class TopologyFederate(HLAFederate):
         link_data = self.link_datas.get((freq, (from_uid, to_uid)))
         if link_data is not None:
             logging.warning(
-                "检测到潜在的传输链路建立: %d -> %d @ %d Hz, 但已存在链路实例",
+                "检测到传输链路建立: %d -> %d @ %d Hz, 但已存在链路实例",
                 unit_uid, antenna.target_uid, freq
             )
             return
@@ -171,7 +171,7 @@ class TopologyFederate(HLAFederate):
         # 第二个端点上线，创建链路
         if pending_uid == unit_uid:
             self.building_links.pop(key, None)
-            link_data = self.build_link_data(from_uid, to_uid, freq)
+            link_data = self.build_link_data(from_uid, to_uid, freq, LinkType.TRANSMIT)
             self.add_link(link_data)
             return
         # 同一端重复上线
@@ -191,7 +191,7 @@ class TopologyFederate(HLAFederate):
         if not self.manages(from_uid): return
 
         link_data = self.link_datas.get(key)
-        # 第一个端点下线，删除链路
+        # 第二个端点下线，删除链路
         if link_data is not None:
             self.remove_link(link_data)
             self.building_links[key] = unit_uid
@@ -200,11 +200,11 @@ class TopologyFederate(HLAFederate):
         pending_uid = self.building_links.get(key)
         if pending_uid is None:
             logging.warning(
-                "检测到潜在的传输链路断开: %d <-> %d @ %d Hz, 但未检测到记录的待建状态",
+                "检测到传输链路断开: %d <-> %d @ %d Hz, 但未检测到记录的待建状态",
                 unit_uid, antenna.target_uid, freq
             )
             return
-        # 第二个端点下线，清空记录
+        # 第一个端点下线，清空记录
         if pending_uid == antenna.target_uid:
             self.building_links.pop(key, None)
             return
@@ -212,7 +212,7 @@ class TopologyFederate(HLAFederate):
         if pending_uid == unit_uid: return
 
         logging.warning(
-            "链路删除状态冲突: %d <-> %d @ %d MHz, pending_uid=%s",
+            "链路删除状态冲突: %d <-> %d @ %d Hz, pending_uid=%s",
             unit_uid, antenna.target_uid, freq, pending_uid
         )
         
@@ -265,12 +265,10 @@ class TopologyFederate(HLAFederate):
             self.time_advance(target_time, wait=False)
             n_link_updates = 0
             while not self.time_granted:
-                for link_data in self.link_datas.round_robin():
-                    self.update_link(link_data)
-                    n_link_updates += 1
-                    self.evoke_all_callbacks()
-                    if self.time_granted:
-                        break
+                link_data = self.link_datas.get_least_recent_updated()
+                if link_data is None: continue
+                self.update_link(link_data)
+                n_link_updates += 1
                 self.evoke_all_callbacks()
             logging.info(
                 "已推进到 %.4fs, 更新 %d/%d 条链路",

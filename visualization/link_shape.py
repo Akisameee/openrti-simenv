@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, Tuple, List
 if TYPE_CHECKING:
     from visualization.visualizer import PygameVisualizer
     
-from sim_env.links import LinkData
+from sim_env.links import LinkData, LinkType
 from visualization.base import *
 
 class LinkShape:
@@ -13,8 +13,6 @@ class LinkShape:
         self.link = link
         self.from_unit = visualizer.unit_datas.uid_map[link.from_uid]
         self.to_unit = visualizer.unit_datas.uid_map[link.to_uid]
-        self.team_config = visualizer.config.team_configs[self.from_unit.team]
-        self.is_networking_link = link.freq == self.team_config.networking_freq
         self.color = TEAM_COLORS[self.from_unit.team]
         self.arrow = LineArrow(7, 30, 2, Color.BLACK)
 
@@ -46,7 +44,7 @@ class LinkShape:
             #     )
         # else:
             # 绘制连接线
-        if self.is_networking_link:
+        if self.link.type == LinkType.NETWORKING:
             pygame.draw.line(
                 self.visualizer.screen, Color.BLACK.alpha(0.05),
                 screen_pos_from, screen_pos_to, 1

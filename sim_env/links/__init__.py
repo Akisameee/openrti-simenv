@@ -3,6 +3,7 @@ from .link import (
 )
 
 from .base import (
+    LinkType,
     LinkData
 )
 
@@ -13,6 +14,7 @@ from .handlers import (
 
 __all__ = [
     "Link",
+    "LinkType",
     "LinkData",
     "LinkDataHandler",
     "LinkHandler"

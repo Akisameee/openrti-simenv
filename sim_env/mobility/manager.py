@@ -79,9 +79,6 @@ def _compute_kinematics_batch(
 
     return new_x, new_y, new_z, new_yaw, new_roll, new_pitch
 
-# ==========================================
-# 重构后的 MobilityManager
-# ==========================================
 
 class MobilityManager:
     def __init__(self, querier: "AsterGDEMQuerier"):
@@ -106,7 +103,7 @@ class MobilityManager:
         kp_alpha: float = 3.0, 
         kp_beta: float = -0.5, 
         kp_z: float = 2.0,
-        v_max: float = 200.0  # 新增默认最大速度，可自定义
+        v_max: float = 200.0
     ) -> None:
         """
         添加一对 Pose 和 Target 时，一并记录它专属的控制参数。
