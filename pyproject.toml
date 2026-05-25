@@ -16,5 +16,6 @@ dependencies = [
     "pygame>=2.6.1",
     "pyproj>=3.7.2",
     "rasterio>=1.5.0",
+    "scapy>=2.7.0",
     "scipy>=1.17.0",
 ]

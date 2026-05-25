@@ -98,10 +98,10 @@ class Link:
             try:
                 self.federate.send(
                     request,
-                    # target_time=max(
-                    #     self.federate.time + self.federate.lookahead,
-                    #     packet.time + delay
-                    # )
+                    target_time=max(
+                        self.federate.time + self.federate.lookahead,
+                        packet.time + delay
+                    )
                 )
             except InvalidLogicalTime as e:
                 logging.error(str(e))

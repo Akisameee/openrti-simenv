@@ -107,23 +107,6 @@ class HLAFederate:
         self.time_granted = True
         self.time = time
 
-    # --- Informs and Notifications ---
-    def informAttributeOwnership(
-        self,
-        theObject: ObjectInstanceHandle,
-        theAttribute: AttributeHandle,
-        theOwner: FederateHandle
-    ) -> None:
-        logging.info(f"The owner of {theAttribute}({theObject}) is {theOwner}")
-
-    def attributeOwnershipAcquisitionNotification(
-        self,
-        theObject: ObjectInstanceHandle,
-        securedAttributes: Set[AttributeHandle],
-        theOwner: FederateHandle
-    ) -> None:
-        logging.info(f"The owner of {securedAttributes}({theObject}) is aquired by {theOwner}")
-
     # --- Object Update Callbacks ---
     def discoverObjectInstance(
         self,
@@ -204,6 +187,14 @@ class HLAFederate:
                 handler(self, theObject, theAttributes)
 
     # --- Ownership Management Callbacks ---
+    def informAttributeOwnership(
+        self,
+        theObject: ObjectInstanceHandle,
+        theAttribute: AttributeHandle,
+        theOwner: FederateHandle
+    ) -> None:
+        logging.info(f"The owner of {theAttribute}({theObject}) is {theOwner}")
+    
     def requestAttributeOwnershipRelease(
         self,
         theObject: ObjectInstanceHandle,
