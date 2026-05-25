@@ -6,7 +6,7 @@ from concurrent.futures import Future
 from collections import deque
 from typing import TYPE_CHECKING, Generator, Any, Type, List, Literal, ClassVar, Callable
 if TYPE_CHECKING:
-    from ..link_federate import LinkFederate
+    from ..transmit_federate import TransmitFederate
 
 from ..base import *
 from ..messages import *
@@ -20,7 +20,7 @@ class Link:
 
     def __init__(
         self,
-        federate: "LinkFederate",
+        federate: "TransmitFederate",
         link_data: LinkData
     ):
         self.federate = federate

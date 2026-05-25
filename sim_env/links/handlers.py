@@ -12,7 +12,7 @@ from collections import defaultdict
 from collections.abc import MutableMapping
 from typing import TYPE_CHECKING, Callable, Dict, List, Set, Union, Optional, Tuple
 if TYPE_CHECKING:
-    from ..link_federate import LinkFederate
+    from ..transmit_federate import TransmitFederate
 
 from hla import HLAFederate
 from .base import LinkData
@@ -96,7 +96,7 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
 
     def on_remove(
         self,
-        federate: "LinkFederate",
+        federate: "TransmitFederate",
         handle: ObjectInstanceHandle
     ) -> LinkData:
         logging.debug(f"移除链路实例: {handle}")

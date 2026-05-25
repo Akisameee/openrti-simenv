@@ -26,7 +26,7 @@ from .units import UnitData, UnitType, UnitDataHandler
 from .unit_federate import UnitFederate
 from .mobility_federate import MobilityFederate
 from .links import LinkData, LinkDataHandler
-from .link_federate import LinkFederate
+from .transmit_federate import TransmitFederate
 from .topology_federate import TopologyFederate
 
 multiprocessing.set_start_method('spawn', force=True)
@@ -168,8 +168,8 @@ class MonitorFederate(HLAFederate):
             )
             logging.info(f"启动节点联邦 {federate_name} 成功")
         for link_fid in range(self.config.n_link_federate):
-            federate_name = f"{self.config.federation_name}_LinkFederate_{link_fid}"
-            process = LinkFederate.run(
+            federate_name = f"{self.config.federation_name}_TransmitFederate_{link_fid}"
+            process = TransmitFederate.run(
                 fid=link_fid,
                 config=self.config,
                 barrier=self.barrier

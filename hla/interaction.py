@@ -19,7 +19,12 @@ from .xml_builder import FOMRegistry
 
 @runtime_checkable
 class HLAInteractionHandler(Protocol):
-    def on_receive(self, federate: "HLAFederate", attr_values: Dict[ParameterHandle, bytes]) -> None: ...
+    def on_receive(
+        self,
+        federate: "HLAFederate",
+        attr_values: Dict[ParameterHandle, bytes],
+        time: Optional[float] = None,
+    ) -> None: ...
 
 
 T = TypeVar("T", bound="HLAInteraction")

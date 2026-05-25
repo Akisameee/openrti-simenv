@@ -1,7 +1,8 @@
 import logging
 import multiprocessing
 import threading
-from typing import TYPE_CHECKING, Dict, Optional, Tuple, Union
+from collections import deque
+from typing import TYPE_CHECKING, Dict, Optional, Tuple, Union, Deque
 
 from rti1516e import FederateHandle
 
@@ -12,6 +13,7 @@ from .interactions import ReceiveTransmitRequest, TransmitRequest
 from .links.base import LinkData
 from .links.handlers import LinkDataHandler, LinkHandler
 from .links.link import Link
+from .messages import MessageType
 from .radios import AntennaType, RadioManager
 from .units import UnitData, UnitDataHandler
 
@@ -19,7 +21,7 @@ if TYPE_CHECKING:
     from .configs import SimulationConfig
 
 
-class LinkFederate(HLAFederate):
+class TransmitFederate(HLAFederate):
     def __init__(
         self,
         fid: int,
@@ -31,7 +33,7 @@ class LinkFederate(HLAFederate):
         self.fid = fid
         self.config = config
         super().__init__(
-            name=f"{config.federation_name}_LinkFederate_{fid}",
+            name=f"{config.federation_name}_TransmitFederate_{fid}",
             rtinode_address=config.rtinode_address,
         )
         self.handle: Optional[FederateHandle] = None
@@ -42,6 +44,7 @@ class LinkFederate(HLAFederate):
             after_remove=self.after_link_remove
         )
         self.links: LinkHandler = LinkHandler()
+        self.pending_transmit_requests: Deque[Tuple[TransmitRequest, Optional[float]]] = deque()
 
         self.querier = AsterGDEMQuerier()
         self.radio_manager = RadioManager(self.querier)
@@ -62,6 +65,29 @@ class LinkFederate(HLAFederate):
     def after_link_remove(self, link_data: LinkData) -> None:
         if self.manages(link_data):
             del self.links[(link_data.freq, link_data.edge)]
+
+    def queue_transmit_request(self, request: TransmitRequest, time: Optional[float] = None) -> None:
+        if not self.manages(request.from_uid):
+            return
+        self.pending_transmit_requests.append((request, time))
+
+    def _process_pending_transmit_requests(self) -> None:
+        while self.pending_transmit_requests:
+            request, _time = self.pending_transmit_requests.popleft()
+            links = self.links.get_uid_links(request.freq, request.from_uid)
+            if request.message_type in {MessageType.HEARTBEAT, MessageType.TOPOLOGY}:
+                for link in links:
+                    if link.data.from_uid == request.from_uid:
+                        link.transmit(request, False)
+                    elif link.data.to_uid == request.from_uid:
+                        link.transmit(request, True)
+                continue
+
+            for link in links:
+                if link.data.to_uid in request.next_hops and link.data.from_uid == request.from_uid:
+                    link.transmit(request, False)
+                if link.data.from_uid in request.next_hops and link.data.to_uid == request.from_uid:
+                    link.transmit(request, True)
 
     def add_link(self, link_data: LinkData) -> None:
         self.register_instance(link_data)
@@ -114,11 +140,13 @@ class LinkFederate(HLAFederate):
 
         while not self.terminated:
             self.evoke_all_callbacks()
+            self._process_pending_transmit_requests()
             target_time = self.time + self.config.update_interval
             if target_time > self.config.max_run_time:
                 break
 
             self.next_message_advance(target_time)
+            self._process_pending_transmit_requests()
             logging.debug("已推进到 %.4fs", self.time)
 
     @classmethod
@@ -132,5 +160,5 @@ class LinkFederate(HLAFederate):
             fid=fid,
             config=config,
             barrier=barrier,
-            name=f"{config.federation_name}_LinkFederate_{fid}",
+            name=f"{config.federation_name}_TransmitFederate_{fid}",
         )
