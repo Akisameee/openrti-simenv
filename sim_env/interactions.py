@@ -23,6 +23,7 @@ from hla import (
 from .mobility import Pose, Position
 from .base import CastType
 from .messages import MessageType
+from .radios.base import FrequencyBand
 
 
 @runtime_checkable
@@ -119,10 +120,10 @@ LinkFederateProtocol = TransmitFederateProtocol
 class TransmitRequest(HLAInteraction, meta_field=HLAInteractionClassAnnotation(order="TimeStamp")):
     time: Annotated[float, HLAParameterAnnotation(HLAfloat64BE)]
     from_uid: Annotated[int, HLAParameterAnnotation(HLAinteger32BE)]
+    from_antenna_idx: Annotated[int, HLAParameterAnnotation(HLAinteger32BE)]
     to_uids: Annotated[List[int], HLAParameterAnnotation(HLAvariableArray[HLAinteger32BE])]
     cast_type: Annotated[CastType, HLAParameterAnnotation(CastType)]
     next_hops: Annotated[List[int], HLAParameterAnnotation(HLAvariableArray[HLAinteger32BE])]
-    freq: Annotated[int, HLAParameterAnnotation(HLAinteger32BE)]
     message_type: Annotated[MessageType, HLAParameterAnnotation(MessageType)]
     payload: Annotated[bytes, HLAParameterAnnotation(HLAbyte)]
     @classmethod
@@ -139,7 +140,8 @@ class RadioEmission(HLAInteraction, meta_field=HLAInteractionClassAnnotation(ord
     start_time: Annotated[float, HLAParameterAnnotation(HLAfloat64BE)]
     end_time: Annotated[float, HLAParameterAnnotation(HLAfloat64BE)]
     from_uid: Annotated[int, HLAParameterAnnotation(HLAinteger32BE)]
-    freq: Annotated[int, HLAParameterAnnotation(HLAinteger32BE)]
+    from_antenna_idx: Annotated[int, HLAParameterAnnotation(HLAinteger32BE)]
+    freq_band: Annotated[FrequencyBand, HLAParameterAnnotation(FrequencyBand)]
 
     @classmethod
     def on_receive(

@@ -14,6 +14,7 @@ from hla import (
     HLAIntEnumDataType,
     HLAvariableArray
 )
+from ..radios.base import FrequencyBand
 
 class LinkType(NamedEnumMixin, HLAIntEnumDataType):
     """链路类型枚举"""
@@ -30,6 +31,12 @@ class LinkData(HLAObject, meta_field=HLAObjectClassAnnotation()):
     to_uid: Annotated[int, HLAAttributeAnnotation(
         HLAinteger32BE, order="Receive", semantics="目标节点ID"
     )]
+    from_antenna_idx: Annotated[int, HLAAttributeAnnotation(
+        HLAinteger32BE, order="Receive", semantics="起始节点天线索引"
+    )]
+    to_antenna_idx: Annotated[int, HLAAttributeAnnotation(
+        HLAinteger32BE, order="Receive", semantics="目标节点天线索引"
+    )]
     type: Annotated[LinkType, HLAAttributeAnnotation(
         LinkType, order="Receive", semantics="链路类型"
     )]
@@ -42,8 +49,8 @@ class LinkData(HLAObject, meta_field=HLAObjectClassAnnotation()):
     active: Annotated[bool, HLAAttributeAnnotation(
         HLAboolean, order="Receive", semantics="是否被当前拓扑激活"
     )] = False
-    freq: Annotated[int, HLAAttributeAnnotation(
-        HLAinteger32BE, order="Receive", semantics="工作频率"
+    freq_band: Annotated[FrequencyBand, HLAAttributeAnnotation(
+        FrequencyBand, order="Receive", semantics="工作频段"
     )]
     path_loss: Annotated[Optional[float], HLAAttributeAnnotation(
         HLAfloat64BE, order="Receive", semantics="路损"
@@ -55,5 +62,26 @@ class LinkData(HLAObject, meta_field=HLAObjectClassAnnotation()):
     @property
     def edge(self) -> Tuple[int, int]:
         return (self.from_uid, self.to_uid)
+
+    @property
+    def from_endpoint(self) -> Tuple[int, int]:
+        return (self.from_uid, self.from_antenna_idx)
+
+    @property
+    def to_endpoint(self) -> Tuple[int, int]:
+        return (self.to_uid, self.to_antenna_idx)
+
+    @property
+    def endpoint_pair(self) -> Tuple[int, int, int, int]:
+        return (
+            self.from_uid,
+            self.from_antenna_idx,
+            self.to_uid,
+            self.to_antenna_idx,
+        )
+
+    @property
+    def freq(self) -> int:
+        return int(self.freq_band.midpoint)
 
     

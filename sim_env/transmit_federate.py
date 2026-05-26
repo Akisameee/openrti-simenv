@@ -14,7 +14,7 @@ from .links.base import LinkData
 from .links.handlers import LinkDataHandler, LinkHandler
 from .links.link import Link
 from .messages import MessageType
-from .radios import AntennaType, RadioManager
+from .radios import RadioManager
 from .units import UnitData, UnitDataHandler
 
 if TYPE_CHECKING:
@@ -64,11 +64,11 @@ class TransmitFederate(HLAFederate):
     
     def after_link_add(self, link_data: LinkData) -> None:
         if self.manages(link_data):
-            self.links[(link_data.freq, link_data.edge)] = Link(self, link_data)
+            self.links[link_data.endpoint_pair] = Link(self, link_data)
 
     def after_link_remove(self, link_data: LinkData) -> None:
         if self.manages(link_data):
-            del self.links[(link_data.freq, link_data.edge)]
+            del self.links[link_data.endpoint_pair]
 
     def queue_transmit_request(self, request: TransmitRequest) -> None:
         if not self.manages(request.from_uid):
@@ -82,29 +82,45 @@ class TransmitFederate(HLAFederate):
         while self.pending_transmit_requests:
             request = self.pending_transmit_requests.popleft()
             transmit_duration = self.radio_manager.get_transmit_duration(request)
-            emission = RadioEmission.model_construct_fast(
-                start_time=request.time,
-                end_time=request.time + transmit_duration,
-                from_uid=request.from_uid,
-                freq=request.freq,
-            )
-            self.queue_radio_emission(emission)
-            self.send(emission)
+            emissions: Dict[Tuple[int, int], RadioEmission] = {}
 
-            links = self.links.get_uid_links(request.freq, request.from_uid)
+            def get_emission(link: Link, reverse: bool) -> RadioEmission:
+                from_antenna_idx = (
+                    link.data.to_antenna_idx if reverse
+                    else link.data.from_antenna_idx
+                )
+                key = (request.from_uid, from_antenna_idx)
+                emission = emissions.get(key)
+                if emission is None:
+                    emission = RadioEmission.model_construct_fast(
+                        start_time=request.time,
+                        end_time=request.time + transmit_duration,
+                        from_uid=request.from_uid,
+                        from_antenna_idx=from_antenna_idx,
+                        freq_band=link.data.freq_band,
+                    )
+                    emissions[key] = emission
+                    self.queue_radio_emission(emission)
+                    self.send(emission)
+                return emission
+
+            links = self.links.get_endpoint_links(
+                request.from_uid,
+                request.from_antenna_idx,
+            )
             if request.message_type in {MessageType.HEARTBEAT, MessageType.TOPOLOGY}:
                 for link in links:
                     if link.data.from_uid == request.from_uid:
-                        link.transmit(request, emission, False)
+                        link.transmit(request, get_emission(link, False), False)
                     elif link.data.to_uid == request.from_uid:
-                        link.transmit(request, emission, True)
+                        link.transmit(request, get_emission(link, True), True)
                 continue
 
             for link in links:
                 if link.data.to_uid in request.next_hops and link.data.from_uid == request.from_uid:
-                    link.transmit(request, emission, False)
+                    link.transmit(request, get_emission(link, False), False)
                 if link.data.from_uid in request.next_hops and link.data.to_uid == request.from_uid:
-                    link.transmit(request, emission, True)
+                    link.transmit(request, get_emission(link, True), True)
 
     def add_link(self, link_data: LinkData) -> None:
         self.register_instance(link_data)
@@ -112,11 +128,11 @@ class TransmitFederate(HLAFederate):
             "注册收发链路实例: (%s, %s, %s)",
             link_data.from_uid,
             link_data.to_uid,
-            link_data.freq,
+            link_data.freq_band,
         )
         link_data.sync_attrs(self.ambassador, "*")
         self.link_datas[link_data._instance_handle] = link_data
-        self.links[(link_data.freq, link_data.edge)] = Link(self, link_data)
+        self.links[link_data.endpoint_pair] = Link(self, link_data)
 
     def _rti_register(self) -> None:
         self.register_class(UnitData, publish=None, subscribe="*")

@@ -1,7 +1,7 @@
 from .antenna import (
     AntennaType,
     Antenna,
-    AntennaManager,
+    ensure_antenna_indices,
 )
 
 from .base import (
@@ -40,7 +40,7 @@ def numba_warm_up() -> None:
 __all__ = [
     "AntennaType",
     "Antenna",
-    "AntennaManager",
+    "ensure_antenna_indices",
     "FreqHopTableType",
     "RadioManager",
     "RadioEmissionHandler",

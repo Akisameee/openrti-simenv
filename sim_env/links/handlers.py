@@ -18,7 +18,11 @@ from hla import HLAFederate
 from .base import LinkData
 from .link import Link
 from ..utils import LRUContainer
-    
+
+Endpoint = Tuple[int, int]
+EndpointPeer = Tuple[int, int, int]
+EndpointPair = Tuple[int, int, int, int]
+
 
 class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
     def __init__(
@@ -31,7 +35,7 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
     ):
         super().__init__()
         self._data: Dict[ObjectInstanceHandle, Optional[LinkData]] = {}
-        self.freq_map: Dict[int, Dict[Tuple[int, int], LinkData]] = defaultdict(dict)
+        self.endpoint_map: Dict[Endpoint, Dict[int, LinkData]] = defaultdict(dict)
         self._updated_lru: LRUContainer[ObjectInstanceHandle] = LRUContainer()
         if link_datas is not None:
             for link_data in link_datas:
@@ -42,27 +46,31 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
         self.after_reflect = after_reflect
         self.after_remove = after_remove
 
-    def __getitem__(self, key: Union[ObjectInstanceHandle, Tuple[int, Tuple[int, int]]]) -> Optional[LinkData]:
+    def __getitem__(self, key: Union[ObjectInstanceHandle, EndpointPeer, EndpointPair]) -> Optional[LinkData]:
         if isinstance(key, ObjectInstanceHandle): return self._data[key]
-        elif isinstance(key, tuple):
-            freq, edge = key
-            return self.freq_map.get(freq, {}).get(edge)
-        else: raise KeyError("Key must be an ObjectInstanceHandle or (freq, (from_uid, to_uid))")
+        if isinstance(key, tuple) and len(key) == 3:
+            uid, antenna_idx, peer_uid = key
+            return self.get_endpoint_peer(uid, antenna_idx, peer_uid)
+        if isinstance(key, tuple) and len(key) == 4:
+            from_uid, from_antenna_idx, to_uid, to_antenna_idx = key
+            return self.get_endpoint_pair(from_uid, from_antenna_idx, to_uid, to_antenna_idx)
+        raise KeyError("Key must be an ObjectInstanceHandle, (uid, antenna_idx, peer_uid), or endpoint pair")
 
     def __setitem__(self, key: ObjectInstanceHandle, value: Optional[LinkData]) -> None:
         if value is not None and not isinstance(value, LinkData):
             raise ValueError("Value must be an instance of LinkData or None")
+        old_value = self._data.get(key)
+        if old_value is not None:
+            self._unindex_link(old_value)
         self._data[key] = value
         self._updated_lru.add(key)
         if value is not None:
-            self.freq_map[value.freq][(value.from_uid, value.to_uid)] = value
+            self._index_link(value)
 
     def __delitem__(self, key: ObjectInstanceHandle) -> None:
         link_data = self._data.get(key)
         if link_data is not None:
-            self.freq_map[link_data.freq].pop(link_data.edge, None)
-            if not self.freq_map[link_data.freq]:
-                self.freq_map.pop(link_data.freq, None)
+            self._unindex_link(link_data)
         self._updated_lru.remove(key)
         del self._data[key]
 
@@ -117,14 +125,20 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
                 instance = LinkData.from_attrs(attr_values, handle)
                 self[handle] = instance
                 if hasattr(instance, "from_uid") and hasattr(instance, "to_uid"):
-                    logging.debug(f"已创建链路实例: ({instance.freq}, ({instance.from_uid}, {instance.to_uid}))")
+                    logging.debug(
+                        "已创建链路实例: (%s:%s, %s:%s)",
+                        instance.from_uid, instance.from_antenna_idx,
+                        instance.to_uid, instance.to_antenna_idx,
+                    )
                 else:
                     logging.error(f"无效的链路实例: {instance}")
                 if self.after_add:
                     self.after_add(instance)
             else:
                 instance = self[handle]
+                self._unindex_link(instance)
                 instance.decode(attr_values)
+                self._index_link(instance)
                 self._updated_lru.set_used(handle)
             if self.after_reflect:
                 self.after_reflect(instance)
@@ -139,39 +153,88 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
         if link_data:
             link_data.sync_attrs(federate.ambassador, attrs)
 
+    def _index_link(self, link_data: LinkData) -> None:
+        self.endpoint_map[link_data.from_endpoint][link_data.to_uid] = link_data
+        self.endpoint_map[link_data.to_endpoint][link_data.from_uid] = link_data
 
-class LinkHandler(MutableMapping[Tuple[int, Tuple[int, int]], Link]):
+    def _unindex_link(self, link_data: LinkData) -> None:
+        for endpoint, peer_uid in (
+            (link_data.from_endpoint, link_data.to_uid),
+            (link_data.to_endpoint, link_data.from_uid),
+        ):
+            peer_map = self.endpoint_map.get(endpoint)
+            if not peer_map:
+                continue
+            if peer_map.get(peer_uid) is link_data:
+                peer_map.pop(peer_uid, None)
+            if not peer_map:
+                self.endpoint_map.pop(endpoint, None)
+
+    def get_endpoint_links(self, uid: int, antenna_idx: int) -> List[LinkData]:
+        return list(self.endpoint_map.get((uid, antenna_idx), {}).values())
+
+    def get_endpoint_peer(self, uid: int, antenna_idx: int, peer_uid: int) -> Optional[LinkData]:
+        return self.endpoint_map.get((uid, antenna_idx), {}).get(peer_uid)
+
+    def get_endpoint_pair(
+        self,
+        from_uid: int,
+        from_antenna_idx: int,
+        to_uid: int,
+        to_antenna_idx: int
+    ) -> Optional[LinkData]:
+        link_data = self.get_endpoint_peer(from_uid, from_antenna_idx, to_uid)
+        if link_data is None:
+            return None
+        if link_data.to_uid == to_uid and link_data.to_antenna_idx == to_antenna_idx:
+            return link_data
+        if link_data.from_uid == to_uid and link_data.from_antenna_idx == to_antenna_idx:
+            return link_data
+        return None
+
+
+LinkKey = Tuple[int, int, int, int]
+
+
+class LinkHandler(MutableMapping[LinkKey, Link]):
     def __init__(self, links: List[Link] = None) -> None:
         super().__init__()
-        self._data: Dict[Tuple[int, Tuple[int, int]], Link] = {}
-        self.uid_map: Dict[int, Dict[int, List[Link]]] = defaultdict(lambda: defaultdict(list))
+        self._data: Dict[LinkKey, Link] = {}
+        self.endpoint_map: Dict[Endpoint, List[Link]] = defaultdict(list)
         if links is not None:
             for link in links:
-                self[(link.data.freq, link.data.edge)] = link
+                self[link.data.endpoint_pair] = link
 
-    def __getitem__(self, key: Tuple[int, Tuple[int, int]]) -> Link:
+    def __getitem__(self, key: LinkKey) -> Link:
         return self._data[key]
     
-    def __setitem__(self, key: Tuple[int, Tuple[int, int]], value: Link) -> None:
+    def __setitem__(self, key: LinkKey, value: Link) -> None:
         if not isinstance(value, Link):
             raise ValueError("Value must be an instance of Link")
-        freq, edge = key
+        old_value = self._data.get(key)
+        if old_value is not None:
+            self._unindex_link(old_value)
         self._data[key] = value
-        self.uid_map[freq][value.data.from_uid].append(value)
-        self.uid_map[freq][value.data.to_uid].append(value)
+        self._index_link(value)
 
-    def __delitem__(self, key: Tuple[int, Tuple[int, int]]) -> None:
-        freq, edge = key
+    def _index_link(self, link: Link) -> None:
+        self.endpoint_map[link.data.from_endpoint].append(link)
+        self.endpoint_map[link.data.to_endpoint].append(link)
+
+    def _unindex_link(self, link: Link) -> None:
+        for endpoint in (link.data.from_endpoint, link.data.to_endpoint):
+            endpoint_links = self.endpoint_map.get(endpoint)
+            if not endpoint_links:
+                continue
+            if link in endpoint_links:
+                endpoint_links.remove(link)
+            if not endpoint_links:
+                self.endpoint_map.pop(endpoint, None)
+
+    def __delitem__(self, key: LinkKey) -> None:
         link = self._data.pop(key, None)
         if link is not None:
-            self.uid_map[freq][link.data.from_uid].remove(link)
-            self.uid_map[freq][link.data.to_uid].remove(link)
-            if not self.uid_map[freq][link.data.from_uid]:
-                del self.uid_map[freq][link.data.from_uid]
-            if not self.uid_map[freq][link.data.to_uid]:
-                del self.uid_map[freq][link.data.to_uid]
-            if not self.uid_map[freq]:
-                del self.uid_map[freq]
+            self._unindex_link(link)
 
     def __iter__(self):
         return iter(self._data)
@@ -179,5 +242,5 @@ class LinkHandler(MutableMapping[Tuple[int, Tuple[int, int]], Link]):
     def __len__(self) -> int:
         return len(self._data)
 
-    def get_uid_links(self, freq: int, uid: int) -> List[Link]:
-        return list(self.uid_map.get(freq, {}).get(uid, []))
+    def get_endpoint_links(self, uid: int, antenna_idx: int) -> List[Link]:
+        return list(self.endpoint_map.get((uid, antenna_idx), []))

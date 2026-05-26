@@ -23,7 +23,7 @@ class SimpleTopologyManager(BaseTopologyManager):
     def __init__(self, unit) -> None:
         super().__init__(unit)
         self.max_comm_range = unit.config.max_comm_range
-        self.networking_freq = int(self.unit.team_config.networking_freq)
+        self.networking_freq_band = self.unit.team_config.networking_freq_band
         self.heartbeat_positions: Dict[int, Pose] = {}
         self.topology_message: TopologyMessage = self.topology_message_cls()
         self.last_update_time: float = float("-inf")
@@ -167,7 +167,7 @@ class SimpleTopologyManager(BaseTopologyManager):
         if freq_range.name not in self._freq_pool_cache:
             self._freq_pool_cache[freq_range.name] = [
                 freq_band for freq_band in freq_range.band_split()
-                if int(freq_band.midpoint) != self.networking_freq
+                if not freq_band.overlaps(self.networking_freq_band)
             ]
         return random.choice(self._freq_pool_cache[freq_range.name])
 
@@ -218,14 +218,18 @@ class SimpleTopologyManager(BaseTopologyManager):
         _, payload_dict = topology_message.to_payload(self.unit.data.protocol_type)
         payload = json.dumps(payload_dict).encode()
         start_time = self.unit.federate.time + self.unit.config.lookahead + self.unit.data.uid / 1000
+        antenna_idx = self.unit.get_networking_antenna_idx()
+        if antenna_idx is None:
+            logging.warning("%s 缺少组网 OMNI 天线，无法广播拓扑消息", self.unit.data.name)
+            return topology_message
         self.unit.federate.send(
             TransmitRequest.model_construct_fast(
                 time=start_time,
                 from_uid=self.unit.data.uid,
+                from_antenna_idx=antenna_idx,
                 to_uids=[],
                 cast_type=CastType.BROADCAST,
                 next_hops=[],
-                freq=self.networking_freq,
                 message_type=MessageType.TOPOLOGY,
                 payload=payload,
             ),

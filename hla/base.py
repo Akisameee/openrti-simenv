@@ -18,6 +18,7 @@ class FastBaseModel(BaseModel):
         obj.__dict__.update(data)
         object.__setattr__(obj, '__pydantic_fields_set__', set(data.keys()))
         object.__setattr__(obj, '__pydantic_extra__', None)
+        object.__setattr__(obj, '__pydantic_private__', None)
         return obj
     
     def set_attr_fast(self, key: str, value: Any) -> None:

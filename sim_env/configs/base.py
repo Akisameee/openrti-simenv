@@ -9,7 +9,7 @@ from sim_env.units import *
 from sim_env.links import *
 from sim_env.mobility import *
 from sim_env.radios import *
-from sim_env.radios import FrequencyRange
+from sim_env.radios import FrequencyBand, FrequencyRange
 
 RED_SPAWN_POSITION = (118.6, 25.5, 1000.0)
 BLUE_SPAWN_POSITION = (118.4, 25.5, 1000.0)
@@ -42,7 +42,10 @@ class AntennaConfig(BaseModel):
 class TeamConfig(BaseModel):
     link_update_interval: float = Field(10.0, description="链路更新间隔")
     heartbeat_interval: float = Field(5.0, description="心跳间隔")
-    networking_freq: int = Field(int(3e7), description="组网系统工作频率")
+    networking_freq_band: FrequencyBand = Field(
+        default_factory=lambda: FrequencyBand.from_midpoint(3e7, 1),
+        description="组网系统工作频段"
+    )
     freq_ranges: List[FrequencyRange] = Field(default_factory=lambda: [
         freq_range.model_copy() for freq_range in FREQ_RANGES
     ], description="可用频率范围")
@@ -63,7 +66,20 @@ class TeamConfig(BaseModel):
 
     model_config: ConfigDict = ConfigDict(arbitrary_types_allowed=True)
 
+    @model_validator(mode="before")
+    @classmethod
+    def migrate_networking_freq(cls, data: Any) -> Any:
+        if isinstance(data, dict) and "networking_freq_band" not in data and "networking_freq" in data:
+            data = dict(data)
+            data["networking_freq_band"] = FrequencyBand.from_midpoint(
+                data.pop("networking_freq"),
+                1,
+            )
+        return data
 
+    @property
+    def networking_freq(self) -> int:
+        return int(self.networking_freq_band.midpoint)
 
 class SimulationConfig(BaseModel):
     n_mobility_federate: int = Field(1, description="移动联邦数量")
@@ -108,8 +124,7 @@ class SimulationConfig(BaseModel):
             team_config = self.team_configs[unit_data.team]
             for antenna in unit_data.antennas:
                 if antenna.type == AntennaType.OMNI:
-                    antenna.freq = int(team_config.networking_freq)
-            unit_data.antennas.refresh_cache()
+                    antenna.freq_band = team_config.networking_freq_band.model_copy()
         return self
 
 

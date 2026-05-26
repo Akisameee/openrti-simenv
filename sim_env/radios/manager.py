@@ -1,7 +1,5 @@
 import logging
-from pathlib import Path
-from pyproj import Geod
-from typing import TYPE_CHECKING, Dict, List, Optional
+from typing import TYPE_CHECKING, Dict, List, Optional, Tuple
 if TYPE_CHECKING:
     from ..units.base import UnitData
     from ..interactions import RadioEmission, TransmitRequest
@@ -9,7 +7,7 @@ if TYPE_CHECKING:
 from ..base import *
 from ..geos import AsterGDEMQuerier, geod
 from .core import *
-from .antenna import Antenna, AntennaType
+from .antenna import Antenna
 from .handlers import RadioEmissionHandler
 
 
@@ -39,49 +37,63 @@ class RadioManager:
             raise ValueError("radio_propagation_speed_mps must be positive")
         return from_pos.distance(to_pos) / self.radio_propagation_speed_mps
 
-    def get_interference_units(
+    def get_interference_antennas(
         self,
         signal: "RadioEmission",
         unit_datas: Dict[int, "UnitData"],
-    ) -> List["UnitData"]:
+    ) -> List[Tuple["UnitData", Antenna, "RadioEmission"]]:
         self.active_emissions.prune_before(signal.start_time)
-        bucket = self.active_emissions.freq_map.get(signal.freq)
-        if not bucket:
-            return []
-        units: List["UnitData"] = []
-        for emission in bucket:
-            if emission.from_uid == signal.from_uid:
+        antennas: List[Tuple["UnitData", Antenna, "RadioEmission"]] = []
+        for emission in self.active_emissions:
+            if emission.start_time >= signal.end_time:
+                break
+            if (
+                emission.from_uid == signal.from_uid
+                and emission.from_antenna_idx == signal.from_antenna_idx
+            ):
                 continue
-            if emission.start_time >= signal.end_time or emission.end_time <= signal.start_time:
+            if emission.end_time <= signal.start_time:
+                continue
+            if not emission.freq_band.overlaps(signal.freq_band):
                 continue
             unit_data = unit_datas.get(emission.from_uid)
-            if unit_data is not None:
-                units.append(unit_data)
-        return units
+            if unit_data is None:
+                continue
+            if emission.from_antenna_idx < 0 or emission.from_antenna_idx >= len(unit_data.antennas):
+                continue
+            antennas.append((unit_data, unit_data.antennas[emission.from_antenna_idx], emission))
+        return antennas
 
     def get_sinr(
         self,
         from_unit: 'UnitData',
         to_unit: 'UnitData',
-        freq: int,
+        from_antenna_idx: int,
+        to_antenna_idx: int,
         signal: Optional["RadioEmission"] = None,
         unit_datas: Optional[Dict[int, "UnitData"]] = None,
     ) -> float:
         """计算 SINR"""
+        if signal is None or unit_datas is None:
+            raise ValueError("signal and unit_datas are required for SINR calculation")
+        signal_freq = signal.freq_band.midpoint
+        from_antenna = from_unit.antennas[from_antenna_idx]
+        to_antenna = to_unit.antennas[to_antenna_idx]
         # 计算信号功率/路损
-        signal_tx_power_dbm = from_unit.antennas.get_tx_power(from_unit.pose, to_unit.pose, freq)
-        signal_rx_gain_db = to_unit.antennas.get_rx_gain(from_unit.pose, to_unit.pose, freq)
-        signal_path_loss_db = self.get_path_loss(from_unit.pose, to_unit.pose, freq)
+        signal_tx_power_dbm = from_antenna.get_tx_power(from_unit.pose, to_unit.pose)
+        signal_rx_gain_db = to_antenna.get_rx_gain(from_unit.pose, to_unit.pose)
+        signal_path_loss_db = self.get_path_loss(from_unit.pose, to_unit.pose, signal_freq)
 
         # 获取干扰单元
-        interf_units = self.get_interference_units(signal, unit_datas)
+        interf_antennas = self.get_interference_antennas(signal, unit_datas)
         interf_tx_powers_dbm, interf_path_losses_db, interf_rx_gains_db = [], [], []
-        for interf_unit in interf_units:
-            interf_tx_power_dbm = interf_unit.antennas.get_tx_power(interf_unit.pose, to_unit.pose, freq)
+        for interf_unit, interf_antenna, interf_emission in interf_antennas:
+            interf_freq = interf_emission.freq_band.midpoint
+            interf_tx_power_dbm = interf_antenna.get_tx_power(interf_unit.pose, to_unit.pose)
             interf_tx_powers_dbm.append(interf_tx_power_dbm)
-            interf_rx_gain_db = to_unit.antennas.get_rx_gain(interf_unit.pose, to_unit.pose, freq)
+            interf_rx_gain_db = to_antenna.get_rx_gain(interf_unit.pose, to_unit.pose)
             interf_rx_gains_db.append(interf_rx_gain_db)
-            interf_path_loss_db = self.get_path_loss(interf_unit.pose, to_unit.pose, freq)
+            interf_path_loss_db = self.get_path_loss(interf_unit.pose, to_unit.pose, interf_freq)
             interf_path_losses_db.append(interf_path_loss_db)
         
         sinr = calculate_sinr_ratio(
@@ -95,8 +107,9 @@ class RadioManager:
         )
 
         interf_str = ""
-        for u, tx_p, rx_g, pl in zip(interf_units, interf_tx_powers_dbm, interf_rx_gains_db, interf_path_losses_db):
+        for (u, antenna, _), tx_p, rx_g, pl in zip(interf_antennas, interf_tx_powers_dbm, interf_rx_gains_db, interf_path_losses_db):
             interf_str += f"[INTERF {u.name}] " + \
+                f"antenna: {antenna.idx}, " + \
                 f"tx_power: {tx_p:.3f}(dBm), " + \
                 f"rx_gain: {rx_g:.3f}(dB), " + \
                 f"path_loss: {pl:.3f}(dB)\n"

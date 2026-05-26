@@ -75,7 +75,6 @@ class BaseUnit:
 
         # self.transmit_power: float = 15.0
         # self.antennas: List[Antenna] = antennas
-        # self.antenna_manager = AntennaManager(self)
         # self.modulation_type: ModulationType = random.choice(list(ModulationType))
 
         # self.packet_queue: simpy.Store = simpy.Store(env)
@@ -141,32 +140,9 @@ class BaseUnit:
     #         ptr = self.link_ptrs[link.edge]
     #         return self.freq_hop_tables[link.freq_band].get_band(ptr)
 
-    # def on_link_active(self, link_data: "LinkData") -> None:
-    #     """链路激活回调"""
-    #     idx, trx = self.data.antennas.get_available_trx()
-    #     if trx is not None:
-    #         target_uid = link_data.to_uid if link_data.from_uid == self.data.uid else link_data.from_uid
-    #         self.data.antennas.set_channel(idx, link_data.freq, target_uid)
-    #         self.antenna_map[link_data.edge] = idx
-    #         logging.info(f"{self.data.name} 为链路 {link_data.edge} 分配天线 {idx} 频率 {link_data.freq} Hz")
-    #     else: logging.warning(f"{self.data.name} 没有可用的天线来激活链路 {link_data.edge}")
-
-    # def on_link_inactive(self, link_data: "LinkData") -> None:
-    #     """链路失效回调"""
-    #     idx = self.antenna_map.pop(link_data.edge, None)
-    #     if idx is not None:
-    #         self.data.antennas.unset_channel(idx)
-    #         logging.info(f"{self.data.name} 为链路 {link_data.edge} 取消分配天线 {idx}")
-    #     else: logging.warning(f"{self.data.name} 没有给链路 {link_data.edge} 分配天线")
-
     # def update_link(self, link: 'Link') -> None:
     #     """更新链路"""
     #     self.antenna_manager.update_antenna(link)
-
-    # def hop(self, link: 'Link') -> None:
-    #     """跳频"""
-    #     self.link_ptrs[link.edge] += 1
-    #     self.antenna_manager.refresh_cache()
 
     # =========================================================================
     # 状态转换与行为
@@ -340,10 +316,23 @@ class BaseUnit:
     #     """接收消息"""
     #     self.packet_queue.put(packet)
 
+    def get_networking_antenna_idx(self) -> Optional[int]:
+        antenna = next(
+            (
+                antenna for antenna in self.data.antennas
+                if antenna.type == AntennaType.OMNI
+            ),
+            None
+        )
+        return None if antenna is None else antenna.idx
+
     def heartbeat(self) -> None:
         """心跳函数"""
         start_time = self.federate.time + self.config.lookahead + self.data.uid / 1000
-        freq = int(self.team_config.networking_freq)
+        antenna_idx = self.get_networking_antenna_idx()
+        if antenna_idx is None:
+            logging.warning("%s 缺少组网 OMNI 天线，无法发送心跳", self.data.name)
+            return
         heartbeat_message = HeartbeatMessage(
             from_uid=self.data.uid,
             lon=self.data.pose.lon,
@@ -354,10 +343,10 @@ class BaseUnit:
         transmit_request = TransmitRequest.model_construct_fast(
             time=start_time,
             from_uid=self.data.uid,
+            from_antenna_idx=antenna_idx,
             to_uids=[],
             cast_type=CastType.BROADCAST,
             next_hops=[],
-            freq=freq,
             message_type=MessageType.HEARTBEAT,
             payload=json.dumps(heartbeat_message.model_dump(mode="json")).encode()
         )
@@ -391,7 +380,7 @@ class BaseUnit:
 
     def apply_topology_message(self, topology_message: TopologyMessage) -> None:
         desired_links = {
-            link.to_uid: int(link.freq_band.midpoint)
+            link.to_uid: link.freq_band
             for link in topology_message.topology.get(self.data.uid, [])
         }
         used_indices = set()
@@ -403,12 +392,12 @@ class BaseUnit:
                 used_indices.add(self.antenna_map[edge])
                 continue
             antenna_idx = self.antenna_map.pop(edge)
-            self.data.antennas.unset_channel(antenna_idx)
+            self.topology_manager.unset_antenna_channel(antenna_idx)
             self.active_incident_edges.discard(edge)
             changed = True
             logging.debug(f"{self.data.name} 释放拓扑链路 {edge} 的天线 {antenna_idx}")
 
-        for to_uid, freq in sorted(desired_links.items()):
+        for to_uid, freq_band in sorted(desired_links.items()):
             edge = (self.data.uid, to_uid)
             antenna_idx = self.antenna_map.get(edge)
             if antenna_idx is None:
@@ -429,8 +418,8 @@ class BaseUnit:
                 logging.debug(f"{self.data.name} 为拓扑链路 {edge} 分配天线 {antenna_idx}")
 
             antenna = self.data.antennas[antenna_idx]
-            if antenna.freq != freq or antenna.target_uid != to_uid:
-                self.data.antennas.set_channel(antenna_idx, freq, to_uid)
+            if antenna.freq_band != freq_band or antenna.target_uid != to_uid:
+                self.topology_manager.set_antenna_channel(antenna_idx, freq_band, to_uid)
                 changed = True
 
             peer_unit = self.federate.unit_datas.uid_map[to_uid]

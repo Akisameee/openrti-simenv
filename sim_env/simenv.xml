@@ -62,8 +62,25 @@
             </field>
         </fixedRecord>
         <fixedRecord>
+            <name>FrequencyBand</name>
+            <encoding>HLAfixedRecord</encoding>
+            <field>
+                <name>freq_min</name>
+                <dataType>HLAinteger32BE</dataType>
+            </field>
+            <field>
+                <name>freq_max</name>
+                <dataType>HLAinteger32BE</dataType>
+            </field>
+        </fixedRecord>
+        <fixedRecord>
             <name>Antenna</name>
             <encoding>HLAfixedRecord</encoding>
+            <field>
+                <name>idx</name>
+                <dataType>HLAinteger32BE</dataType>
+                <semantics>节点内天线索引</semantics>
+            </field>
             <field>
                 <name>type</name>
                 <dataType>AntennaType</dataType>
@@ -110,9 +127,9 @@
                 <semantics>俯仰角旁瓣衰减因子</semantics>
             </field>
             <field>
-                <name>freq</name>
-                <dataType>HLAinteger32BE</dataType>
-                <semantics>工作频率</semantics>
+                <name>freq_band</name>
+                <dataType>FrequencyBand</dataType>
+                <semantics>工作频段</semantics>
             </field>
             <field>
                 <name>target_uid</name>
@@ -262,6 +279,28 @@
                     <semantics>目标节点ID</semantics>
                 </attribute>
                 <attribute>
+                    <name>from_antenna_idx</name>
+                    <dataType>HLAinteger32BE</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>DivestAcquire</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>起始节点天线索引</semantics>
+                </attribute>
+                <attribute>
+                    <name>to_antenna_idx</name>
+                    <dataType>HLAinteger32BE</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>DivestAcquire</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>目标节点天线索引</semantics>
+                </attribute>
+                <attribute>
                     <name>type</name>
                     <dataType>LinkType</dataType>
                     <updateType>Static</updateType>
@@ -306,15 +345,15 @@
                     <semantics>是否被当前拓扑激活</semantics>
                 </attribute>
                 <attribute>
-                    <name>freq</name>
-                    <dataType>HLAinteger32BE</dataType>
+                    <name>freq_band</name>
+                    <dataType>FrequencyBand</dataType>
                     <updateType>Static</updateType>
                     <ownership>DivestAcquire</ownership>
                     <sharing>PublishSubscribe</sharing>
                     <dimensions>NA</dimensions>
                     <transportation>HLAreliable</transportation>
                     <order>Receive</order>
-                    <semantics>工作频率</semantics>
+                    <semantics>工作频段</semantics>
                 </attribute>
                 <attribute>
                     <name>path_loss</name>
@@ -402,6 +441,10 @@
                     <dataType>HLAinteger32BE</dataType>
                 </parameter>
                 <parameter>
+                    <name>from_antenna_idx</name>
+                    <dataType>HLAinteger32BE</dataType>
+                </parameter>
+                <parameter>
                     <name>to_uids</name>
                     <dataType>HLAinteger32BEArray</dataType>
                 </parameter>
@@ -412,10 +455,6 @@
                 <parameter>
                     <name>next_hops</name>
                     <dataType>HLAinteger32BEArray</dataType>
-                </parameter>
-                <parameter>
-                    <name>freq</name>
-                    <dataType>HLAinteger32BE</dataType>
                 </parameter>
                 <parameter>
                     <name>message_type</name>
@@ -444,8 +483,12 @@
                     <dataType>HLAinteger32BE</dataType>
                 </parameter>
                 <parameter>
-                    <name>freq</name>
+                    <name>from_antenna_idx</name>
                     <dataType>HLAinteger32BE</dataType>
+                </parameter>
+                <parameter>
+                    <name>freq_band</name>
+                    <dataType>FrequencyBand</dataType>
                 </parameter>
             </interactionClass>
             <interactionClass>

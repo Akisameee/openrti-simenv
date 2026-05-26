@@ -1,5 +1,5 @@
 from enum import IntEnum
-from typing import Annotated, Tuple
+from typing import Annotated
 
 from hla import (
     HLAFixedRecord,
@@ -39,10 +39,6 @@ class FrequencyBand(HLAFixedRecord, meta_field=HLARecordAnnotation()):
         return str(self.__tuple__())
 
     @property
-    def id(self) -> Tuple[int, int]:
-        return self.__tuple__()
-
-    @property
     def bandwidth(self) -> float:
         return float(max(0, self.freq_max - self.freq_min))
 
@@ -53,9 +49,6 @@ class FrequencyBand(HLAFixedRecord, meta_field=HLARecordAnnotation()):
     def overlaps(self, other: "FrequencyBand") -> bool:
         return self.freq_min < other.freq_max and self.freq_max > other.freq_min
 
-    def __hash__(self) -> int:
-        return hash(self.id)
-    
 
 class FreqHopTableType(NamedEnumMixin, IntEnum):
     LORENZ = 0

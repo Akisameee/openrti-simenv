@@ -42,7 +42,7 @@ omni_antenna_kwargs = {
     "elevation_width": 1.0,
     "azimuth_decay": 0.0,
     "elevation_decay": 0.0,
-    "freq": 0
+    "freq_band": FrequencyBand.empty().model_dump(mode="json")
 }
 
 transceive_antenna_kwargs = {
@@ -72,6 +72,7 @@ def generate_init_env(
     for team in [Team.RED, Team.BLUE]:
         team_config = {
             "freq_ranges": [freq_range.model_dump(mode="json") for freq_range in freq_ranges],
+            "networking_freq_band": FrequencyBand.from_midpoint(3e7, 1).model_dump(mode="json"),
         }
         if team_config_kwargs is not None:
             team_config.update(team_config_kwargs[team])

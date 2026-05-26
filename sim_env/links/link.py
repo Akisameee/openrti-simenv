@@ -48,7 +48,7 @@ class Link:
             return
         self.data.distance = self.from_unit.pose.distance(self.to_unit.pose)
         self.data.path_loss = self.radio_manager.get_path_loss(
-            self.from_unit.pose, self.to_unit.pose, self.data.freq
+            self.from_unit.pose, self.to_unit.pose, self.data.freq_band.midpoint
         )
         if self.federate.ambassador.isAttributeOwnedByFederate(
             self.data._instance_handle,
@@ -56,14 +56,17 @@ class Link:
         ):
             self.data.sync_attrs(self.federate.ambassador, {"distance", "path_loss"})
 
-    def get_sinr(self, reverse: bool, freq: int, emission: RadioEmission) -> float:
+    def get_sinr(self, reverse: bool, emission: RadioEmission) -> float:
         """计算 SINR"""
         from_unit = self.from_unit if not reverse else self.to_unit
         to_unit = self.to_unit if not reverse else self.from_unit
+        from_antenna_idx = self.data.to_antenna_idx if reverse else self.data.from_antenna_idx
+        to_antenna_idx = self.data.from_antenna_idx if reverse else self.data.to_antenna_idx
         return self.radio_manager.get_sinr(
             from_unit,
             to_unit,
-            freq,
+            from_antenna_idx,
+            to_antenna_idx,
             emission,
             self.federate.unit_datas.uid_map,
         )
@@ -85,10 +88,7 @@ class Link:
         # from_unit = self.from_unit if not reverse else self.to_unit
         to_unit = self.to_unit if not reverse else self.from_unit
         
-        # if not self.freq_band.in_range(packet.freq):
-        #     self.logger.warning(f"{self.lid} 发送数据包 {packet.freq} 超出频率范围")
-
-        sinr = self.get_sinr(reverse, packet.freq, emission)
+        sinr = self.get_sinr(reverse, emission)
 
         success = True if sinr > -20 else False
 
@@ -102,7 +102,7 @@ class Link:
                 to_uids = packet.to_uids,
                 receive_uid = to_unit.uid,
                 cast_type = packet.cast_type,
-                freq = packet.freq,
+                freq = int(emission.freq_band.midpoint),
                 message_type = packet.message_type,
                 payload = packet.payload
             )
@@ -141,7 +141,6 @@ class Link:
     #         "protocol_type": self.protocol_type.value,
     #         "freq_band": self.freq_band.name,
     #         "freq_band": self.from_unit.get_band(self),
-    #         "path_loss": self.get_path_loss(self.freq),
     #         "packet_loss_rate": packet_loss_rate,
     #     }
     #     if self.transmit_record is not None and self.transmit_record in self.federate.radio_manager.records:
