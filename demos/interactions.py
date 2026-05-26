@@ -154,8 +154,9 @@ def federate_worker(
         
         # 启用时间管理
         rti.enableTimeConstrained()
+        while not ambassador.is_constrained: rti.evokeCallback(0.1)
         rti.enableTimeRegulation(0.001)
-        while not (ambassador.is_regulating and ambassador.is_constrained): rti.evokeCallback(0.1)
+        while not ambassador.is_regulating: rti.evokeCallback(0.1)
         
         try: rti.registerFederationSynchronizationPoint(SYNC_LABEL, b"")
         except: pass

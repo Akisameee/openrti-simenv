@@ -9,7 +9,7 @@ from rti1516e import FederateHandle
 from hla import HLAFederate
 
 from .geos import AsterGDEMQuerier
-from .interactions import ReceiveTransmitRequest, TransmitRequest
+from .interactions import RadioEmission, ReceiveTransmitRequest, TransmitRequest
 from .links.base import LinkData
 from .links.handlers import LinkDataHandler, LinkHandler
 from .links.link import Link
@@ -44,7 +44,7 @@ class TransmitFederate(HLAFederate):
             after_remove=self.after_link_remove
         )
         self.links: LinkHandler = LinkHandler()
-        self.pending_transmit_requests: Deque[Tuple[TransmitRequest, Optional[float]]] = deque()
+        self.pending_transmit_requests: Deque[TransmitRequest] = deque()
 
         self.querier = AsterGDEMQuerier()
         self.radio_manager = RadioManager(self.querier)
@@ -66,14 +66,17 @@ class TransmitFederate(HLAFederate):
         if self.manages(link_data):
             del self.links[(link_data.freq, link_data.edge)]
 
-    def queue_transmit_request(self, request: TransmitRequest, time: Optional[float] = None) -> None:
+    def queue_transmit_request(self, request: TransmitRequest) -> None:
         if not self.manages(request.from_uid):
             return
-        self.pending_transmit_requests.append((request, time))
+        self.pending_transmit_requests.append(request)
+
+    def queue_radio_emission(self, emission: RadioEmission) -> None:
+        self.radio_manager.add_active_emission(emission)
 
     def _process_pending_transmit_requests(self) -> None:
         while self.pending_transmit_requests:
-            request, _time = self.pending_transmit_requests.popleft()
+            request = self.pending_transmit_requests.popleft()
             links = self.links.get_uid_links(request.freq, request.from_uid)
             if request.message_type in {MessageType.HEARTBEAT, MessageType.TOPOLOGY}:
                 for link in links:
@@ -114,6 +117,8 @@ class TransmitFederate(HLAFederate):
 
         self.register_interaction(TransmitRequest, publish=False, subscribe=True)
         self.bind_receive_interaction(TransmitRequest, TransmitRequest.on_receive)
+        self.register_interaction(RadioEmission, publish=True, subscribe=True)
+        self.bind_receive_interaction(RadioEmission, RadioEmission.on_receive)
         self.register_interaction(ReceiveTransmitRequest, publish=True, subscribe=False)
 
     def initialize(self) -> None:

@@ -5,7 +5,7 @@ from rti1516e import (
     MessageRetractionHandle
 )
 import logging
-from typing import TYPE_CHECKING, Dict, Annotated, Set, List, Optional, Protocol, runtime_checkable
+from typing import TYPE_CHECKING, Dict, Annotated, Set, List, Protocol, runtime_checkable
 if TYPE_CHECKING:
     from .units import BaseUnit
     from .links import Link, LinkHandler
@@ -36,7 +36,6 @@ class TerminationEvent(HLAInteraction, meta_field=HLAInteractionClassAnnotation(
         cls,
         federate: RunningFederateProtocol,
         attr_values: Dict[ParameterHandle, bytes],
-        time: Optional[float] = None,
     ) -> None:
         federate.terminated = True
         logging.info("联邦终止运行")
@@ -55,7 +54,6 @@ class SetWaypointRequest(HLAInteraction, meta_field=HLAInteractionClassAnnotatio
         cls,
         federate: UnitDataFederateProtocol,
         attr_values: Dict[ParameterHandle, bytes],
-        time: Optional[float] = None,
     ) -> None:
         instance = cls.from_attrs(attr_values)
         uids: List[int] = []
@@ -75,7 +73,6 @@ class AddWaypointRequest(HLAInteraction, meta_field=HLAInteractionClassAnnotatio
         cls,
         federate: UnitDataFederateProtocol,
         attr_values: Dict[ParameterHandle, bytes],
-        time: Optional[float] = None,
     ) -> None:
         instance = cls.from_attrs(attr_values)
         uids: List[int] = []
@@ -94,7 +91,6 @@ class ArrivedTarget(HLAInteraction, meta_field=HLAInteractionClassAnnotation(ord
         cls,
         federate: UnitDataFederateProtocol,
         attr_values: Dict[ParameterHandle, bytes],
-        time: Optional[float] = None,
     ) -> None:
         instance = cls.from_attrs(attr_values)
         unit = federate.units.get(instance.uid)
@@ -109,7 +105,11 @@ class TransmitFederateProtocol(Protocol):
     def queue_transmit_request(
         self,
         request: "TransmitRequest",
-        time: Optional[float] = None,
+    ) -> None: ...
+
+    def queue_radio_emission(
+        self,
+        emission: "RadioEmission",
     ) -> None: ...
 
 
@@ -130,10 +130,25 @@ class TransmitRequest(HLAInteraction, meta_field=HLAInteractionClassAnnotation(o
         cls,
         federate: TransmitFederateProtocol,
         attr_values: Dict[ParameterHandle, bytes],
-        time: Optional[float] = None,
     ) -> None:
         instance = cls.from_attrs(attr_values)
-        federate.queue_transmit_request(instance, time)
+        federate.queue_transmit_request(instance)
+
+
+class RadioEmission(HLAInteraction, meta_field=HLAInteractionClassAnnotation(order="Receive")):
+    start_time: Annotated[float, HLAParameterAnnotation(HLAfloat64BE)]
+    end_time: Annotated[float, HLAParameterAnnotation(HLAfloat64BE)]
+    from_uid: Annotated[int, HLAParameterAnnotation(HLAinteger32BE)]
+    freq: Annotated[int, HLAParameterAnnotation(HLAinteger32BE)]
+
+    @classmethod
+    def on_receive(
+        cls,
+        federate: TransmitFederateProtocol,
+        attr_values: Dict[ParameterHandle, bytes],
+    ) -> None:
+        instance = cls.from_attrs(attr_values)
+        federate.queue_radio_emission(instance)
 
 
 class ReceiveTransmitRequest(HLAInteraction, meta_field=HLAInteractionClassAnnotation(order="TimeStamp")):
@@ -150,7 +165,6 @@ class ReceiveTransmitRequest(HLAInteraction, meta_field=HLAInteractionClassAnnot
         cls,
         federate: UnitDataFederateProtocol,
         attr_values: Dict[ParameterHandle, bytes],
-        time: Optional[float] = None,
     ) -> None:
         instance = cls.from_attrs(attr_values)
         if instance.message_type == MessageType.HEARTBEAT:

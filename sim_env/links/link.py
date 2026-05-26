@@ -12,7 +12,7 @@ from ..base import *
 from ..messages import *
 from .base import LinkData
 from ..interactions import (
-    TransmitRequest, ReceiveTransmitRequest
+    RadioEmission, TransmitRequest, ReceiveTransmitRequest
 )
 
 class Link:
@@ -56,18 +56,22 @@ class Link:
         ):
             self.data.sync_attrs(self.federate.ambassador, {"distance", "path_loss"})
 
-    def get_sinr(self, reverse: bool, freq: int) -> float:
+    def get_sinr(self, reverse: bool, freq: int, emission: RadioEmission) -> float:
         """计算 SINR"""
         from_unit = self.from_unit if not reverse else self.to_unit
         to_unit = self.to_unit if not reverse else self.from_unit
         return self.radio_manager.get_sinr(
-            from_unit, to_unit, freq
+            from_unit,
+            to_unit,
+            freq,
+            emission,
+            self.federate.unit_datas.uid_map,
         )
 
     def transmit(
         self,
         packet: Union["TransmitRequest"],
-        reverse: bool = False
+        reverse: bool = False,
     ) -> None:
         if self.config.n_topology_federate > 0 and not self.data.active:
             return
@@ -78,7 +82,15 @@ class Link:
         #     self.logger.warning(f"{self.lid} 发送数据包 {packet.freq} 超出频率范围")
 
         delay = self.config.lookahead * 2
-        sinr = self.get_sinr(reverse, packet.freq)
+        emission = RadioEmission.model_construct_fast(
+            start_time=packet.time,
+            end_time=packet.time + delay,
+            from_uid=packet.from_uid,
+            freq=packet.freq,
+        )
+        self.federate.queue_radio_emission(emission)
+        self.federate.send(emission)
+        sinr = self.get_sinr(reverse, packet.freq, emission)
 
         success = True if sinr > -20 else False
 

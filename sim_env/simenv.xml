@@ -427,6 +427,28 @@
                 </parameter>
             </interactionClass>
             <interactionClass>
+                <name>RadioEmission</name>
+                <sharing>PublishSubscribe</sharing>
+                <transportation>HLAreliable</transportation>
+                <order>Receive</order>
+                <parameter>
+                    <name>start_time</name>
+                    <dataType>HLAfloat64BE</dataType>
+                </parameter>
+                <parameter>
+                    <name>end_time</name>
+                    <dataType>HLAfloat64BE</dataType>
+                </parameter>
+                <parameter>
+                    <name>from_uid</name>
+                    <dataType>HLAinteger32BE</dataType>
+                </parameter>
+                <parameter>
+                    <name>freq</name>
+                    <dataType>HLAinteger32BE</dataType>
+                </parameter>
+            </interactionClass>
+            <interactionClass>
                 <name>ReceiveTransmitRequest</name>
                 <sharing>PublishSubscribe</sharing>
                 <transportation>HLAreliable</transportation>

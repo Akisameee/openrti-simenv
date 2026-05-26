@@ -1,47 +1,74 @@
 import logging
 from pathlib import Path
 from pyproj import Geod
-from typing import TYPE_CHECKING, Dict, Optional
+from typing import TYPE_CHECKING, Dict, List, Optional
 if TYPE_CHECKING:
     from ..units.base import UnitData
+    from ..interactions import RadioEmission
 
 from ..base import *
 from ..geos import AsterGDEMQuerier, geod
 from .core import *
 from .antenna import Antenna, AntennaType
+from .handlers import RadioEmissionHandler
 
 
 class RadioManager:
 
     def __init__(self, querier: AsterGDEMQuerier):
         self.querier = querier
+        self.active_emissions: RadioEmissionHandler = RadioEmissionHandler()
+
+    def add_active_emission(self, emission: "RadioEmission") -> None:
+        self.active_emissions.append(emission)
+
+    def get_interference_units(
+        self,
+        signal: "RadioEmission",
+        unit_datas: Dict[int, "UnitData"],
+    ) -> List["UnitData"]:
+        self.active_emissions.prune_before(signal.start_time)
+        bucket = self.active_emissions.freq_map.get(signal.freq)
+        if not bucket:
+            return []
+        units: List["UnitData"] = []
+        for emission in bucket:
+            if emission.from_uid == signal.from_uid:
+                continue
+            if emission.start_time >= signal.end_time or emission.end_time <= signal.start_time:
+                continue
+            unit_data = unit_datas.get(emission.from_uid)
+            if unit_data is not None:
+                units.append(unit_data)
+        return units
 
     def get_sinr(
         self,
         from_unit: 'UnitData',
         to_unit: 'UnitData',
         freq: int,
+        signal: Optional["RadioEmission"] = None,
+        unit_datas: Optional[Dict[int, "UnitData"]] = None,
     ) -> float:
         """计算 SINR"""
         # 计算信号功率/路损
         signal_tx_power_dbm = from_unit.antennas.get_tx_power(from_unit.pose, to_unit.pose, freq)
         signal_rx_gain_db = to_unit.antennas.get_rx_gain(from_unit.pose, to_unit.pose, freq)
         signal_path_loss_db = self.get_path_loss(from_unit.pose, to_unit.pose, freq)
+
         # 获取干扰单元
         interf_units: List['UnitData'] = []
+        if signal is not None and unit_datas is not None:
+            interf_units = self.get_interference_units(signal, unit_datas)
         interf_tx_powers_dbm, interf_path_losses_db, interf_rx_gains_db = [], [], []
-        # for record in list(self.records) + list(self.jam_records):
-        #     if round(record.freq) == round(freq):
-        #         if record.from_uid not in self.env.units:
-        #             continue
-        #         interf_unit = self.env.units[record.from_uid]
-        #         interf_units.append(interf_unit)
-        #         interf_tx_power_dbm = interf_unit.antenna_manager.get_tx_power(to_unit.pose, freq)
-        #         interf_tx_powers_dbm.append(interf_tx_power_dbm)
-        #         interf_rx_gain_db = to_unit.antenna_manager.get_rx_gain(interf_unit.pose, freq)
-        #         interf_rx_gains_db.append(interf_rx_gain_db)
-        #         interf_path_loss_db = self.get_path_loss(interf_unit, to_unit, freq)
-        #         interf_path_losses_db.append(interf_path_loss_db)
+        for interf_unit in interf_units:
+            interf_tx_power_dbm = interf_unit.antennas.get_tx_power(interf_unit.pose, to_unit.pose, freq)
+            interf_tx_powers_dbm.append(interf_tx_power_dbm)
+            interf_rx_gain_db = to_unit.antennas.get_rx_gain(interf_unit.pose, to_unit.pose, freq)
+            interf_rx_gains_db.append(interf_rx_gain_db)
+            interf_path_loss_db = self.get_path_loss(interf_unit.pose, to_unit.pose, freq)
+            interf_path_losses_db.append(interf_path_loss_db)
+        
         sinr = calculate_sinr_ratio(
             signal_tx_power_dbm=signal_tx_power_dbm,
             signal_rx_gain_db=signal_rx_gain_db,
@@ -51,6 +78,7 @@ class RadioManager:
             interf_rx_gains_db=np.array(interf_rx_gains_db),
             interf_path_losses_db=np.array(interf_path_losses_db),
         )
+
         interf_str = ""
         for u, tx_p, rx_g, pl in zip(interf_units, interf_tx_powers_dbm, interf_rx_gains_db, interf_path_losses_db):
             interf_str += f"[INTERF {u.name}] " + \

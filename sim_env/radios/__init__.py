@@ -12,6 +12,10 @@ from .manager import (
     RadioManager
 )
 
+from .handlers import (
+    RadioEmissionHandler,
+)
+
 from .frequency import (
     FrequencyBand,
     FrequencyHopTable,
@@ -38,6 +42,7 @@ __all__ = [
     "AntennaManager",
     "FreqHopTableType",
     "RadioManager",
+    "RadioEmissionHandler",
     "FrequencyBand",
     "FrequencyHopTable",
     "LorenzFreqHopTable",
