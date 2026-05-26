@@ -44,9 +44,7 @@ class RadioManager:
     ) -> List[Tuple["UnitData", Antenna, "RadioEmission"]]:
         self.active_emissions.prune_before(signal.start_time)
         antennas: List[Tuple["UnitData", Antenna, "RadioEmission"]] = []
-        for emission in self.active_emissions:
-            if emission.start_time >= signal.end_time:
-                break
+        for emission in self.active_emissions.iter_overlapping(signal):
             if (
                 emission.from_uid == signal.from_uid
                 and emission.from_antenna_idx == signal.from_antenna_idx
@@ -54,13 +52,11 @@ class RadioManager:
                 continue
             if emission.end_time <= signal.start_time:
                 continue
-            if not emission.freq_band.overlaps(signal.freq_band):
-                continue
             unit_data = unit_datas.get(emission.from_uid)
             if unit_data is None:
                 continue
-            if emission.from_antenna_idx < 0 or emission.from_antenna_idx >= len(unit_data.antennas):
-                continue
+            # if emission.from_antenna_idx < 0 or emission.from_antenna_idx >= len(unit_data.antennas):
+            #     continue
             antennas.append((unit_data, unit_data.antennas[emission.from_antenna_idx], emission))
         return antennas
 
