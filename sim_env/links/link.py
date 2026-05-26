@@ -68,9 +68,16 @@ class Link:
             self.federate.unit_datas.uid_map,
         )
 
+    def get_propagation_delay(self) -> float:
+        return self.radio_manager.get_propagation_delay(
+            self.from_unit.pose,
+            self.to_unit.pose,
+        )
+
     def transmit(
         self,
         packet: Union["TransmitRequest"],
+        emission: "RadioEmission",
         reverse: bool = False,
     ) -> None:
         if self.config.n_topology_federate > 0 and not self.data.active:
@@ -81,24 +88,16 @@ class Link:
         # if not self.freq_band.in_range(packet.freq):
         #     self.logger.warning(f"{self.lid} 发送数据包 {packet.freq} 超出频率范围")
 
-        delay = self.config.lookahead * 2
-        emission = RadioEmission.model_construct_fast(
-            start_time=packet.time,
-            end_time=packet.time + delay,
-            from_uid=packet.from_uid,
-            freq=packet.freq,
-        )
-        self.federate.queue_radio_emission(emission)
-        self.federate.send(emission)
         sinr = self.get_sinr(reverse, packet.freq, emission)
 
         success = True if sinr > -20 else False
 
         self.transmit_count += 1
         if success:
+            receive_time = emission.end_time + self.get_propagation_delay()
             # logging.info(f"LogicalTime: {self.federate.logical_time}, Lookahead: {self.federate.lookahead}")
             request = ReceiveTransmitRequest.model_construct_fast(
-                time = packet.time + delay,
+                time = receive_time,
                 from_uid = packet.from_uid,
                 to_uids = packet.to_uids,
                 receive_uid = to_unit.uid,
@@ -112,7 +111,7 @@ class Link:
                     request,
                     target_time=max(
                         self.federate.time + self.federate.lookahead,
-                        packet.time + delay
+                        receive_time
                     )
                 )
             except InvalidLogicalTime as e:

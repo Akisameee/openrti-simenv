@@ -47,7 +47,11 @@ class TransmitFederate(HLAFederate):
         self.pending_transmit_requests: Deque[TransmitRequest] = deque()
 
         self.querier = AsterGDEMQuerier()
-        self.radio_manager = RadioManager(self.querier)
+        self.radio_manager = RadioManager(
+            self.querier,
+            config.radio_bitrate_bps,
+            config.radio_propagation_speed_mps,
+        )
 
         self.barrier = barrier
         self.terminated = False
@@ -77,20 +81,30 @@ class TransmitFederate(HLAFederate):
     def _process_pending_transmit_requests(self) -> None:
         while self.pending_transmit_requests:
             request = self.pending_transmit_requests.popleft()
+            transmit_duration = self.radio_manager.get_transmit_duration(request)
+            emission = RadioEmission.model_construct_fast(
+                start_time=request.time,
+                end_time=request.time + transmit_duration,
+                from_uid=request.from_uid,
+                freq=request.freq,
+            )
+            self.queue_radio_emission(emission)
+            self.send(emission)
+
             links = self.links.get_uid_links(request.freq, request.from_uid)
             if request.message_type in {MessageType.HEARTBEAT, MessageType.TOPOLOGY}:
                 for link in links:
                     if link.data.from_uid == request.from_uid:
-                        link.transmit(request, False)
+                        link.transmit(request, emission, False)
                     elif link.data.to_uid == request.from_uid:
-                        link.transmit(request, True)
+                        link.transmit(request, emission, True)
                 continue
 
             for link in links:
                 if link.data.to_uid in request.next_hops and link.data.from_uid == request.from_uid:
-                    link.transmit(request, False)
+                    link.transmit(request, emission, False)
                 if link.data.from_uid in request.next_hops and link.data.to_uid == request.from_uid:
-                    link.transmit(request, True)
+                    link.transmit(request, emission, True)
 
     def add_link(self, link_data: LinkData) -> None:
         self.register_instance(link_data)

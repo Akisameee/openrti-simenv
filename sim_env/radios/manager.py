@@ -4,7 +4,7 @@ from pyproj import Geod
 from typing import TYPE_CHECKING, Dict, List, Optional
 if TYPE_CHECKING:
     from ..units.base import UnitData
-    from ..interactions import RadioEmission
+    from ..interactions import RadioEmission, TransmitRequest
 
 from ..base import *
 from ..geos import AsterGDEMQuerier, geod
@@ -15,12 +15,29 @@ from .handlers import RadioEmissionHandler
 
 class RadioManager:
 
-    def __init__(self, querier: AsterGDEMQuerier):
+    def __init__(
+        self,
+        querier: AsterGDEMQuerier,
+        radio_bitrate_bps: float = 1e6,
+        radio_propagation_speed_mps: float = 299792458.0,
+    ):
         self.querier = querier
+        self.radio_bitrate_bps = radio_bitrate_bps
+        self.radio_propagation_speed_mps = radio_propagation_speed_mps
         self.active_emissions: RadioEmissionHandler = RadioEmissionHandler()
 
     def add_active_emission(self, emission: "RadioEmission") -> None:
         self.active_emissions.append(emission)
+
+    def get_transmit_duration(self, packet: "TransmitRequest") -> float:
+        if self.radio_bitrate_bps <= 0:
+            raise ValueError("radio_bitrate_bps must be positive")
+        return len(packet.payload) * 8 / self.radio_bitrate_bps
+
+    def get_propagation_delay(self, from_pos: Position, to_pos: Position) -> float:
+        if self.radio_propagation_speed_mps <= 0:
+            raise ValueError("radio_propagation_speed_mps must be positive")
+        return from_pos.distance(to_pos) / self.radio_propagation_speed_mps
 
     def get_interference_units(
         self,
@@ -57,9 +74,7 @@ class RadioManager:
         signal_path_loss_db = self.get_path_loss(from_unit.pose, to_unit.pose, freq)
 
         # 获取干扰单元
-        interf_units: List['UnitData'] = []
-        if signal is not None and unit_datas is not None:
-            interf_units = self.get_interference_units(signal, unit_datas)
+        interf_units = self.get_interference_units(signal, unit_datas)
         interf_tx_powers_dbm, interf_path_losses_db, interf_rx_gains_db = [], [], []
         for interf_unit in interf_units:
             interf_tx_power_dbm = interf_unit.antennas.get_tx_power(interf_unit.pose, to_unit.pose, freq)
@@ -85,7 +100,7 @@ class RadioManager:
                 f"tx_power: {tx_p:.3f}(dBm), " + \
                 f"rx_gain: {rx_g:.3f}(dB), " + \
                 f"path_loss: {pl:.3f}(dB)\n"
-        logging.debug(
+        logging.info(
             f"[{from_unit.name}->{to_unit.name}]\n" + interf_str + \
             f"[SIGNAL] " + \
             f"distance: {from_unit.pose.distance(to_unit.pose):.3f}(m), " + \

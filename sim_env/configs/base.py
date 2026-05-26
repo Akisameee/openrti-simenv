@@ -82,6 +82,8 @@ class SimulationConfig(BaseModel):
 
     max_comm_range: float = Field(10000.0, description="通信范围")
     transmit_interval: float = Field(1e-6, description="通信间隔")
+    radio_bitrate_bps: float = Field(1e6, description="无线发射码率(bit/s)")
+    radio_propagation_speed_mps: float = Field(299792458.0, description="无线传播速度(m/s)")
     update_interval: float = Field(0.1, description="状态更新间隔")
     topology_update_interval: float = Field(5.0, description="拓扑更新间隔")
     simple_record_lifetime: float = Field(0.1, description="记录生命周期")
