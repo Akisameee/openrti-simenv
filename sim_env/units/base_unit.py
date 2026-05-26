@@ -347,6 +347,7 @@ class BaseUnit:
             to_uids=[],
             cast_type=CastType.BROADCAST,
             next_hops=[],
+            modulation_type=ModulationType.QPSK,
             message_type=MessageType.HEARTBEAT,
             payload=json.dumps(heartbeat_message.model_dump(mode="json")).encode()
         )

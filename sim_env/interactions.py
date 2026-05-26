@@ -21,7 +21,7 @@ from hla import (
     HLAvariableArray
 )
 from .mobility import Pose, Position
-from .base import CastType
+from .base import CastType, ModulationType
 from .messages import MessageType
 from .radios.base import FrequencyBand
 
@@ -124,6 +124,7 @@ class TransmitRequest(HLAInteraction, meta_field=HLAInteractionClassAnnotation(o
     to_uids: Annotated[List[int], HLAParameterAnnotation(HLAvariableArray[HLAinteger32BE])]
     cast_type: Annotated[CastType, HLAParameterAnnotation(CastType)]
     next_hops: Annotated[List[int], HLAParameterAnnotation(HLAvariableArray[HLAinteger32BE])]
+    modulation_type: Annotated[ModulationType, HLAParameterAnnotation(ModulationType)]
     message_type: Annotated[MessageType, HLAParameterAnnotation(MessageType)]
     payload: Annotated[bytes, HLAParameterAnnotation(HLAbyte)]
     @classmethod

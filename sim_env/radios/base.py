@@ -48,6 +48,9 @@ class FrequencyBand(HLAFixedRecord, meta_field=HLARecordAnnotation()):
 
     def overlaps(self, other: "FrequencyBand") -> bool:
         return self.freq_min < other.freq_max and self.freq_max > other.freq_min
+    
+    def __hash__(self):
+        return hash((self.freq_min, self.freq_max))
 
 
 class FreqHopTableType(NamedEnumMixin, IntEnum):

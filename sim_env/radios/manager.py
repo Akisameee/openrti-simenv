@@ -1,8 +1,11 @@
 import logging
-from typing import TYPE_CHECKING, Dict, List, Optional, Tuple
+from functools import lru_cache
+from typing import TYPE_CHECKING, Dict, Iterable, List, Optional, Tuple
 if TYPE_CHECKING:
     from ..units.base import UnitData
     from ..interactions import RadioEmission, TransmitRequest
+    from .base import FrequencyBand
+    from .frequency import FrequencyRange
 
 from ..base import *
 from ..geos import AsterGDEMQuerier, geod
@@ -16,21 +19,34 @@ class RadioManager:
     def __init__(
         self,
         querier: AsterGDEMQuerier,
-        radio_bitrate_bps: float = 1e6,
         radio_propagation_speed_mps: float = 299792458.0,
+        radio_noise_figure_db: float = 0.0,
+        freq_ranges: Iterable["FrequencyRange"] = (),
     ):
         self.querier = querier
-        self.radio_bitrate_bps = radio_bitrate_bps
         self.radio_propagation_speed_mps = radio_propagation_speed_mps
-        self.active_emissions: RadioEmissionHandler = RadioEmissionHandler()
+        self.radio_noise_figure_db = radio_noise_figure_db
+        self.active_emissions: RadioEmissionHandler = RadioEmissionHandler(
+            freq_ranges=freq_ranges,
+        )
 
     def add_active_emission(self, emission: "RadioEmission") -> None:
         self.active_emissions.append(emission)
 
-    def get_transmit_duration(self, packet: "TransmitRequest") -> float:
-        if self.radio_bitrate_bps <= 0:
-            raise ValueError("radio_bitrate_bps must be positive")
-        return len(packet.payload) * 8 / self.radio_bitrate_bps
+    def get_radio_bitrate(self, freq_band: "FrequencyBand", packet: "TransmitRequest") -> float:
+        bitrate = freq_band.bandwidth * packet.modulation_type.spectral_efficiency
+        if bitrate <= 0:
+            raise ValueError("radio bitrate must be positive")
+        return bitrate
+
+    def get_transmit_duration(self, packet: "TransmitRequest", freq_band: "FrequencyBand") -> float:
+        return len(packet.payload) * 8 / self.get_radio_bitrate(freq_band, packet)
+        
+    @lru_cache(maxsize=512)
+    def get_noise_power(self, freq_band: "FrequencyBand") -> float:
+        if freq_band.bandwidth <= 0:
+            raise ValueError("noise bandwidth must be positive")
+        return -174.0 + 10.0 * np.log10(freq_band.bandwidth) + self.radio_noise_figure_db
 
     def get_propagation_delay(self, from_pos: Position, to_pos: Position) -> float:
         if self.radio_propagation_speed_mps <= 0:
@@ -66,6 +82,7 @@ class RadioManager:
         to_unit: 'UnitData',
         from_antenna_idx: int,
         to_antenna_idx: int,
+        signal_path_loss_db: Optional[float] = None,
         signal: Optional["RadioEmission"] = None,
         unit_datas: Optional[Dict[int, "UnitData"]] = None,
     ) -> float:
@@ -78,7 +95,8 @@ class RadioManager:
         # 计算信号功率/路损
         signal_tx_power_dbm = from_antenna.get_tx_power(from_unit.pose, to_unit.pose)
         signal_rx_gain_db = to_antenna.get_rx_gain(from_unit.pose, to_unit.pose)
-        signal_path_loss_db = self.get_path_loss(from_unit.pose, to_unit.pose, signal_freq)
+        if signal_path_loss_db is None:
+            signal_path_loss_db = self.get_path_loss(from_unit.pose, to_unit.pose, signal_freq)
 
         # 获取干扰单元
         interf_antennas = self.get_interference_antennas(signal, unit_datas)
@@ -91,12 +109,12 @@ class RadioManager:
             interf_rx_gains_db.append(interf_rx_gain_db)
             interf_path_loss_db = self.get_path_loss(interf_unit.pose, to_unit.pose, interf_freq)
             interf_path_losses_db.append(interf_path_loss_db)
-        
+
         sinr = calculate_sinr_ratio(
             signal_tx_power_dbm=signal_tx_power_dbm,
             signal_rx_gain_db=signal_rx_gain_db,
             signal_path_loss_db=signal_path_loss_db,
-            noise_power_dbm=-100.0,
+            noise_power_dbm=self.get_noise_power(signal.freq_band),
             interf_tx_powers_dbm=np.array(interf_tx_powers_dbm),
             interf_rx_gains_db=np.array(interf_rx_gains_db),
             interf_path_losses_db=np.array(interf_path_losses_db),
@@ -119,7 +137,7 @@ class RadioManager:
             f"sinr: {sinr}"
             )
         return sinr
-        
+
     def sample_points(
         self,
         from_pos: Position,

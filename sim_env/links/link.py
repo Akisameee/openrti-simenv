@@ -4,7 +4,7 @@ from rti1516e import (
 import logging
 from concurrent.futures import Future
 from collections import deque
-from typing import TYPE_CHECKING, Generator, Any, Type, List, Literal, ClassVar, Callable
+from typing import TYPE_CHECKING, Generator, Any, Type, List, Literal, ClassVar, Callable, Dict, Tuple
 if TYPE_CHECKING:
     from ..transmit_federate import TransmitFederate
 
@@ -67,6 +67,7 @@ class Link:
             to_unit,
             from_antenna_idx,
             to_antenna_idx,
+            self.data.path_loss,
             emission,
             self.federate.unit_datas.uid_map,
         )
@@ -76,6 +77,37 @@ class Link:
             self.from_unit.pose,
             self.to_unit.pose,
         )
+
+    def get_emission(
+        self,
+        packet: "TransmitRequest",
+        emissions: Dict[Tuple[int, int], "RadioEmission"],
+        reverse: bool = False,
+    ) -> "RadioEmission":
+        from_antenna_idx = (
+            self.data.to_antenna_idx if reverse
+            else self.data.from_antenna_idx
+        )
+        key = (packet.from_uid, from_antenna_idx)
+        emission = emissions.get(key)
+        if emission is not None:
+            return emission
+
+        transmit_duration = self.radio_manager.get_transmit_duration(
+            packet,
+            self.data.freq_band,
+        )
+        emission = RadioEmission.model_construct_fast(
+            start_time=packet.time,
+            end_time=packet.time + transmit_duration,
+            from_uid=packet.from_uid,
+            from_antenna_idx=from_antenna_idx,
+            freq_band=self.data.freq_band,
+        )
+        emissions[key] = emission
+        self.federate.queue_radio_emission(emission)
+        self.federate.send(emission)
+        return emission
 
     def transmit(
         self,

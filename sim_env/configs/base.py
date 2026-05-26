@@ -43,7 +43,7 @@ class TeamConfig(BaseModel):
     link_update_interval: float = Field(10.0, description="链路更新间隔")
     heartbeat_interval: float = Field(5.0, description="心跳间隔")
     networking_freq_band: FrequencyBand = Field(
-        default_factory=lambda: FrequencyBand.from_midpoint(3e7, 1),
+        default_factory=lambda: FrequencyBand.from_midpoint(3e7, 1e5),
         description="组网系统工作频段"
     )
     freq_ranges: List[FrequencyRange] = Field(default_factory=lambda: [
@@ -73,7 +73,7 @@ class TeamConfig(BaseModel):
             data = dict(data)
             data["networking_freq_band"] = FrequencyBand.from_midpoint(
                 data.pop("networking_freq"),
-                1,
+                1e5,
             )
         return data
 
@@ -101,8 +101,8 @@ class SimulationConfig(BaseModel):
 
     max_comm_range: float = Field(10000.0, description="通信范围")
     transmit_interval: float = Field(1e-6, description="通信间隔")
-    radio_bitrate_bps: float = Field(1e6, description="无线发射码率(bit/s)")
     radio_propagation_speed_mps: float = Field(299792458.0, description="无线传播速度(m/s)")
+    radio_noise_figure_db: float = Field(0.0, description="无线接收机噪声系数(dB)")
     update_interval: float = Field(0.1, description="状态更新间隔")
     topology_update_interval: float = Field(5.0, description="拓扑更新间隔")
     simple_record_lifetime: float = Field(0.1, description="记录生命周期")
@@ -114,6 +114,15 @@ class SimulationConfig(BaseModel):
     enable_protocol_sim: bool = Field(True, description="是否启用协议模拟服务")
     task_assign_address: str = Field("10.10.20.15:9200", description="任务分配服务地址")
     topology_construction_address: str = Field("10.10.20.15:34561", description="拓扑构建服务地址")
+
+    @property
+    def freq_ranges(self) -> List[FrequencyRange]:
+        ranges = {
+            freq_range.__tuple__(): freq_range
+            for team_config in self.team_configs.values()
+            for freq_range in team_config.freq_ranges
+        }
+        return list(ranges.values())
 
     @model_validator(mode="after")
     def clamp_topology_federate_count(self) -> "SimulationConfig":

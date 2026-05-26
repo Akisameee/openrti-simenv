@@ -140,6 +140,21 @@ class CastType(NamedEnumMixin, HLAIntEnumDataType):
     MULTICAST = 2
 
 
+class ModulationType(NamedEnumMixin, HLAIntEnumDataType):
+    BPSK = 2
+    QPSK = 4
+    PSK8 = 8
+    QAM16 = 16
+    QAM64 = 64
+    QAM256 = 256
+    QAM1024 = 1024
+    QAM4096 = 4096
+
+    @property
+    def spectral_efficiency(self) -> float:
+        return float(self.value.bit_length() - 1)
+
+
 class TaskAssignmentType(NamedEnumMixin, IntEnum):
     """任务分配类型枚举"""
     NONE = 0

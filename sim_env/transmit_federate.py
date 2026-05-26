@@ -49,8 +49,9 @@ class TransmitFederate(HLAFederate):
         self.querier = AsterGDEMQuerier()
         self.radio_manager = RadioManager(
             self.querier,
-            config.radio_bitrate_bps,
             config.radio_propagation_speed_mps,
+            config.radio_noise_figure_db,
+            config.freq_ranges,
         )
 
         self.barrier = barrier
@@ -81,28 +82,7 @@ class TransmitFederate(HLAFederate):
     def _process_pending_transmit_requests(self) -> None:
         while self.pending_transmit_requests:
             request = self.pending_transmit_requests.popleft()
-            transmit_duration = self.radio_manager.get_transmit_duration(request)
             emissions: Dict[Tuple[int, int], RadioEmission] = {}
-
-            def get_emission(link: Link, reverse: bool) -> RadioEmission:
-                from_antenna_idx = (
-                    link.data.to_antenna_idx if reverse
-                    else link.data.from_antenna_idx
-                )
-                key = (request.from_uid, from_antenna_idx)
-                emission = emissions.get(key)
-                if emission is None:
-                    emission = RadioEmission.model_construct_fast(
-                        start_time=request.time,
-                        end_time=request.time + transmit_duration,
-                        from_uid=request.from_uid,
-                        from_antenna_idx=from_antenna_idx,
-                        freq_band=link.data.freq_band,
-                    )
-                    emissions[key] = emission
-                    self.queue_radio_emission(emission)
-                    self.send(emission)
-                return emission
 
             links = self.links.get_endpoint_links(
                 request.from_uid,
@@ -111,16 +91,16 @@ class TransmitFederate(HLAFederate):
             if request.message_type in {MessageType.HEARTBEAT, MessageType.TOPOLOGY}:
                 for link in links:
                     if link.data.from_uid == request.from_uid:
-                        link.transmit(request, get_emission(link, False), False)
+                        link.transmit(request, link.get_emission(request, emissions, False), False)
                     elif link.data.to_uid == request.from_uid:
-                        link.transmit(request, get_emission(link, True), True)
+                        link.transmit(request, link.get_emission(request, emissions, True), True)
                 continue
 
             for link in links:
                 if link.data.to_uid in request.next_hops and link.data.from_uid == request.from_uid:
-                    link.transmit(request, get_emission(link, False), False)
+                    link.transmit(request, link.get_emission(request, emissions, False), False)
                 if link.data.from_uid in request.next_hops and link.data.to_uid == request.from_uid:
-                    link.transmit(request, get_emission(link, True), True)
+                    link.transmit(request, link.get_emission(request, emissions, True), True)
 
     def add_link(self, link_data: LinkData) -> None:
         self.register_instance(link_data)

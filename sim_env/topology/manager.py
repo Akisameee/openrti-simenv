@@ -7,7 +7,7 @@ from typing import Dict, Iterable, Iterator, List, Optional, Tuple
 import networkx as nx
 from networkx.utils import UnionFind
 
-from ..base import CastType, ProtocolType
+from ..base import CastType, ModulationType, ProtocolType
 from ..interactions import TransmitRequest
 from ..messages import HeartbeatMessage, MessageType, TopologyLink, TopologyMessage
 from ..mobility import Pose
@@ -230,6 +230,7 @@ class SimpleTopologyManager(BaseTopologyManager):
                 to_uids=[],
                 cast_type=CastType.BROADCAST,
                 next_hops=[],
+                modulation_type=ModulationType.QPSK,
                 message_type=MessageType.TOPOLOGY,
                 payload=payload,
             ),

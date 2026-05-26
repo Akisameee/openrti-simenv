@@ -1,9 +1,12 @@
 from collections import defaultdict, deque
-from typing import TYPE_CHECKING, DefaultDict, Iterable, Iterator
+from typing import TYPE_CHECKING, DefaultDict, Iterable, Iterator, List, Tuple
 
 if TYPE_CHECKING:
     from ..interactions import RadioEmission
     from .base import FrequencyBand
+    from .frequency import FrequencyRange
+
+TileKey = Tuple[int, int]
 
 
 class RadioEmissionHandler(deque):
@@ -11,28 +14,55 @@ class RadioEmissionHandler(deque):
         self,
         emissions: Iterable["RadioEmission"] = (),
         tile_width_hz: int = 100_000,
+        freq_ranges: Iterable["FrequencyRange"] = (),
     ) -> None:
         super().__init__()
         if tile_width_hz <= 0:
             raise ValueError("tile_width_hz must be positive")
         self.tile_width_hz = tile_width_hz
-        self.tile_map: DefaultDict[int, deque["RadioEmission"]] = defaultdict(deque)
+        self.freq_ranges: List["FrequencyRange"] = list(freq_ranges)
+        self.tile_map: DefaultDict[TileKey, deque["RadioEmission"]] = defaultdict(deque)
         for emission in emissions:
             self.append(emission)
 
-    def _tile_range(self, freq_band: "FrequencyBand") -> range:
-        if freq_band.freq_max <= freq_band.freq_min:
-            return range(0, 0)
+    def _fallback_tile_range(self, freq_band: "FrequencyBand") -> Iterator[TileKey]:
         start = freq_band.freq_min // self.tile_width_hz
         stop = (freq_band.freq_max - 1) // self.tile_width_hz + 1
-        return range(start, stop)
+        for tile in range(start, stop):
+            yield (-1, tile)
+
+    def _range_tile_range(self, range_idx: int, freq_band: "FrequencyBand") -> Iterator[TileKey]:
+        freq_range = self.freq_ranges[range_idx]
+        freq_min = int(freq_range.freq_min)
+        freq_max = int(freq_range.freq_max)
+        interval = int(freq_range.split_interval)
+        if interval <= 0:
+            return
+        start_freq = max(freq_band.freq_min, freq_min)
+        stop_freq = min(freq_band.freq_max, freq_max)
+        if stop_freq <= start_freq:
+            return
+        start = (start_freq - freq_min) // interval
+        stop = (stop_freq - 1 - freq_min) // interval + 1
+        for tile in range(start, stop):
+            yield (range_idx, tile)
+
+    def _tile_keys(self, freq_band: "FrequencyBand") -> List[TileKey]:
+        if freq_band.freq_max <= freq_band.freq_min:
+            return []
+        keys: List[TileKey] = []
+        for range_idx in range(len(self.freq_ranges)):
+            keys.extend(self._range_tile_range(range_idx, freq_band))
+        if not keys:
+            keys.extend(self._fallback_tile_range(freq_band))
+        return keys
 
     def _index_emission(self, emission: "RadioEmission") -> None:
-        for tile in self._tile_range(emission.freq_band):
+        for tile in self._tile_keys(emission.freq_band):
             self.tile_map[tile].append(emission)
 
     def _unindex_emission(self, emission: "RadioEmission") -> None:
-        for tile in self._tile_range(emission.freq_band):
+        for tile in self._tile_keys(emission.freq_band):
             bucket = self.tile_map.get(tile)
             if not bucket:
                 continue
@@ -62,7 +92,7 @@ class RadioEmissionHandler(deque):
 
     def iter_overlapping(self, signal: "RadioEmission") -> Iterator["RadioEmission"]:
         seen: set[int] = set()
-        for tile in self._tile_range(signal.freq_band):
+        for tile in self._tile_keys(signal.freq_band):
             bucket = self.tile_map.get(tile)
             if not bucket:
                 continue

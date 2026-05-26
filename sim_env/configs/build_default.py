@@ -72,7 +72,7 @@ def generate_init_env(
     for team in [Team.RED, Team.BLUE]:
         team_config = {
             "freq_ranges": [freq_range.model_dump(mode="json") for freq_range in freq_ranges],
-            "networking_freq_band": FrequencyBand.from_midpoint(3e7, 1).model_dump(mode="json"),
+            "networking_freq_band": FrequencyBand.from_midpoint(3e7, 1e5).model_dump(mode="json"),
         }
         if team_config_kwargs is not None:
             team_config.update(team_config_kwargs[team])
