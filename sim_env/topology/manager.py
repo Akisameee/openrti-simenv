@@ -11,7 +11,7 @@ from ..base import CastType, ProtocolType
 from ..interactions import TransmitRequest
 from ..messages import HeartbeatMessage, MessageType, TopologyLink, TopologyMessage
 from ..mobility import Pose
-from ..radios import AntennaType
+from ..radios import AntennaType, FrequencyBand
 from ..units.base import UnitData, UnitType
 from .base import BaseTopologyManager
 
@@ -27,7 +27,7 @@ class SimpleTopologyManager(BaseTopologyManager):
         self.heartbeat_positions: Dict[int, Pose] = {}
         self.topology_message: TopologyMessage = self.topology_message_cls()
         self.last_update_time: float = float("-inf")
-        self._freq_pool_cache: Dict[str, List[int]] = {}
+        self._freq_pool_cache: Dict[str, List[FrequencyBand]] = {}
 
     def get_transceiver_count(self, unit_data: UnitData) -> int:
         return sum(
@@ -144,34 +144,32 @@ class SimpleTopologyManager(BaseTopologyManager):
         self.topology_message = topology_message
         self.unit.apply_topology_message(topology_message)
 
-    def get_transceiver_freq(self, unit_data_from: UnitData, unit_data_to: UnitData) -> int:
-        from ..configs.base import FREQ_BANDS
-
+    def get_transceiver_freq_band(self, unit_data_from: UnitData, unit_data_to: UnitData) -> FrequencyBand:
         candidate_protocol_types = [
             unit_data_from.protocol_type,
             unit_data_to.protocol_type,
         ]
-        freq_bands = []
+        freq_ranges = []
         for protocol_type in candidate_protocol_types:
             if protocol_type in {ProtocolType.BASE, ProtocolType.UNKNOWN, ProtocolType.CONVERTER}:
                 continue
-            freq_bands = [
-                freq_band for freq_band in FREQ_BANDS
-                if freq_band.protocol_type == protocol_type
+            freq_ranges = [
+                freq_range for freq_range in self.unit.team_config.freq_ranges
+                if freq_range.protocol_type == protocol_type
             ]
-            if freq_bands:
+            if freq_ranges:
                 break
 
-        if not freq_bands:
-            freq_bands = list(FREQ_BANDS)
+        if not freq_ranges:
+            freq_ranges = list(self.unit.team_config.freq_ranges)
 
-        freq_band = random.choice(freq_bands)
-        if freq_band.name not in self._freq_pool_cache:
-            self._freq_pool_cache[freq_band.name] = [
-                int(freq) for freq in freq_band.interval_split().tolist()
-                if int(freq) != self.networking_freq
+        freq_range = random.choice(freq_ranges)
+        if freq_range.name not in self._freq_pool_cache:
+            self._freq_pool_cache[freq_range.name] = [
+                freq_band for freq_band in freq_range.band_split()
+                if int(freq_band.midpoint) != self.networking_freq
             ]
-        return random.choice(self._freq_pool_cache[freq_band.name])
+        return random.choice(self._freq_pool_cache[freq_range.name])
 
     def build_known_unit_datas(self) -> List[UnitData]:
         team_unit_datas = self.unit.federate.unit_datas.get_units(
@@ -207,12 +205,12 @@ class SimpleTopologyManager(BaseTopologyManager):
         for from_uid, to_uid in sorted(topology_graph.edges()):
             from_unit = topology_graph.nodes[from_uid]["unit_data"]
             to_unit = topology_graph.nodes[to_uid]["unit_data"]
-            freq = self.get_transceiver_freq(from_unit, to_unit)
+            freq_band = self.get_transceiver_freq_band(from_unit, to_unit)
             topology[from_uid].append(
-                TopologyLink(to_uid=to_uid, freq=freq)
+                TopologyLink(to_uid=to_uid, freq_band=freq_band)
             )
             topology[to_uid].append(
-                TopologyLink(to_uid=from_uid, freq=freq)
+                TopologyLink(to_uid=from_uid, freq_band=freq_band)
             )
 
         topology_message = self.topology_message_cls(topology=topology)

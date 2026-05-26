@@ -133,13 +133,13 @@ class BaseUnit:
     # 链路与跳频
     # =========================================================================
     
-    # def get_freq(self, link: 'Link') -> Optional[float]:
-    #     """获取频率"""
+    # def get_band(self, link: 'Link') -> Optional[FrequencyBand]:
+    #     """获取频段"""
     #     if link.edge not in self.link_ptrs:
     #         return None
     #     else:
     #         ptr = self.link_ptrs[link.edge]
-    #         return self.freq_hop_tables[link.freq_band].get_freq(ptr)
+    #         return self.freq_hop_tables[link.freq_band].get_band(ptr)
 
     # def on_link_active(self, link_data: "LinkData") -> None:
     #     """链路激活回调"""
@@ -391,7 +391,7 @@ class BaseUnit:
 
     def apply_topology_message(self, topology_message: TopologyMessage) -> None:
         desired_links = {
-            link.to_uid: link.freq
+            link.to_uid: int(link.freq_band.midpoint)
             for link in topology_message.topology.get(self.data.uid, [])
         }
         used_indices = set()
@@ -608,8 +608,8 @@ class BaseUnit:
     #         "resources": self.resources.model_dump(mode="json"),
     #         "records": [record.model_dump(mode="json") for record in self.records],
     #         "tasks": [task.model_dump(mode="json") for task in self.tasks],
-    #         "freqs": {
-    #             lid: self.get_freq(self.env.links[lid])
+    #         "freq_bands": {
+    #             lid: self.get_band(self.env.links[lid])
     #             for lid in self.link_ptrs
     #         },
     #         "transmit_power": self.transmit_power,

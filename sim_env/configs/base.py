@@ -9,21 +9,21 @@ from sim_env.units import *
 from sim_env.links import *
 from sim_env.mobility import *
 from sim_env.radios import *
-from sim_env.radios import FrequencyBand
+from sim_env.radios import FrequencyRange
 
 RED_SPAWN_POSITION = (118.6, 25.5, 1000.0)
 BLUE_SPAWN_POSITION = (118.4, 25.5, 1000.0)
 
-FREQ_BANDS = [
-    FrequencyBand(
+FREQ_RANGES = [
+    FrequencyRange(
         name="LINK11_HF", freq_min=2e6, freq_max=29.9999e6,
         protocol_type=ProtocolType.LINK11, split_interval=1e5, n_split=64
     ),
-    FrequencyBand(
+    FrequencyRange(
         name="LINK11_UHF", freq_min=225e6, freq_max=399.975e6,
         protocol_type=ProtocolType.LINK11, split_interval=1e6, n_split=64
     ),
-    FrequencyBand(
+    FrequencyRange(
         name="LINK16_UHF", freq_min=960e6, freq_max=1215e6,
         protocol_type=ProtocolType.LINK16, split_interval=3e6, n_split=64
     ),
@@ -43,6 +43,9 @@ class TeamConfig(BaseModel):
     link_update_interval: float = Field(10.0, description="链路更新间隔")
     heartbeat_interval: float = Field(5.0, description="心跳间隔")
     networking_freq: int = Field(int(3e7), description="组网系统工作频率")
+    freq_ranges: List[FrequencyRange] = Field(default_factory=lambda: [
+        freq_range.model_copy() for freq_range in FREQ_RANGES
+    ], description="可用频率范围")
 
     active_recon_range: float = Field(3000.0, description="主动侦察范围")
     active_recon_width: float = Field(2.0 * np.pi, description="侦察宽度")

@@ -5,6 +5,7 @@ from .antenna import (
 )
 
 from .base import (
+    FrequencyBand,
     FreqHopTableType,
 )
 
@@ -17,11 +18,11 @@ from .handlers import (
 )
 
 from .frequency import (
-    FrequencyBand,
+    FrequencyRange,
     FrequencyHopTable,
     LorenzFreqHopTable,
     MSeqFreqHopTable,
-    FixedFrequencySource
+    FixedFrequencyBandSource
 )
 
 def numba_warm_up() -> None:
@@ -44,8 +45,9 @@ __all__ = [
     "RadioManager",
     "RadioEmissionHandler",
     "FrequencyBand",
+    "FrequencyRange",
     "FrequencyHopTable",
     "LorenzFreqHopTable",
     "MSeqFreqHopTable",
-    "FixedFrequencySource"
+    "FixedFrequencyBandSource"
 ]

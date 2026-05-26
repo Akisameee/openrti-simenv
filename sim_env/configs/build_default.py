@@ -13,16 +13,16 @@ SPAWN_RADIUS = {
     Team.RED: 10000.0, Team.BLUE: 10000.0
 }
 
-FREQ_BANDS = [
-    FrequencyBand(
+FREQ_RANGES = [
+    FrequencyRange(
         name="LINK11_HF", freq_min=2e6, freq_max=29.9999e6,
         protocol_type=ProtocolType.LINK11, split_interval=1e5, n_split=64
     ),
-    FrequencyBand(
+    FrequencyRange(
         name="LINK11_UHF", freq_min=225e6, freq_max=399.975e6,
         protocol_type=ProtocolType.LINK11, split_interval=1e6, n_split=64
     ),
-    FrequencyBand(
+    FrequencyRange(
         name="LINK16_UHF", freq_min=960e6, freq_max=1215e6,
         protocol_type=ProtocolType.LINK16, split_interval=3e6, n_split=64
     ),
@@ -59,7 +59,7 @@ transceive_antenna_kwargs = {
 def generate_init_env(
     team_spawn_pos: Dict[Team, Position] = SPAWN_POS,
     team_spawn_radius: Dict[Team, float] = SPAWN_RADIUS,
-    freq_bands: List[FrequencyBand] = FREQ_BANDS,
+    freq_ranges: List[FrequencyRange] = FREQ_RANGES,
     team_n_units: Dict[Team, Tuple[int, int, int, int]] = N_UNITS,
     min_alt: float = 50.0,
     team_config_kwargs: Dict[Team, Dict[str, Any]] = None,
@@ -71,7 +71,7 @@ def generate_init_env(
     team_config_dicts: Dict[str, Dict[str, Any]] = {}
     for team in [Team.RED, Team.BLUE]:
         team_config = {
-            "freq_bands": [freq_band.model_dump(mode="json") for freq_band in freq_bands],
+            "freq_ranges": [freq_range.model_dump(mode="json") for freq_range in freq_ranges],
         }
         if team_config_kwargs is not None:
             team_config.update(team_config_kwargs[team])

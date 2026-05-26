@@ -140,7 +140,7 @@ class Link:
     #         "to_uid": self.to_unit.uid,
     #         "protocol_type": self.protocol_type.value,
     #         "freq_band": self.freq_band.name,
-    #         "freq": self.from_unit.get_freq(self),
+    #         "freq_band": self.from_unit.get_band(self),
     #         "path_loss": self.get_path_loss(self.freq),
     #         "packet_loss_rate": packet_loss_rate,
     #     }

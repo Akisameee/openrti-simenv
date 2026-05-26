@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 
 from .base import *
 from ..mobility import Position
+from ..radios.base import FrequencyBand
 
 
 class HeartbeatMessage(Message):
@@ -37,7 +38,7 @@ class HeartbeatMessage(Message):
 
 class TopologyLink(BaseModel):
     to_uid: int
-    freq: int
+    freq_band: FrequencyBand
 
 
 class TopologyMessage(Message):
@@ -55,7 +56,7 @@ class TopologyMessage(Message):
             from_uid: [
                 {
                     "to_uid": link.to_uid,
-                    "freq": link.freq,
+                    "freq_band": link.freq_band.model_dump(mode="json"),
                 }
                 for link in links
             ]

@@ -19,7 +19,7 @@ from hla import (
 )
 from sim_env.mobility import *
 from sim_env.utils import NamedEnumMixin, PydanticListMixin
-from .frequency import FrequencyBand, FrequencyHopTable
+from .frequency import FrequencyHopTable
 from .core import get_antenna_gain
 
 
