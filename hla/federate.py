@@ -26,7 +26,7 @@ def _federate_worker(cls: Type["HLAFederate"], args: Any, kwargs: Any) -> None:
         if federate:
             try:
                 federate.resign()
-                logging.info(f"Resigned from federation")
+                logging.info("Resigned from federation")
             except Exception:
                 logging.exception("Error occurred while resigning from federation")
     try:
@@ -78,17 +78,17 @@ class HLAFederate:
 
     # --- Synchronization Callbacks ---
     def announceSynchronizationPoint(self, label: str, tag) -> None:
-        logging.info(f"Received synchronization point announcement: {label}")
+        logging.info("Received synchronization point announcement: %s", label)
         self.sync_announced = True
 
     def synchronizationPointRegistrationFailed(self, label: str, tag: str) -> None:
-        logging.warning(f"Failed to register synchronization point: {label}")
+        logging.warning("Failed to register synchronization point: %s", label)
 
     def synchronizationPointRegistrationSucceeded(self, label: str) -> None:
-        logging.info(f"Successfully registered synchronization point: {label}")
+        logging.info("Successfully registered synchronization point: %s", label)
 
     def federationSynchronized(self, label: str, failed) -> None:
-        logging.info(f"Federation synchronized: {label}")
+        logging.info("Federation synchronized: %s", label)
         self.sync_complete = True
 
     def connectionLost(self, faultDescription: str) -> None:
@@ -154,9 +154,9 @@ class HLAFederate:
             if handler is not None:
                 handler(self, theObject, theAttributeValues)
             else:
-                logging.warning(f"[reflectAttributeValues] Unrecognizable Class: {cls}")
+                logging.warning("[reflectAttributeValues] Unrecognizable Class: %s", cls)
         else:
-            logging.warning(f"[reflectAttributeValues] Unrecognizable Instance: {theObject}")
+            logging.warning("[reflectAttributeValues] Unrecognizable Instance: %s", theObject)
 
     def receiveInteraction(
         self,
@@ -193,7 +193,7 @@ class HLAFederate:
         theAttribute: AttributeHandle,
         theOwner: FederateHandle
     ) -> None:
-        logging.info(f"The owner of {theAttribute}({theObject}) is {theOwner}")
+        logging.info("The owner of %s(%s) is %s", theAttribute, theObject, theOwner)
     
     def requestAttributeOwnershipRelease(
         self,
@@ -240,7 +240,7 @@ class HLAFederate:
         theObject: ObjectInstanceHandle,
         theAttributes: Set[AttributeHandle]
     ) -> None:
-        logging.warning(f"Ownership of {theAttributes}({theObject}) is unavailable")
+        logging.warning("Ownership of %s(%s) is unavailable", theAttributes, theObject)
     
     # --- Registery ---
     def register_class(

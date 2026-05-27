@@ -111,9 +111,9 @@ class UnitFederate(HLAFederate):
 
     def initialize(self):
         self.connect()
-        logging.info(f"已连接")
+        logging.info("已连接")
         self.handle = self.join_federation(self.config.federation_name)
-        logging.info(f"已加入联邦: {self.config.federation_name}")
+        logging.info("已加入联邦: %s", self.config.federation_name)
 
         self._rti_register()
         if self.barrier:
@@ -125,7 +125,7 @@ class UnitFederate(HLAFederate):
         self.enable_time_constrained()
         self.enable_time_regulation(self.config.lookahead)
         self.evoke_all_callbacks()
-        logging.info(f"初始化完成")
+        logging.info("初始化完成")
 
     def _run(self) -> None:
         self.initialize()

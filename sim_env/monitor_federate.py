@@ -131,14 +131,14 @@ class MonitorFederate(HLAFederate):
         self.connect()
         try:
             self.destroy_federation(self.config.federation_name)
-            logging.info(f"注销联邦 {self.config.federation_name} 成功")
+            logging.info("注销联邦 %s 成功", self.config.federation_name)
         except Exception: pass
         try:
             self.create_federation(self.config.federation_name, self.fom_path)
-            logging.info(f"创建联邦 {self.config.federation_name} 成功")
+            logging.info("创建联邦 %s 成功", self.config.federation_name)
         except FederationExecutionAlreadyExists: pass
         self.join_federation(self.config.federation_name)
-        logging.info(f"加入联邦 {self.config.federation_name} 成功")
+        logging.info("加入联邦 %s 成功", self.config.federation_name)
 
         for mobility_fid in range(self.config.n_mobility_federate):
             federate_name = f"{self.config.federation_name}_MobilityFederate_{mobility_fid}"
@@ -152,7 +152,7 @@ class MonitorFederate(HLAFederate):
                 name=federate_name,
                 process=process
             )
-            logging.info(f"启动移动性联邦 {federate_name} 成功")
+            logging.info("启动移动性联邦 %s 成功", federate_name)
 
         for unit_fid in range(self.config.n_unit_federate):
             federate_name = f"{self.config.federation_name}_UnitFederate_{unit_fid}"
@@ -166,7 +166,7 @@ class MonitorFederate(HLAFederate):
                 name=federate_name,
                 process=process
             )
-            logging.info(f"启动节点联邦 {federate_name} 成功")
+            logging.info("启动节点联邦 %s 成功", federate_name)
         for link_fid in range(self.config.n_link_federate):
             federate_name = f"{self.config.federation_name}_TransmitFederate_{link_fid}"
             process = TransmitFederate.run(
@@ -179,7 +179,7 @@ class MonitorFederate(HLAFederate):
                 name=federate_name,
                 process=process
             )
-            logging.info(f"启动链路联邦 {federate_name} 成功")
+            logging.info("启动链路联邦 %s 成功", federate_name)
         for topology_fid in range(self.config.n_topology_federate):
             federate_name = f"{self.config.federation_name}_TopologyFederate_{topology_fid}"
             process = TopologyFederate.run(
@@ -192,7 +192,7 @@ class MonitorFederate(HLAFederate):
                 name=federate_name,
                 process=process
             )
-            logging.info(f"启动拓扑联邦 {federate_name} 成功")
+            logging.info("启动拓扑联邦 %s 成功", federate_name)
         
         self._rti_register()
         self.barrier.wait()

@@ -185,7 +185,7 @@ class BaseUnit:
         else: self.step_idle()
         if not self.alive:
             self.set_state(UnitState.DESTROYED)
-            logging.info(f"{self.data.name} 已被摧毁")
+            logging.info("%s 已被摧毁", self.data.name)
         timestep = int(self.federate.time / self.config.update_interval)
         if timestep % self.heartbeat_count == self.data.uid % self.heartbeat_count:
             self.heartbeat()

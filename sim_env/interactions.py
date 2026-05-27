@@ -63,7 +63,7 @@ class SetWaypointRequest(HLAInteraction, meta_field=HLAInteractionClassAnnotatio
                 unit = federate.units[uid]
                 unit.set_waypoint(instance.waypoint)
                 uids.append(uid)
-        if uids: logging.info(f"设置路径点: {uids} -> {instance.waypoint}")
+        if uids: logging.info("设置路径点: %s -> %s", uids, instance.waypoint)
 
 
 class AddWaypointRequest(HLAInteraction, meta_field=HLAInteractionClassAnnotation(order="Receive")):
@@ -82,7 +82,7 @@ class AddWaypointRequest(HLAInteraction, meta_field=HLAInteractionClassAnnotatio
                 unit = federate.units[uid]
                 unit.add_waypoint(instance.waypoint)
                 uids.append(uid)
-        if uids: logging.info(f"添加路径点: {uids} -> {instance.waypoint}")
+        if uids: logging.info("添加路径点: %s -> %s", uids, instance.waypoint)
 
 
 class ArrivedTarget(HLAInteraction, meta_field=HLAInteractionClassAnnotation(order="Receive")):
@@ -98,7 +98,7 @@ class ArrivedTarget(HLAInteraction, meta_field=HLAInteractionClassAnnotation(ord
         if unit is None:
             return
         unit.on_arrived_target()
-        logging.info(f"节点到达目标: {instance.uid}")
+        logging.info("节点到达目标: %s", instance.uid)
 
 
 @runtime_checkable

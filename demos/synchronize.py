@@ -30,29 +30,29 @@ class MyFederateAmbassador:
 
     # --- 同步点回调 ---
     def announceSynchronizationPoint(self, label, tag):
-        logging.info(f"[{self.federate_name}] 收到同步点公告: {label}")
+        logging.info("[%s] 收到同步点公告: %s", self.federate_name, label)
         self.sync_announced = True
 
     def federationSynchronized(self, label, failed):
-        logging.info(f"[{self.federate_name}] 联邦已完成同步: {label}")
+        logging.info("[%s] 联邦已完成同步: %s", self.federate_name, label)
         self.sync_complete = True
 
     def synchronizationPointRegistrationSucceeded(self, label):
-        logging.info(f"[{self.federate_name}] 同步点注册成功: {label}")
+        logging.info("[%s] 同步点注册成功: %s", self.federate_name, label)
 
     def synchronizationPointRegistrationFailed(self, label, reason):
-        logging.info(f"[{self.federate_name}] 同步点注册失败: {label}, 原因: {reason}")
+        logging.info("[%s] 同步点注册失败: %s, 原因: %s", self.federate_name, label, reason)
 
     # --- 时间管理回调 ---
     def timeRegulationEnabled(self, time):
         self.is_regulating = True
         self.granted_time = time
-        logging.info(f"[{self.federate_name}] 时间调节启用，当前时间: {time}")
+        logging.info("[%s] 时间调节启用，当前时间: %s", self.federate_name, time)
 
     def timeConstrainedEnabled(self, time):
         self.is_constrained = True
         self.granted_time = time
-        logging.info(f"[{self.federate_name}] 时间受限启用，当前时间: {time}")
+        logging.info("[%s] 时间受限启用，当前时间: %s", self.federate_name, time)
 
     def timeAdvanceGrant(self, time):
         self.granted_time = time
@@ -60,15 +60,15 @@ class MyFederateAmbassador:
 
     # --- 对象管理回调 ---
     def discoverObjectInstance(self, theObject, theObjectClass, theObjectName):
-        logging.info(f"[{self.federate_name}] 发现实例: {theObject} (名称: {theObjectName})")
+        logging.info("[%s] 发现实例: %s (名称: %s)", self.federate_name, theObject, theObjectName)
 
     def removeObjectInstance(self, theObject, theTag, theReason, *args):
-        logging.info(f"[{self.federate_name}] 对象被移除: {theObject}")
+        logging.info("[%s] 对象被移除: %s", self.federate_name, theObject)
 
     def reflectAttributeValues(self, theObject, theAttributes, *args):
         if self.handles.get('lat') in theAttributes:
             lat = struct.unpack(">d", theAttributes[self.handles['lat']])[0]
-            logging.info(f"[{self.federate_name}] 收到更新 -> 对象: {theObject}, 纬度: {lat:.2f}")
+            logging.info("[%s] 收到更新 -> 对象: %s, 纬度: %.2f", self.federate_name, theObject, lat)
 
 def federate_worker(fed_name, start_lat):
     rti = rti1516e.RTIambassador()
@@ -147,14 +147,14 @@ def federate_worker(fed_name, start_lat):
             }
             rti.updateAttributeValues(obj_instance, attr_values, b"")
             
-            logging.info(f"[{fed_name}] 已推进到 {current_time:.1f}s, 更新纬度至: {lat:.4f}")
+            logging.info("[%s] 已推进到 %.1fs, 更新纬度至: %.4f", fed_name, current_time, lat)
 
     except Exception as e:
-        logging.error(f"[{fed_name}] 运行错误: {e}")
+        logging.error("[%s] 运行错误: %s", fed_name, e)
     finally:
         try:
             rti.resignFederationExecution(rti1516e.DELETE_OBJECTS)
-            logging.info(f"[{fed_name}] 已安全退出")
+            logging.info("[%s] 已安全退出", fed_name)
         except:
             pass
 

@@ -95,7 +95,7 @@ class UnitDataHandler(MutableMapping[ObjectInstanceHandle, Optional[UnitData]]):
         federate: "UnitFederate",
         handle: ObjectInstanceHandle
     ) -> UnitData:
-        logging.info(f"移除节点实例: {handle}")
+        logging.info("移除节点实例: %s", handle)
         instance = self.pop(handle, None)
         if instance is not None:
             if self.after_remove:
@@ -115,7 +115,7 @@ class UnitDataHandler(MutableMapping[ObjectInstanceHandle, Optional[UnitData]]):
                 if hasattr(instance, "uid"):
                     logging.debug("已创建节点实例: %s", instance.uid)
                 else:
-                    logging.error(f"无效的节点实例: {instance}")
+                    logging.error("无效的节点实例: %s", instance)
                 if self.after_add:
                     self.after_add(instance)
             else:

@@ -84,9 +84,9 @@ class MobilityFederate(HLAFederate):
 
     def initialize(self):
         self.connect()
-        logging.info(f"已连接")
+        logging.info("已连接")
         self.handle = self.join_federation(self.config.federation_name)
-        logging.info(f"已加入联邦: {self.config.federation_name}")
+        logging.info("已加入联邦: %s", self.config.federation_name)
 
         self._rti_register()
         if self.barrier:
@@ -101,7 +101,7 @@ class MobilityFederate(HLAFederate):
         # 确保在初始化阶段就获取到所有实例的 pose 属性的所有权
         for unit_data in self.unit_datas.values():
             self.wait_for_ownership(unit_data, "pose")
-        logging.info(f"初始化完成")
+        logging.info("初始化完成")
 
     def _run(self) -> None:
         self.initialize()

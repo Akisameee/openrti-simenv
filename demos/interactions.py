@@ -31,17 +31,17 @@ class MyFederateAmbassador:
 
     # --- 同步点回调 ---
     def announceSynchronizationPoint(self, label, tag):
-        logging.info(f"收到同步点公告: {label}")
+        logging.info("收到同步点公告: %s", label)
         self.sync_announced = True
 
     def synchronizationPointRegistrationSucceeded(self, label):
-        logging.info(f"同步点注册成功: {label}")
+        logging.info("同步点注册成功: %s", label)
 
     def synchronizationPointRegistrationFailed(self, label: str, reason: str) -> None:
-        logging.warning(f"同步点注册失败: {label} (原因: {reason})")
+        logging.warning("同步点注册失败: %s (原因: %s)", label, reason)
 
     def federationSynchronized(self, label, failed):
-        logging.info(f"联邦已完成同步: {label}")
+        logging.info("联邦已完成同步: %s", label)
         self.sync_complete = True
 
     # --- 时间管理回调 ---
@@ -59,10 +59,10 @@ class MyFederateAmbassador:
 
     # --- 对象管理回调 ---
     def discoverObjectInstance(self, theObject, theObjectClass, theObjectName):
-        logging.info(f"发现实例: {theObject} (名称: {theObjectName})")
+        logging.info("发现实例: %s (名称: %s)", theObject, theObjectName)
 
     def removeObjectInstance(self, theObject, theTag, theReason, *args):
-        logging.info(f"对象被移除: {theObject}")
+        logging.info("对象被移除: %s", theObject)
 
     def reflectAttributeValues(self, theObject, theAttributes, *args):
         # 增加对 uid 的解析显示
@@ -93,7 +93,7 @@ class MyFederateAmbassador:
             
             payload = theParameters[self.handles['payload']].decode('utf-8')
             
-            logging.info(f"收到 Packet 来自: {from_uid}, 目标: {to_uids}, 内容='{payload}'")
+            logging.info("收到 Packet 来自: %s, 目标: %s, 内容='%s'", from_uid, to_uids, payload)
 
 def encode_hla_int32_array(int_list):
     """编码 HLA 变长数组: [4字节Count][N*4字节数据]"""
@@ -180,7 +180,7 @@ def federate_worker(
                 pos_bytes = struct.pack(">ddd", lat, lon, alt)
                 time.sleep(random.uniform(0.01, 0.1))
                 rti.updateAttributeValues(obj_handle, {attr_h['position']: pos_bytes}, b"", target_time)
-                logging.info(f"已推进到 {current_time:.1f}s, 更新纬度至: {lat:.4f}")
+                logging.info("已推进到 %.1fs, 更新纬度至: %.4f", current_time, lat)
 
             # 业务逻辑 B: 每 5 秒发送 Interaction
             if int(target_time) > 0 and int(target_time) % 5 == 0:
@@ -197,7 +197,10 @@ def federate_worker(
                         inter_h['payload']: f"Hello from {uid_val} at {target_time}s".encode('utf-8')
                     }
                     rti.sendInteraction(packet_class, param_values, b"", target_time + 0.1)
-                    logging.info(f"Unit {uid_val} 在 {target_time}s 发送了 Packet 给 {target_1} 和 {target_2}")
+                    logging.info(
+                        "Unit %s 在 %ss 发送了 Packet 给 %s 和 %s",
+                        uid_val, target_time, target_1, target_2
+                    )
 
             ambassador.time_granted = False
             rti.timeAdvanceRequest(target_time)
@@ -206,11 +209,11 @@ def federate_worker(
             current_time = ambassador.granted_time
 
     except Exception as e:
-        logging.error(f"运行错误: {e}")
+        logging.error("运行错误: %s", e)
     finally:
         try:
             rti.resignFederationExecution(rti1516e.DELETE_OBJECTS)
-            logging.info(f"已退出联邦")
+            logging.info("已退出联邦")
         except: pass
 
 if __name__ == "__main__":

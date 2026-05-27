@@ -132,7 +132,7 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
                         instance.to_uid, instance.to_antenna_idx,
                     )
                 else:
-                    logging.error(f"无效的链路实例: {instance}")
+                    logging.error("无效的链路实例: %s", instance)
                 if self.after_add:
                     self.after_add(instance)
             else:
