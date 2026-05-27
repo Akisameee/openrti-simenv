@@ -166,6 +166,83 @@ def install_multiprocess_cprofile(
     hla_federate._federate_worker = profiled_federate_worker
 
 
+def summarize_wait_times(profile_dir: str = "tests/perf") -> None:
+    fieldnames = [
+        "federate",
+        "total_s",
+        "wait_s",
+        "wait_pct",
+        "active_s",
+        "evoke_calls",
+        "next_message_request_s",
+        "next_message_request_calls",
+        "time_advance_request_s",
+        "time_advance_request_calls",
+    ]
+    rows = []
+    for path in sorted(Path(profile_dir).glob("*.prof")):
+        stats = pstats.Stats(str(path))
+        total_s = stats.total_tt
+        wait_s = 0.0
+        evoke_calls = 0
+        next_message_request_s = 0.0
+        next_message_request_calls = 0
+        time_advance_request_s = 0.0
+        time_advance_request_calls = 0
+
+        for (_, _, function), stat in stats.stats.items():
+            _, total_calls, tottime, _, _ = stat
+            if function == "<method 'evokeCallback' of 'rti1516e.RTIambassador' objects>":
+                wait_s += tottime
+                evoke_calls += total_calls
+            elif function == "<method 'nextMessageRequest' of 'rti1516e.RTIambassador' objects>":
+                next_message_request_s += tottime
+                next_message_request_calls += total_calls
+            elif function == "<method 'timeAdvanceRequest' of 'rti1516e.RTIambassador' objects>":
+                time_advance_request_s += tottime
+                time_advance_request_calls += total_calls
+
+        rows.append({
+            "federate": path.stem,
+            "total_s": total_s,
+            "wait_s": wait_s,
+            "wait_pct": (wait_s / total_s * 100.0) if total_s else 0.0,
+            "active_s": total_s - wait_s,
+            "evoke_calls": evoke_calls,
+            "next_message_request_s": next_message_request_s,
+            "next_message_request_calls": next_message_request_calls,
+            "time_advance_request_s": time_advance_request_s,
+            "time_advance_request_calls": time_advance_request_calls,
+        })
+
+    rows.sort(key=lambda row: row["wait_s"])
+    output_path = Path(profile_dir) / "wait_summary.csv"
+    with output_path.open("w", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=fieldnames)
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({
+                **row,
+                "total_s": f"{row['total_s']:.6f}",
+                "wait_s": f"{row['wait_s']:.6f}",
+                "wait_pct": f"{row['wait_pct']:.3f}",
+                "active_s": f"{row['active_s']:.6f}",
+                "next_message_request_s": f"{row['next_message_request_s']:.6f}",
+                "time_advance_request_s": f"{row['time_advance_request_s']:.6f}",
+            })
+
+    print("\nFederate wait-time summary")
+    print("| Federate | total_s | wait_s | wait% | active_s | evoke_calls |")
+    print("|---|---:|---:|---:|---:|---:|")
+    for row in rows:
+        print(
+            f"| {row['federate']} | {row['total_s']:.3f} | "
+            f"{row['wait_s']:.3f} | {row['wait_pct']:.1f}% | "
+            f"{row['active_s']:.3f} | {row['evoke_calls']} |"
+        )
+    print(f"Saved wait summary: {output_path}")
+
+
 def summarize_cprofile_dir(profile_dir: str = "tests/perf", limit: int = 50) -> None:
     rows = []
     for path in Path(profile_dir).glob("*.cprofile.csv"):

@@ -6,7 +6,11 @@ from pathlib import Path
 from hla import FOMRegistry
 from sim_env.configs import SimulationConfig, get_env
 from sim_env.monitor_federate import MonitorFederate
-from tests.cprofile_profiler import install_multiprocess_cprofile, summarize_cprofile_dir
+from tests.cprofile_profiler import (
+    install_multiprocess_cprofile,
+    summarize_cprofile_dir,
+    summarize_wait_times,
+)
 
 
 class PerfMonitorFederate(MonitorFederate):
@@ -68,6 +72,7 @@ def main() -> None:
         fom_path=args.fom_path,
     )
     monitor._run()
+    summarize_wait_times(str(profile_dir))
     summarize_cprofile_dir(str(profile_dir), limit=50)
 
 
