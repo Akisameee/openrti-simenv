@@ -218,15 +218,11 @@ class SimpleTopologyManager(BaseTopologyManager):
         _, payload_dict = topology_message.to_payload(self.unit.data.protocol_type)
         payload = json.dumps(payload_dict).encode()
         start_time = self.unit.federate.time + self.unit.config.lookahead + self.unit.data.uid / 1000
-        antenna_idx = self.unit.get_networking_antenna_idx()
-        if antenna_idx is None:
-            logging.warning("%s 缺少组网 OMNI 天线，无法广播拓扑消息", self.unit.data.name)
-            return topology_message
         self.unit.federate.send(
             TransmitRequest.model_construct_fast(
                 time=start_time,
                 from_uid=self.unit.data.uid,
-                from_antenna_idx=antenna_idx,
+                from_antenna_idx=self.networking_antenna.idx,
                 to_uids=[],
                 cast_type=CastType.BROADCAST,
                 next_hops=[],

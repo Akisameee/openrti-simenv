@@ -316,23 +316,9 @@ class BaseUnit:
     #     """接收消息"""
     #     self.packet_queue.put(packet)
 
-    def get_networking_antenna_idx(self) -> Optional[int]:
-        antenna = next(
-            (
-                antenna for antenna in self.data.antennas
-                if antenna.type == AntennaType.OMNI
-            ),
-            None
-        )
-        return None if antenna is None else antenna.idx
-
     def heartbeat(self) -> None:
         """心跳函数"""
         start_time = self.federate.time + self.config.lookahead + self.data.uid / 1000
-        antenna_idx = self.get_networking_antenna_idx()
-        if antenna_idx is None:
-            logging.warning("%s 缺少组网 OMNI 天线，无法发送心跳", self.data.name)
-            return
         heartbeat_message = HeartbeatMessage(
             from_uid=self.data.uid,
             lon=self.data.pose.lon,
@@ -343,7 +329,7 @@ class BaseUnit:
         transmit_request = TransmitRequest.model_construct_fast(
             time=start_time,
             from_uid=self.data.uid,
-            from_antenna_idx=antenna_idx,
+            from_antenna_idx=self.topology_manager.networking_antenna.idx,
             to_uids=[],
             cast_type=CastType.BROADCAST,
             next_hops=[],

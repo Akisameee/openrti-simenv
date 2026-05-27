@@ -19,6 +19,8 @@ from .units import UnitData, UnitDataHandler
 if TYPE_CHECKING:
     from .configs import SimulationConfig
 
+PendingLinkKey = Tuple[int, int, Tuple[int, int]]
+
 
 class TopologyFederate(HLAFederate):
     def __init__(
@@ -40,8 +42,8 @@ class TopologyFederate(HLAFederate):
             after_reflect=self.after_unit_reflect
         )
         self.link_datas: LinkDataHandler = LinkDataHandler()
-        # 记录正在建立的链路，键为 (uid, antenna_idx, peer_uid)，值为该端天线状态
-        self.building_links: Dict[Tuple[int, int, int], Antenna] = {}
+        # 记录正在建立的链路，键为 (uid, peer_uid, freq_band)，值为该端天线状态
+        self.building_links: Dict[PendingLinkKey, Antenna] = {}
 
         self.barrier = barrier
         self.terminated: bool = False
@@ -119,13 +121,6 @@ class TopologyFederate(HLAFederate):
     def get_networking_freq_band(self, team: Team) -> FrequencyBand:
         return self.config.team_configs[team].networking_freq_band
 
-    @staticmethod
-    def get_omni_antenna(unit_data: UnitData) -> Optional[Antenna]:
-        return next(
-            (antenna for antenna in unit_data.antennas if antenna.type == AntennaType.OMNI),
-            None
-        )
-
     # --- 组网链路更新 ---
     def build_available_edges(self, team: Team) -> Dict[Tuple[int, int], float]:
         available_edges: Dict[Tuple[int, int], float] = {}
@@ -146,10 +141,7 @@ class TopologyFederate(HLAFederate):
             available_edges = self.build_available_edges(team)
             networking_freq_band = self.get_networking_freq_band(team)
 
-            network_links = [
-                link_data for link_data in self.link_datas.values()
-                if link_data is not None and link_data.type == LinkType.NETWORKING
-            ]
+            network_links = self.link_datas.get_type_links(LinkType.NETWORKING)
             for link_data in network_links:
                 from_unit = self.unit_datas.get(link_data.from_uid)
                 if not from_unit: continue
@@ -166,16 +158,15 @@ class TopologyFederate(HLAFederate):
                 to_unit = self.unit_datas.uid_map.get(to_uid)
                 if from_unit is None or to_unit is None:
                     continue
-                from_antenna = self.get_omni_antenna(from_unit)
-                to_antenna = self.get_omni_antenna(to_unit)
-                if from_antenna is None or to_antenna is None:
-                    logging.warning("组网链路 %s 缺少 OMNI 天线", edge)
-                    continue
+                if not from_unit.antennas or from_unit.antennas[0].type != AntennaType.OMNI:
+                    raise ValueError(f"{from_unit.name} 组网天线 idx=0 不是 OMNI")
+                if not to_unit.antennas or to_unit.antennas[0].type != AntennaType.OMNI:
+                    raise ValueError(f"{to_unit.name} 组网天线 idx=0 不是 OMNI")
                 link_data = self.build_link_data(
                     from_uid,
                     to_uid,
-                    from_antenna.idx,
-                    to_antenna.idx,
+                    0,
+                    0,
                     networking_freq_band,
                     LinkType.NETWORKING
                 )
@@ -183,26 +174,22 @@ class TopologyFederate(HLAFederate):
                     self.add_link(link_data)
 
     # --- 传输链路更新 ---
-    def check_antenna(self, unit_uid: int, antenna: Antenna) -> Optional[Tuple[int, int, int]]:
+    def check_antenna(self, unit_uid: int, antenna: Antenna) -> Optional[PendingLinkKey]:
         if antenna.idx < 0 or not antenna.working or antenna.target_uid == -1:
             return None
-        return (unit_uid, antenna.idx, antenna.target_uid)
+        return (unit_uid, antenna.target_uid, antenna.freq_band.__tuple__())
 
     def _find_pending_peer(
         self,
         unit_uid: int,
         antenna: Antenna
-    ) -> Tuple[Optional[Tuple[int, int, int]], Optional[Antenna]]:
-        for pending_key, pending_antenna in self.building_links.items():
-            pending_uid, _, pending_peer_uid = pending_key
-            if pending_uid != antenna.target_uid:
-                continue
-            if pending_peer_uid != unit_uid:
-                continue
-            if pending_antenna.freq_band != antenna.freq_band:
-                continue
-            return pending_key, pending_antenna
-        return None, None
+    ) -> Tuple[Optional[PendingLinkKey], Optional[Antenna]]:
+        pending_key = (
+            antenna.target_uid,
+            unit_uid,
+            antenna.freq_band.__tuple__(),
+        )
+        return pending_key, self.building_links.get(pending_key)
 
     def _build_transmit_link_data(
         self,
@@ -227,23 +214,6 @@ class TopologyFederate(HLAFederate):
             LinkType.TRANSMIT
         )
 
-    def _find_reflected_antenna(
-        self,
-        unit_uid: int,
-        target_uid: int,
-        freq_band: FrequencyBand
-    ) -> Optional[Antenna]:
-        unit_data = self.unit_datas.uid_map.get(unit_uid)
-        if unit_data is None:
-            return None
-        return next(
-            (
-                antenna for antenna in unit_data.antennas
-                if antenna.target_uid == target_uid and antenna.freq_band == freq_band
-            ),
-            None
-        )
-
     def _activate_link(self, unit_uid: int, antenna: Antenna) -> None:
         key = self.check_antenna(unit_uid, antenna)
         if key is None: return
@@ -261,7 +231,7 @@ class TopologyFederate(HLAFederate):
         
         pending_key, pending_antenna = self._find_pending_peer(unit_uid, antenna)
         # 第一个端点上线，等待对端
-        if pending_key is None or pending_antenna is None:
+        if pending_antenna is None:
             self.building_links[key] = antenna.model_copy()
             return
         # 第二个端点上线，创建链路
@@ -286,15 +256,18 @@ class TopologyFederate(HLAFederate):
         # 第二个端点下线，删除链路
         if link_data is not None:
             self.remove_link(link_data)
-            peer_antenna = self._find_reflected_antenna(
-                antenna.target_uid,
-                unit_uid,
-                antenna.freq_band
-            )
-            if peer_antenna is not None:
-                self.building_links[
-                    (antenna.target_uid, peer_antenna.idx, unit_uid)
-                ] = peer_antenna.model_copy()
+            if link_data.from_uid == unit_uid and link_data.from_antenna_idx == antenna.idx:
+                peer_uid = link_data.to_uid
+                peer_antenna_idx = link_data.to_antenna_idx
+            else:
+                peer_uid = link_data.from_uid
+                peer_antenna_idx = link_data.from_antenna_idx
+            peer_unit = self.unit_datas.uid_map.get(peer_uid)
+            if peer_unit is not None and 0 <= peer_antenna_idx < len(peer_unit.antennas):
+                peer_antenna = peer_unit.antennas[peer_antenna_idx]
+                peer_key = self.check_antenna(peer_uid, peer_antenna)
+                if peer_key is not None:
+                    self.building_links[peer_key] = peer_antenna.model_copy()
             return
         
         pending_antenna = self.building_links.pop(key, None)

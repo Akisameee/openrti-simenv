@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from ..transmit_federate import TransmitFederate
 
 from hla import HLAFederate
-from .base import LinkData
+from .base import LinkData, LinkType
 from .link import Link
 from ..utils import LRUContainer
 
@@ -36,6 +36,7 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
         super().__init__()
         self._data: Dict[ObjectInstanceHandle, Optional[LinkData]] = {}
         self.endpoint_map: Dict[Endpoint, Dict[int, LinkData]] = defaultdict(dict)
+        self.type_map: Dict[LinkType, Dict[EndpointPair, LinkData]] = defaultdict(dict)
         self._updated_lru: LRUContainer[ObjectInstanceHandle] = LRUContainer()
         if link_datas is not None:
             for link_data in link_datas:
@@ -156,6 +157,7 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
     def _index_link(self, link_data: LinkData) -> None:
         self.endpoint_map[link_data.from_endpoint][link_data.to_uid] = link_data
         self.endpoint_map[link_data.to_endpoint][link_data.from_uid] = link_data
+        self.type_map[link_data.type][link_data.endpoint_pair] = link_data
 
     def _unindex_link(self, link_data: LinkData) -> None:
         for endpoint, peer_uid in (
@@ -169,9 +171,17 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
                 peer_map.pop(peer_uid, None)
             if not peer_map:
                 self.endpoint_map.pop(endpoint, None)
+        type_links = self.type_map.get(link_data.type)
+        if type_links and type_links.get(link_data.endpoint_pair) is link_data:
+            type_links.pop(link_data.endpoint_pair, None)
+            if not type_links:
+                self.type_map.pop(link_data.type, None)
 
     def get_endpoint_links(self, uid: int, antenna_idx: int) -> List[LinkData]:
         return list(self.endpoint_map.get((uid, antenna_idx), {}).values())
+
+    def get_type_links(self, link_type: LinkType) -> List[LinkData]:
+        return list(self.type_map.get(link_type, {}).values())
 
     def get_endpoint_peer(self, uid: int, antenna_idx: int, peer_uid: int) -> Optional[LinkData]:
         return self.endpoint_map.get((uid, antenna_idx), {}).get(peer_uid)
