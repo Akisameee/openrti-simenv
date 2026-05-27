@@ -102,14 +102,14 @@ class MonitorFederate(HLAFederate):
 
     def add_unit(self, data: UnitData) -> None:
         self.register_instance(data)
-        logging.debug(f"注册节点实例: {data.name} ({data._instance_handle})")
+        logging.debug("注册节点实例: %s (%s)", data.name, data._instance_handle)
         data.sync_attrs(self.ambassador, "*")
         self.divest_attr_ownership(data, "*", "if-wanted")
         self.unit_datas[data._instance_handle] = data
 
     def add_link(self, data: LinkData) -> None:
         self.register_instance(data)
-        logging.debug(f"注册链路实例: {data.name} ({data._instance_handle})")
+        logging.debug("注册链路实例: %s (%s)", data.name, data._instance_handle)
         data.sync_attrs(self.ambassador, "*")
         self.divest_attr_ownership(data, "*", "if-wanted")
         self.link_datas[data._instance_handle] = data

@@ -26,6 +26,7 @@ class SimpleTopologyManager(BaseTopologyManager):
         self.networking_freq_band = self.unit.team_config.networking_freq_band
         self.heartbeat_positions: Dict[int, Pose] = {}
         self.topology_message: TopologyMessage = self.topology_message_cls()
+        self.topology_graph = nx.Graph(team=self.unit.data.team.name)
         self.last_update_time: float = float("-inf")
         self._freq_pool_cache: Dict[str, List[FrequencyBand]] = {}
 
@@ -145,6 +146,10 @@ class SimpleTopologyManager(BaseTopologyManager):
         self.unit.apply_topology_message(topology_message)
 
     def get_transceiver_freq_band(self, unit_data_from: UnitData, unit_data_to: UnitData) -> FrequencyBand:
+        edge_data = self.topology_graph.get_edge_data(unit_data_from.uid, unit_data_to.uid)
+        if edge_data is not None and "freq_band" in edge_data:
+            return edge_data["freq_band"]
+
         candidate_protocol_types = [
             unit_data_from.protocol_type,
             unit_data_to.protocol_type,
@@ -202,10 +207,12 @@ class SimpleTopologyManager(BaseTopologyManager):
         topology: Dict[int, List[TopologyLink]] = {
             uid: [] for uid in sorted(topology_graph.nodes())
         }
+
         for from_uid, to_uid in sorted(topology_graph.edges()):
             from_unit = topology_graph.nodes[from_uid]["unit_data"]
             to_unit = topology_graph.nodes[to_uid]["unit_data"]
             freq_band = self.get_transceiver_freq_band(from_unit, to_unit)
+            topology_graph.edges[from_uid, to_uid]["freq_band"] = freq_band
             topology[from_uid].append(
                 TopologyLink(to_uid=to_uid, freq_band=freq_band)
             )
@@ -239,6 +246,7 @@ class SimpleTopologyManager(BaseTopologyManager):
             topology_graph.number_of_edges(),
         )
         self.on_receive_topology(topology_message)
+        self.topology_graph = topology_graph
         return topology_message
 
 

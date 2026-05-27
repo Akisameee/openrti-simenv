@@ -351,7 +351,7 @@ class BaseUnit:
             json.loads(packet.payload.decode())
         )
         self.topology_manager.on_receive_heartbeat(heartbeat_message)
-        logging.debug(f"接收到心跳: {packet}")
+        logging.debug("接收到心跳: %s", packet)
 
     def on_receive_packet(self, packet: ReceiveTransmitRequest) -> None:
         if packet.message_type == MessageType.TOPOLOGY:
@@ -363,7 +363,7 @@ class BaseUnit:
                 json.loads(packet.payload.decode())
             )
             self.topology_manager.on_receive_topology(topology_message)
-        logging.debug(f"接收到数据: {packet}")
+        logging.debug("接收到数据: %s", packet)
 
     def apply_topology_message(self, topology_message: TopologyMessage) -> None:
         desired_links = {
@@ -382,7 +382,7 @@ class BaseUnit:
             self.topology_manager.unset_antenna_channel(antenna_idx)
             self.active_incident_edges.discard(edge)
             changed = True
-            logging.debug(f"{self.data.name} 释放拓扑链路 {edge} 的天线 {antenna_idx}")
+            logging.debug("%s 释放拓扑链路 %s 的天线 %s", self.data.name, edge, antenna_idx)
 
         for to_uid, freq_band in sorted(desired_links.items()):
             edge = (self.data.uid, to_uid)
@@ -402,7 +402,7 @@ class BaseUnit:
                     continue
                 self.antenna_map[edge] = antenna_idx
                 changed = True
-                logging.debug(f"{self.data.name} 为拓扑链路 {edge} 分配天线 {antenna_idx}")
+                logging.debug("%s 为拓扑链路 %s 分配天线 %s", self.data.name, edge, antenna_idx)
 
             antenna = self.data.antennas[antenna_idx]
             if antenna.freq_band != freq_band or antenna.target_uid != to_uid:

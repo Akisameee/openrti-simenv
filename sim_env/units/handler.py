@@ -84,7 +84,7 @@ class UnitDataHandler(MutableMapping[ObjectInstanceHandle, Optional[UnitData]]):
         handle: ObjectInstanceHandle,
         name: str,
     ) -> None:
-        logging.debug(f"发现节点实例: {handle}")
+        logging.debug("发现节点实例: %s", handle)
         if handle not in self:
             self[handle] = None
         if self.after_discover:
@@ -113,7 +113,7 @@ class UnitDataHandler(MutableMapping[ObjectInstanceHandle, Optional[UnitData]]):
                 instance = UnitData.from_attrs(attr_values, handle)
                 self[handle] = instance
                 if hasattr(instance, "uid"):
-                    logging.debug(f"已创建节点实例: {instance.uid}")
+                    logging.debug("已创建节点实例: %s", instance.uid)
                 else:
                     logging.error(f"无效的节点实例: {instance}")
                 if self.after_add:

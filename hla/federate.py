@@ -201,7 +201,7 @@ class HLAFederate:
         candidateAttributes: Set[AttributeHandle],
         theUserSuppliedTag: List[bytes]
     ) -> None:
-        logging.debug(f"Requesting ownership release of {candidateAttributes}({theObject})")
+        logging.debug("Requesting ownership release of %s(%s)", candidateAttributes, theObject)
         if theObject in self._divestiture_if_wanted:
             divesting_attributes = self._divestiture_if_wanted[theObject]
             releasing_attributes = divesting_attributes & candidateAttributes
@@ -209,7 +209,7 @@ class HLAFederate:
             self._divestiture_if_wanted[theObject] -= releasing_attributes
             if releasing_attributes:
                 self.ambassador.attributeOwnershipDivestitureIfWanted(theObject, releasing_attributes)
-                logging.debug(f"Divesting ownership of {releasing_attributes}({theObject})")
+                logging.debug("Divesting ownership of %s(%s)", releasing_attributes, theObject)
             if denied_attributes:
                 self.ambassador.attributeOwnershipReleaseDenied(theObject, denied_attributes)
     
@@ -219,7 +219,7 @@ class HLAFederate:
         offeredAttributes: Set[AttributeHandle],
         theUserSuppliedTag: List[bytes]
     ) -> None:
-        logging.debug(f"Requesting ownership assumption of {offeredAttributes}({theObject})")
+        logging.debug("Requesting ownership assumption of %s(%s)", offeredAttributes, theObject)
         if theObject in self._aquisition_if_available:
             aquiring_attributes = self._aquisition_if_available[theObject] & offeredAttributes
             # unavailable_attributes = offeredAttributes - aquiring_attributes
@@ -233,7 +233,7 @@ class HLAFederate:
         securedAttributes: Set[AttributeHandle],
         theUserSuppliedTag: List[bytes]
     ) -> None:
-        logging.debug(f"Acquired ownership of {securedAttributes}({theObject})")
+        logging.debug("Acquired ownership of %s(%s)", securedAttributes, theObject)
 
     def attributeOwnershipUnavailable(
         self,

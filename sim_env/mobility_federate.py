@@ -125,7 +125,7 @@ class MobilityFederate(HLAFederate):
                 ))
             
             self.time_advance(target_time)
-            logging.debug(f"已推进到 {self.time:4f}s")
+            logging.debug("已推进到 %.4fs", self.time)
 
     @classmethod
     def run(

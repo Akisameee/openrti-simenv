@@ -83,7 +83,7 @@ class UnitFederate(HLAFederate):
     
     def add_unit(self, unit_data: UnitData) -> None:
         self.register_instance(unit_data)
-        logging.debug(f"注册实例: {unit_data.name} ({unit_data._instance_handle})")
+        logging.debug("注册实例: %s (%s)", unit_data.name, unit_data._instance_handle)
         unit_data.sync_attrs(self.ambassador, "*")
         self.unit_datas[unit_data._instance_handle] = unit_data
 
@@ -144,7 +144,7 @@ class UnitFederate(HLAFederate):
                 for unit in self.units.values():
                     unit.update()
             self.next_message_advance(target_time)
-            logging.debug(f"已推进到 {self.time:4f}s")
+            logging.debug("已推进到 %.4fs", self.time)
 
     @classmethod
     def run(

@@ -97,7 +97,7 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
         handle: ObjectInstanceHandle,
         name: str,
     ) -> None:
-        logging.debug(f"发现链路实例: {handle}")
+        logging.debug("发现链路实例: %s", handle)
         if handle not in self:
             self[handle] = None
         if self.after_discover:
@@ -108,7 +108,7 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
         federate: "TransmitFederate",
         handle: ObjectInstanceHandle
     ) -> LinkData:
-        logging.debug(f"移除链路实例: {handle}")
+        logging.debug("移除链路实例: %s", handle)
         instance = self.pop(handle, None)
         if instance is not None:
             if self.after_remove:
