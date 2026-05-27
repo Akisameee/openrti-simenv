@@ -351,12 +351,13 @@ class TopologyFederate(HLAFederate):
             
             self.update_networking_links()
             self.time_advance(target_time, wait=False)
-            n_link_updates = 0
+            n_link_updates, max_link_updates = 0, len(self.link_datas)
             while not self.time_granted:
-                link_data = self.link_datas.get_least_recent_updated()
-                if link_data is None: continue
-                self.update_link(link_data)
-                n_link_updates += 1
+                if n_link_updates < max_link_updates:
+                    link_data = self.link_datas.get_least_recent_updated()
+                    if link_data is not None:
+                        self.update_link(link_data)
+                        n_link_updates += 1
                 self.evoke_all_callbacks()
             logging.info(
                 "已推进到 %.4fs, 更新 %d/%d 条链路",

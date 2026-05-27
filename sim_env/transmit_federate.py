@@ -64,11 +64,11 @@ class TransmitFederate(HLAFederate):
         return uid % self.config.n_link_federate == self.fid
     
     def after_link_add(self, link_data: LinkData) -> None:
-        if self.manages(link_data):
+        if self.manages(link_data.from_uid) or self.manages(link_data.to_uid):
             self.links[link_data.endpoint_pair] = Link(self, link_data)
 
     def after_link_remove(self, link_data: LinkData) -> None:
-        if self.manages(link_data):
+        if self.manages(link_data.from_uid) or self.manages(link_data.to_uid):
             del self.links[link_data.endpoint_pair]
 
     def queue_transmit_request(self, request: TransmitRequest) -> None:
