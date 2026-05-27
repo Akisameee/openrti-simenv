@@ -103,5 +103,5 @@ class RadioEmissionHandler(deque):
                 if emission_id in seen:
                     continue
                 seen.add(emission_id)
-                if emission.freq_band.overlaps(signal.freq_band):
+                if emission.freq_band.check_overlap(signal.freq_band):
                     yield emission

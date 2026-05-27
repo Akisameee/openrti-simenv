@@ -19,31 +19,6 @@ class LinkShape:
     def draw(self):
         screen_pos_from = self.visualizer.position_to_screen(self.from_unit.pose)
         screen_pos_to = self.visualizer.position_to_screen(self.to_unit.pose)
-        
-            # if hasattr(self.link, "sinr"):
-            #     from_uid, to_uid = records[-1].from_uid, records[-1].to_uid
-            #     from_screen_pos = screen_pos_from if from_uid == self.link.from_unit.uid else screen_pos_to
-            #     to_screen_pos = screen_pos_to if to_uid == self.link.to_unit.uid else screen_pos_from
-            #     self.arrow.draw(self.visualizer.screen, from_screen_pos, to_screen_pos)
-            # else:
-            #     mid_x = (screen_pos_from[0] + screen_pos_to[0]) / 2
-            #     mid_y = (screen_pos_from[1] + screen_pos_to[1]) / 2
-            #     mid_point = (mid_x, mid_y)
-            #     x_size = 5 # Adjust this value as needed
-            #     pygame.draw.line(
-            #         self.visualizer.screen, Color.RED.value,
-            #         (mid_point[0] - x_size, mid_point[1] - x_size),
-            #         (mid_point[0] + x_size, mid_point[1] + x_size),
-            #         2
-            #     )
-            #     pygame.draw.line(
-            #         self.visualizer.screen, Color.RED.value,
-            #         (mid_point[0] + x_size, mid_point[1] - x_size),
-            #         (mid_point[0] - x_size, mid_point[1] + x_size),
-            #         2
-            #     )
-        # else:
-            # 绘制连接线
         activity = self.visualizer.get_link_activity(self.link)
         if self.link.type == LinkType.NETWORKING:
             alpha = 0.05 + 0.2 * activity

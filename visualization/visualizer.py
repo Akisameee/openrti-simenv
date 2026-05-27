@@ -53,21 +53,26 @@ class PygameVisualizer(MonitorFederate):
         self.offset_x = width // 2
         self.offset_y = height // 2
 
+        # Unit 显示相关
         self.unit_datas: UnitDataHandler = UnitDataHandler(
             config.unit_datas,
             after_add=self.after_unit_data_reflect_init,
             after_remove=self.after_unit_data_remove,
         )
+        self.unit_shapes: Dict[int, UnitShape] = {}
+
+        # Link 显示相关
         self.link_datas: LinkDataHandler = LinkDataHandler(
             config.link_datas,
             after_add=self.after_link_data_reflect_init,
             after_remove=self.after_link_data_remove,
         )
-        self.unit_shapes: Dict[int, UnitShape] = {}
         self.link_shapes: Dict[Tuple[int, int, int, int], LinkShape] = {}
         self.radio_emissions = RadioEmissionHandler(freq_ranges=config.freq_ranges)
         self.link_flash_until: Dict[Tuple[int, int, int, int], float] = {}
         self.link_flash_duration = 0.25
+
+        # 网格和等高线显示
         self.grid_shape = GridShape(self)
         self.contour_shape = ContoursShape(self)
         
@@ -483,8 +488,6 @@ class PygameVisualizer(MonitorFederate):
             emission.from_uid,
             emission.from_antenna_idx,
         ):
-            if not link_data.freq_band.overlaps(emission.freq_band):
-                continue
             self.link_flash_until[link_data.endpoint_pair] = flash_until
         self.dirty = True
 

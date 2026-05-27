@@ -23,7 +23,8 @@ def calculate_sinr_ratio(
     noise_power_dbm: float,
     interf_tx_powers_dbm: NDArray,
     interf_rx_gains_db: NDArray,
-    interf_path_losses_db: NDArray
+    interf_path_losses_db: NDArray,
+    interf_power_factors: NDArray,
 ) -> float:
     """计算 SINR (dB)"""
     # 1. 信号功率 (S)
@@ -34,8 +35,8 @@ def calculate_sinr_ratio(
     # 3. 干扰功率 (I)
     if interf_tx_powers_dbm.size > 0:
         interf_rx_power_dbm_array = interf_tx_powers_dbm - interf_path_losses_db + interf_rx_gains_db
-        for dbm in interf_rx_power_dbm_array:
-            total_noise_linear += dbm_to_linear(dbm)
+        for i, dbm in enumerate(interf_rx_power_dbm_array):
+            total_noise_linear += dbm_to_linear(dbm) * interf_power_factors[i]
     # 4. 计算 SINR
     if total_noise_linear <= 0.0:
         return 300.0

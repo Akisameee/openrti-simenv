@@ -1,7 +1,7 @@
 from pydantic import BaseModel, model_validator, ConfigDict, Field
 import time
 import logging
-import copy
+from functools import cached_property
 from typing import *
 
 from sim_env.base import *
@@ -77,7 +77,7 @@ class TeamConfig(BaseModel):
             )
         return data
 
-    @property
+    @cached_property
     def networking_freq(self) -> int:
         return int(self.networking_freq_band.midpoint)
 

@@ -100,15 +100,19 @@ class RadioManager:
 
         # 获取干扰单元
         interf_antennas = self.get_interference_antennas(signal, unit_datas)
-        interf_tx_powers_dbm, interf_path_losses_db, interf_rx_gains_db = [], [], []
+        interf_tx_powers_dbm, interf_path_losses_db, interf_rx_gains_db, interf_power_factors = [], [], [], []
         for interf_unit, interf_antenna, interf_emission in interf_antennas:
             interf_freq = interf_emission.freq_band.midpoint
+            overlap_ratio = interf_emission.freq_band.overlap_ratio(signal.freq_band)
+            if overlap_ratio <= 0.0:
+                continue
             interf_tx_power_dbm = interf_antenna.get_tx_power(interf_unit.pose, to_unit.pose)
             interf_tx_powers_dbm.append(interf_tx_power_dbm)
             interf_rx_gain_db = to_antenna.get_rx_gain(interf_unit.pose, to_unit.pose)
             interf_rx_gains_db.append(interf_rx_gain_db)
             interf_path_loss_db = self.get_path_loss(interf_unit.pose, to_unit.pose, interf_freq)
             interf_path_losses_db.append(interf_path_loss_db)
+            interf_power_factors.append(overlap_ratio)
 
         sinr = calculate_sinr_ratio(
             signal_tx_power_dbm=signal_tx_power_dbm,
@@ -118,36 +122,37 @@ class RadioManager:
             interf_tx_powers_dbm=np.array(interf_tx_powers_dbm),
             interf_rx_gains_db=np.array(interf_rx_gains_db),
             interf_path_losses_db=np.array(interf_path_losses_db),
+            interf_power_factors=np.array(interf_power_factors),
         )
-
-        if logging.getLogger().isEnabledFor(logging.DEBUG):
-            interf_str = ""
-            for (u, antenna, _), tx_p, rx_g, pl in zip(
-                interf_antennas,
-                interf_tx_powers_dbm,
-                interf_rx_gains_db,
-                interf_path_losses_db,
-            ):
-                interf_str += (
-                    f"[INTERF {u.name}] "
-                    f"antenna: {antenna.idx}, "
-                    f"tx_power: {tx_p:.3f}(dBm), "
-                    f"rx_gain: {rx_g:.3f}(dB), "
-                    f"path_loss: {pl:.3f}(dB)\n"
-                )
-            logging.debug(
-                "[%s->%s]\n%s"
-                "[SIGNAL] distance: %.3f(m), tx_power: %.3f(dBm), "
-                "rx_gain: %.3f(dB), path_loss: %.3f(dB), sinr: %s",
-                from_unit.name,
-                to_unit.name,
-                interf_str,
-                from_unit.pose.distance(to_unit.pose),
-                signal_tx_power_dbm,
-                signal_rx_gain_db,
-                signal_path_loss_db,
-                sinr,
+        
+        interf_str = ""
+        for (u, antenna, _), tx_p, rx_g, pl in zip(
+            interf_antennas,
+            interf_tx_powers_dbm,
+            interf_rx_gains_db,
+            interf_path_losses_db,
+        ):
+            interf_str += (
+                f"[INTERF {u.name}] "
+                f"antenna: {antenna.idx}, "
+                f"tx_power: {tx_p:.3f}(dBm), "
+                f"rx_gain: {rx_g:.3f}(dB), "
+                f"path_loss: {pl:.3f}(dB), "
+                f"overlap_ratio: {overlap_ratio:.3f}\n"
             )
+        logging.info(
+            "[%s->%s]\n%s"
+            "[SIGNAL] distance: %.3f(m), tx_power: %.3f(dBm), "
+            "rx_gain: %.3f(dB), path_loss: %.3f(dB), sinr: %s",
+            from_unit.name,
+            to_unit.name,
+            interf_str,
+            from_unit.pose.distance(to_unit.pose),
+            signal_tx_power_dbm,
+            signal_rx_gain_db,
+            signal_path_loss_db,
+            sinr,
+        )
         return sinr
 
     def sample_points(

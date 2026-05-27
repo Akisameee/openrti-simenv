@@ -1,4 +1,5 @@
 from enum import IntEnum
+from functools import cached_property
 from typing import Annotated
 
 from hla import (
@@ -37,17 +38,26 @@ class FrequencyBand(HLAFixedRecord, meta_field=HLARecordAnnotation()):
 
     def __str__(self) -> str:
         return str(self.__tuple__())
-
-    @property
+    
+    @cached_property
     def bandwidth(self) -> float:
         return float(max(0, self.freq_max - self.freq_min))
 
-    @property
+    @cached_property
     def midpoint(self) -> float:
         return (self.freq_min + self.freq_max) / 2.0
 
-    def overlaps(self, other: "FrequencyBand") -> bool:
+    def check_overlap(self, other: "FrequencyBand") -> bool:
         return self.freq_min < other.freq_max and self.freq_max > other.freq_min
+
+    def overlap(self, other: "FrequencyBand") -> float:
+        return float(max(0, min(self.freq_max, other.freq_max) - max(self.freq_min, other.freq_min)))
+
+    def overlap_ratio(self, other: "FrequencyBand") -> float:
+        bandwidth = self.bandwidth
+        if bandwidth <= 0:
+            return 0.0
+        return self.overlap(other) / bandwidth
     
     def __hash__(self):
         return hash((self.freq_min, self.freq_max))

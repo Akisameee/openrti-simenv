@@ -172,7 +172,7 @@ class SimpleTopologyManager(BaseTopologyManager):
         if freq_range.name not in self._freq_pool_cache:
             self._freq_pool_cache[freq_range.name] = [
                 freq_band for freq_band in freq_range.band_split()
-                if not freq_band.overlaps(self.networking_freq_band)
+                if not freq_band.check_overlap(self.networking_freq_band)
             ]
         return random.choice(self._freq_pool_cache[freq_range.name])
 

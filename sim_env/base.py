@@ -1,4 +1,5 @@
 from enum import Enum, IntEnum, StrEnum
+from functools import cached_property
 import numpy as np
 from numpy.typing import NDArray
 from pydantic import BaseModel, Field, model_validator, PrivateAttr
@@ -150,7 +151,7 @@ class ModulationType(NamedEnumMixin, HLAIntEnumDataType):
     QAM1024 = 1024
     QAM4096 = 4096
 
-    @property
+    @cached_property
     def spectral_efficiency(self) -> float:
         return float(self.value.bit_length() - 1)
 
