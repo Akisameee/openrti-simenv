@@ -47,6 +47,7 @@ class TopologyFederate(HLAFederate):
 
         self.barrier = barrier
         self.terminated: bool = False
+        self.unit_updates: int = 0
         self.querier = AsterGDEMQuerier()
         self.radio_manager = RadioManager(self.querier)
 
@@ -283,6 +284,7 @@ class TopologyFederate(HLAFederate):
             self._activate_link(unit_data.uid, antenna_new)
 
     def after_unit_reflect(self, unit_data: UnitData, attr_values: Dict[AttributeHandle, bytes]) -> None:
+        self.unit_updates += 1
         if self._antenna_handle in attr_values:
             self.update_transceiver_links(unit_data)
 
@@ -324,17 +326,27 @@ class TopologyFederate(HLAFederate):
             
             self.update_networking_links()
             self.time_advance(target_time, wait=False)
-            n_link_updates, max_link_updates = 0, len(self.link_datas)
+
+            n_link_updates, max_link_updates, total_link_updates = 0, len(self.link_datas), 0
             while not self.time_granted:
-                if n_link_updates < max_link_updates:
+                if n_link_updates >= max_link_updates:
+                    if self.unit_updates == 0:
+                        self.evoke_all_callbacks(0.01)
+                        continue
+                    else:
+                        n_link_updates, max_link_updates = 0, len(self.link_datas)
+                        self.unit_updates = 0
+                else:
                     link_data = self.link_datas.get_least_recent_updated()
                     if link_data is not None:
                         self.update_link(link_data)
                         n_link_updates += 1
-                self.evoke_all_callbacks()
+                        total_link_updates += 1
+                    self.evoke_all_callbacks()
+            
             logging.info(
-                "已推进到 %.4fs, 更新 %d/%d 条链路",
-                self.time, n_link_updates, len(self.link_datas)
+                "已推进到 %.4fs, 更新链路 %d 次, 当前链路 %d 条",
+                self.time, total_link_updates, len(self.link_datas)
             )
 
     @classmethod
