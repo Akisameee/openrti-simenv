@@ -44,13 +44,16 @@ class LinkShape:
             #     )
         # else:
             # 绘制连接线
+        activity = self.visualizer.get_link_activity(self.link)
         if self.link.type == LinkType.NETWORKING:
+            alpha = 0.05 + 0.2 * activity
             pygame.draw.line(
-                self.visualizer.screen, Color.BLACK.alpha(0.05),
+                self.visualizer.screen, Color.BLACK.alpha(alpha),
                 screen_pos_from, screen_pos_to, 1
             )
         else:
+            alpha = 0.3 + 0.55 * activity
             pygame.draw.line(
-                self.visualizer.screen, Color.BLACK.alpha(0.3),
+                self.visualizer.screen, Color.BLACK.alpha(alpha),
                 screen_pos_from, screen_pos_to, 2
             )

@@ -61,7 +61,7 @@ class TransmitFederate(HLAFederate):
         if isinstance(data, int): uid = data
         elif isinstance(data, UnitData): uid = data.uid
         else: uid = data.from_uid
-        return uid % self.config.n_link_federate == self.fid
+        return uid % self.config.n_transmit_federate == self.fid
     
     def after_link_add(self, link_data: LinkData) -> None:
         if self.manages(link_data.from_uid) or self.manages(link_data.to_uid):

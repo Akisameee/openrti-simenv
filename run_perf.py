@@ -46,7 +46,6 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--time", type=float, default=50.0, help="simulation seconds to run")
     parser.add_argument("--perf-dir", default="tests/perf", help="profile output directory")
     parser.add_argument("--fom-path", default="./sim_env/simenv.xml", help="generated FOM path")
-    parser.add_argument("--n-link-federate", type=int, default=None, help="override TransmitFederate count")
     return parser.parse_args()
 
 
@@ -63,8 +62,6 @@ def main() -> None:
     FOMRegistry.generate_xml(args.fom_path)
     config = SimulationConfig(**get_env(args.env))
     config.max_run_time = args.time
-    if args.n_link_federate is not None:
-        config.n_link_federate = args.n_link_federate
 
     monitor = PerfMonitorFederate(
         config=config,

@@ -8,9 +8,11 @@ from typing import TYPE_CHECKING, Dict, Optional, Tuple, List
 
 from sim_env.monitor_federate import MonitorFederate
 from sim_env.base import *
+from sim_env.interactions import RadioEmission
 from sim_env.mobility import *
 from sim_env.units import *
 from sim_env.links import *
+from sim_env.radios import RadioEmissionHandler
 from sim_env.configs import SimulationConfig
 from visualization.base import *
 from visualization.unit_shape import *
@@ -62,7 +64,10 @@ class PygameVisualizer(MonitorFederate):
             after_remove=self.after_link_data_remove,
         )
         self.unit_shapes: Dict[int, UnitShape] = {}
-        self.link_shapes: Dict[Tuple[int, int], LinkShape] = {}
+        self.link_shapes: Dict[Tuple[int, int, int, int], LinkShape] = {}
+        self.radio_emissions = RadioEmissionHandler(freq_ranges=config.freq_ranges)
+        self.link_flash_until: Dict[Tuple[int, int, int, int], float] = {}
+        self.link_flash_duration = 0.25
         self.grid_shape = GridShape(self)
         self.contour_shape = ContoursShape(self)
         
@@ -103,13 +108,12 @@ class PygameVisualizer(MonitorFederate):
 
     def after_link_data_reflect_init(self, link_data: LinkData) -> None:
         # if link_data.type == LinkType.NETWORKING: return
-        edge = (link_data.from_uid, link_data.to_uid)
-        self.link_shapes[edge] = LinkShape(self, link_data)
+        self.link_shapes[link_data.endpoint_pair] = LinkShape(self, link_data)
 
     def after_link_data_remove(self, link_data: LinkData) -> None:
         # if link_data.type == LinkType.NETWORKING: return
-        edge = (link_data.from_uid, link_data.to_uid)
-        self.link_shapes.pop(edge, None)
+        self.link_shapes.pop(link_data.endpoint_pair, None)
+        self.link_flash_until.pop(link_data.endpoint_pair, None)
 
     @property
     def dirty(self) -> bool:
@@ -460,10 +464,53 @@ class PygameVisualizer(MonitorFederate):
                 self.screen, Color.BLUE.value, 
                 (min(x1, x2), min(y1, y2), abs(x2 - x1), abs(y2 - y1)), 2
             )
+
+    def queue_radio_emission(self, emission: RadioEmission) -> None:
+        try:
+            self.radio_emissions.append(emission)
+        except ValueError:
+            emissions = sorted(
+                [*self.radio_emissions, emission],
+                key=lambda item: item.start_time,
+            )
+            self.radio_emissions = RadioEmissionHandler(
+                emissions,
+                freq_ranges=self.config.freq_ranges,
+            )
+
+        flash_until = time.monotonic() + self.link_flash_duration
+        for link_data in self.link_datas.get_endpoint_links(
+            emission.from_uid,
+            emission.from_antenna_idx,
+        ):
+            if not link_data.freq_band.overlaps(emission.freq_band):
+                continue
+            self.link_flash_until[link_data.endpoint_pair] = flash_until
+        self.dirty = True
+
+    def get_link_activity(self, link_data: LinkData) -> float:
+        now = time.monotonic()
+        flash_until = self.link_flash_until.get(link_data.endpoint_pair)
+        if flash_until is None:
+            return 0.0
+        activity = (flash_until - now) / self.link_flash_duration
+        if activity <= 0:
+            self.link_flash_until.pop(link_data.endpoint_pair, None)
+            return 0.0
+        pulse = 0.45 + 0.55 * (0.5 + 0.5 * math.sin(now * 40.0))
+        return min(1.0, activity * pulse)
+
+    def has_active_link_flash(self) -> bool:
+        now = time.monotonic()
+        for key, flash_until in list(self.link_flash_until.items()):
+            if flash_until > now:
+                return True
+            self.link_flash_until.pop(key, None)
+        return False
         
     def render(self) -> None:
         """渲染一帧"""
-        if not self.dirty:
+        if not self.dirty and not self.has_active_link_flash():
             return
         
         # 清屏
@@ -538,9 +585,13 @@ class PygameVisualizer(MonitorFederate):
 
     def add_link(self, data: LinkData):
         super().add_link(data)
-        edge = (data.from_uid, data.to_uid)
-        self.link_shapes[edge] = LinkShape(self, data)
+        self.link_shapes[data.endpoint_pair] = LinkShape(self, data)
         self.dirty = True
+
+    def _rti_register(self) -> None:
+        super()._rti_register()
+        self.register_interaction(RadioEmission, publish=False, subscribe=True)
+        self.bind_receive_interaction(RadioEmission, RadioEmission.on_receive)
     
     def _run(self) -> None:
         self.initialize()

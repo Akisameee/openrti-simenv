@@ -53,7 +53,7 @@ class MonitorFederate(HLAFederate):
         self.n_process = (
             config.n_mobility_federate +
             config.n_unit_federate +
-            config.n_link_federate +
+            config.n_transmit_federate +
             config.n_topology_federate
         )
         self.barrier = multiprocessing.Barrier(self.n_process + 1)
@@ -167,10 +167,10 @@ class MonitorFederate(HLAFederate):
                 process=process
             )
             logging.info("启动节点联邦 %s 成功", federate_name)
-        for link_fid in range(self.config.n_link_federate):
-            federate_name = f"{self.config.federation_name}_TransmitFederate_{link_fid}"
+        for transmit_fid in range(self.config.n_transmit_federate):
+            federate_name = f"{self.config.federation_name}_TransmitFederate_{transmit_fid}"
             process = TransmitFederate.run(
-                fid=link_fid,
+                fid=transmit_fid,
                 config=self.config,
                 barrier=self.barrier
             )
