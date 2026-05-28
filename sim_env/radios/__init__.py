@@ -10,8 +10,19 @@ from .base import (
     FreqHopTableType,
 )
 
+from .patterns import (
+    AntennaPatternTypeEnum32,
+    AntennaPatternVariantStruct,
+    BeamAntennaStruct,
+    ReferenceSystemEnum8,
+    SphericalHarmonicAntennaStruct,
+)
+
+from .receiver import (
+    RadioReceiver,
+)
+
 from .transmitter import (
-    BeamAntennaPatternData,
     RadioTransmitter,
 )
 
@@ -48,8 +59,13 @@ __all__ = [
     "Antenna",
     "ensure_antenna_indices",
     "EmbeddedSystem",
-    "BeamAntennaPatternData",
+    "AntennaPatternTypeEnum32",
+    "AntennaPatternVariantStruct",
+    "BeamAntennaStruct",
+    "RadioReceiver",
     "RadioTransmitter",
+    "ReferenceSystemEnum8",
+    "SphericalHarmonicAntennaStruct",
     "FreqHopTableType",
     "RadioManager",
     "RadioEmissionHandler",

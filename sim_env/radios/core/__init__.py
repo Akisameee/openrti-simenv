@@ -13,7 +13,7 @@ from .sinr import (
 )
 
 from .antenna_gain import (
-    get_antenna_gain,
+    beam_gain,
 )
 
 from .lorenz import (
@@ -31,7 +31,7 @@ __all__ = [
     "dbm_to_linear",
     "linear_to_db",
     "calculate_sinr_ratio",
-    "get_antenna_gain",
+    "beam_gain",
     "lorenz_rk4_step",
     "generate_indices_kernel",
     "generate_m_sequence"

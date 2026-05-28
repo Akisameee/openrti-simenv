@@ -89,7 +89,6 @@ class FlatRecordCodec(HLACodec):
                 field_target = None
             value, index = field_codec.decode_wire_values(wire_values, index, field_target)
             if target is None:
-                assert values is not None
                 values[field_name] = value
             elif field_target is None or value is not field_target:
                 cast("HLAFixedRecord", target).set_attr_fast(field_name, value)
@@ -121,16 +120,20 @@ class FixedBlockSegment:
     ) -> int:
         wire_values = self.struct.unpack_from(b, offset)
         index = 0
-        for field_name, field_codec in self.fields:
-            field_target = getattr(target, field_name, None) if target is not None else None
-            if not isinstance(field_target, HLABaseModel):
-                field_target = None
-            value, index = field_codec.decode_wire_values(wire_values, index, field_target)
-            if target is None:
-                assert values is not None
+        if target is None:
+            if values is None:
+                raise ValueError("decode values are required when target is None")
+            for field_name, field_codec in self.fields:
+                value, index = field_codec.decode_wire_values(wire_values, index)
                 values[field_name] = value
-            elif field_target is None or value is not field_target:
-                target.set_attr_fast(field_name, value)
+        else:
+            for field_name, field_codec in self.fields:
+                field_target = getattr(target, field_name, None)
+                if not isinstance(field_target, HLABaseModel):
+                    field_target = None
+                value, index = field_codec.decode_wire_values(wire_values, index, field_target)
+                if field_target is None or value is not field_target:
+                    target.set_attr_fast(field_name, value)
         return offset + self.struct.size
 
 
@@ -152,7 +155,8 @@ class DynamicFieldSegment:
         field_target = getattr(target, self.field_name, None) if target is not None else None
         value, offset = self.field_codec.decode_from(b, offset, field_target)
         if target is None:
-            assert values is not None
+            if values is None:
+                raise ValueError("decode values are required when target is None")
             values[self.field_name] = value
         elif field_target is None or value is not field_target:
             target.set_attr_fast(self.field_name, value)

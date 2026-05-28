@@ -1,78 +1,34 @@
 from __future__ import annotations
 
+from typing import Annotated
+
 from pydantic import Field
-from typing import Annotated, List
 
 from hla import (
-    HLAObjectClassAnnotation,
     HLAAttributeAnnotation,
-    HLAFixedRecord,
-    HLARecordAnnotation,
-    HLARecordFieldAnnotation,
-    HLAinteger32BE,
+    HLAObjectClassAnnotation,
     HLAfloat64BE,
-    HLAvariableArray,
+    HLAinteger32BE,
 )
 from sim_env.mobility import Attitude
 
-from .antenna import Antenna
 from .base import EmbeddedSystem, FrequencyBand
-
-
-class BeamAntennaPatternData(HLAFixedRecord, meta_field=HLARecordAnnotation()):
-    attitude: Annotated[Attitude, HLARecordFieldAnnotation(
-        Attitude,
-        semantics="天线姿态"
-    )]
-    max_gain: Annotated[float, HLARecordFieldAnnotation(
-        HLAfloat64BE,
-        semantics="最大增益 (dBi)"
-    )]
-    min_gain: Annotated[float, HLARecordFieldAnnotation(
-        HLAfloat64BE,
-        semantics="最小增益 (dBi)"
-    )]
-    azimuth_width: Annotated[float, HLARecordFieldAnnotation(
-        HLAfloat64BE,
-        semantics="方位角主瓣宽度 (弧度制)"
-    )]
-    elevation_width: Annotated[float, HLARecordFieldAnnotation(
-        HLAfloat64BE,
-        semantics="俯仰角主瓣宽度 (弧度制)"
-    )]
-    azimuth_decay: Annotated[float, HLARecordFieldAnnotation(
-        HLAfloat64BE,
-        semantics="方位角旁瓣衰减因子"
-    )]
-    elevation_decay: Annotated[float, HLARecordFieldAnnotation(
-        HLAfloat64BE,
-        semantics="俯仰角旁瓣衰减因子"
-    )]
-
-    @classmethod
-    def from_antenna(cls, antenna: Antenna) -> "BeamAntennaPatternData":
-        return cls.model_construct_fast(
-            attitude=antenna.attitude.model_copy(),
-            max_gain=antenna.max_gain,
-            min_gain=antenna.min_gain,
-            azimuth_width=antenna.azimuth_width,
-            elevation_width=antenna.elevation_width,
-            azimuth_decay=antenna.azimuth_decay,
-            elevation_decay=antenna.elevation_decay,
-        )
-
-
-AntennaPatternData = HLAvariableArray[BeamAntennaPatternData]
+from .core import beam_gain
+from .patterns import (
+    AntennaPatternTypeEnum32,
+    AntennaPatternVariantStruct,
+    BeamAntennaStruct,
+)
 
 
 class RadioTransmitter(
     EmbeddedSystem,
     meta_field=HLAObjectClassAnnotation(parent=EmbeddedSystem),
 ):
-    radio_index: Annotated[int, HLAAttributeAnnotation(
+    txid: Annotated[int, HLAAttributeAnnotation(
         HLAinteger32BE,
         order="Receive",
-        semantics="宿主平台内 radio 编号"
+        semantics="发射机标识"
     )]
     freq_band: Annotated[FrequencyBand, HLAAttributeAnnotation(
         FrequencyBand,
@@ -84,18 +40,30 @@ class RadioTransmitter(
         order="Receive",
         semantics="平均发射功率 (dBm)"
     )] = Field(15.0)
-    antenna_pattern_data: Annotated[List[BeamAntennaPatternData], HLAAttributeAnnotation(
-        AntennaPatternData,
+    attitude: Annotated[Attitude, HLAAttributeAnnotation(
+        Attitude,
+        order="Receive",
+        semantics="发射机姿态"
+    )]
+    antenna_pattern: Annotated[AntennaPatternVariantStruct, HLAAttributeAnnotation(
+        AntennaPatternVariantStruct,
         order="Receive",
         semantics="天线方向图数据"
-    )] = Field(default_factory=list)
+    )]
 
-    @classmethod
-    def from_antenna(cls, host_uid: int, antenna: Antenna) -> "RadioTransmitter":
-        return cls.model_construct_fast(
-            host_uid=host_uid,
-            radio_index=antenna.idx,
-            freq_band=antenna.freq_band.model_copy(),
-            transmitted_power=antenna.transmit_power,
-            antenna_pattern_data=[BeamAntennaPatternData.from_antenna(antenna)],
+    def get_gain(self, azimuth: float, elevation: float) -> float:
+        if self.antenna_pattern.discriminant == AntennaPatternTypeEnum32.Beam:
+            beam: BeamAntennaStruct = self.antenna_pattern.value
+            return beam_gain(
+                max_gain=beam.max_gain,
+                min_gain=beam.min_gain,
+                azimuth_width=beam.beam_azimuth_beamwidth,
+                elevation_width=beam.beam_elevation_beamwidth,
+                azimuth_decay=beam.azimuth_decay,
+                elevation_decay=beam.elevation_decay,
+                azimuth=round(azimuth - self.attitude.azimuth, 2),
+                elevation=round(elevation - self.attitude.elevation, 2),
+            )
+        raise NotImplementedError(
+            f"unsupported antenna pattern: {self.antenna_pattern.discriminant}"
         )

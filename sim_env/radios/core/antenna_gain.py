@@ -3,7 +3,7 @@ import functools
 from sim_env.utils import njit_wrapper
 
 @njit_wrapper(fastmath=True, cache=True)
-def antenna_pattern_gain(
+def beam_unidim_gain(
     angle: float,
     width: float,
     decay: float
@@ -12,7 +12,7 @@ def antenna_pattern_gain(
 
 @functools.lru_cache(maxsize=512)
 @njit_wrapper(fastmath=True, cache=True)
-def get_antenna_gain(
+def beam_gain(
     max_gain: float,
     min_gain: float,
     azimuth_width: float,
@@ -22,6 +22,6 @@ def get_antenna_gain(
     azimuth: float,
     elevation: float
 ) -> float:
-    pattern_azim = antenna_pattern_gain(azimuth, azimuth_width, azimuth_decay)
-    pattern_elev = antenna_pattern_gain(elevation, elevation_width, elevation_decay)
+    pattern_azim = beam_unidim_gain(azimuth, azimuth_width, azimuth_decay)
+    pattern_elev = beam_unidim_gain(elevation, elevation_width, elevation_decay)
     return pattern_azim * pattern_elev * (max_gain - min_gain) + min_gain

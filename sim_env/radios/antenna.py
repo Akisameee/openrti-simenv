@@ -12,7 +12,7 @@ from hla import (
 from sim_env.mobility import *
 from sim_env.utils import NamedEnumMixin
 from .base import FrequencyBand
-from .core import get_antenna_gain
+from .core import beam_gain
 
 
 class AntennaType(NamedEnumMixin, HLAIntEnumDataType):
@@ -70,7 +70,7 @@ class Antenna(HLAFixedRecord, meta_field=HLARecordAnnotation()):
     def get_gain(self, azimuth: float, elevation: float) -> float:
         if self.type == AntennaType.OMNI:
             return self.max_gain
-        return get_antenna_gain(
+        return beam_gain(
             max_gain=self.max_gain,
             min_gain=self.min_gain,
             azimuth_width=self.azimuth_width,
