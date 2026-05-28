@@ -59,8 +59,8 @@ class HLAMetaclass(ModelMetaclass):
         meta_field: Optional[HLAAnnotation] = None,
         **kwargs: Any
     ) -> "HLABaseModel":
+        namespace["__hla_meta__"] = meta_field
         cls: "HLABaseModel" = super().__new__(mcs, name, bases, namespace, **kwargs)
-        cls.__hla_meta__ = meta_field
         return cls
 
 

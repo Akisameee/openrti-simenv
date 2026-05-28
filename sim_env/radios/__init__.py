@@ -14,6 +14,7 @@ from .patterns import (
     AntennaPatternTypeEnum32,
     AntennaPatternVariantStruct,
     BeamAntennaStruct,
+    OmniAntennaStruct,
     ReferenceSystemEnum8,
     SphericalHarmonicAntennaStruct,
 )
@@ -62,6 +63,7 @@ __all__ = [
     "AntennaPatternTypeEnum32",
     "AntennaPatternVariantStruct",
     "BeamAntennaStruct",
+    "OmniAntennaStruct",
     "RadioReceiver",
     "RadioTransmitter",
     "ReferenceSystemEnum8",

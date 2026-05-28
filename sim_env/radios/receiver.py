@@ -17,6 +17,7 @@ from .patterns import (
     AntennaPatternTypeEnum32,
     AntennaPatternVariantStruct,
     BeamAntennaStruct,
+    OmniAntennaStruct,
 )
 
 
@@ -29,6 +30,11 @@ class RadioReceiver(
         order="Receive",
         semantics="接收机标识"
     )]
+    target_uid: Annotated[int, HLAAttributeAnnotation(
+        HLAinteger32BE,
+        order="Receive",
+        semantics="当前锁定目标 UID"
+    )] = Field(-1)
     freq_band: Annotated[FrequencyBand, HLAAttributeAnnotation(
         FrequencyBand,
         order="Receive",
@@ -46,6 +52,9 @@ class RadioReceiver(
     )]
 
     def get_gain(self, azimuth: float, elevation: float) -> float:
+        if self.antenna_pattern.discriminant == AntennaPatternTypeEnum32.OmniDirectional:
+            omni: OmniAntennaStruct = self.antenna_pattern.value
+            return omni.gain
         if self.antenna_pattern.discriminant == AntennaPatternTypeEnum32.Beam:
             beam: BeamAntennaStruct = self.antenna_pattern.value
             return beam_gain(

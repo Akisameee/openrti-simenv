@@ -138,13 +138,17 @@
             </field>
         </fixedRecord>
         <fixedRecord>
-            <name>BeamAntennaPatternData</name>
+            <name>OmniAntennaStruct</name>
             <encoding>HLAfixedRecord</encoding>
             <field>
-                <name>attitude</name>
-                <dataType>Attitude</dataType>
-                <semantics>天线姿态</semantics>
+                <name>gain</name>
+                <dataType>HLAfloat64BE</dataType>
+                <semantics>全向增益 (dBi)</semantics>
             </field>
+        </fixedRecord>
+        <fixedRecord>
+            <name>BeamAntennaStruct</name>
+            <encoding>HLAfixedRecord</encoding>
             <field>
                 <name>max_gain</name>
                 <dataType>HLAfloat64BE</dataType>
@@ -156,14 +160,19 @@
                 <semantics>最小增益 (dBi)</semantics>
             </field>
             <field>
-                <name>azimuth_width</name>
-                <dataType>HLAfloat64BE</dataType>
-                <semantics>方位角主瓣宽度 (弧度制)</semantics>
+                <name>beam_azimuth_beamwidth</name>
+                <dataType>HLAfloat32BE</dataType>
+                <semantics>方位角波束宽度 (rad)</semantics>
             </field>
             <field>
-                <name>elevation_width</name>
-                <dataType>HLAfloat64BE</dataType>
-                <semantics>俯仰角主瓣宽度 (弧度制)</semantics>
+                <name>beam_elevation_beamwidth</name>
+                <dataType>HLAfloat32BE</dataType>
+                <semantics>俯仰角波束宽度 (rad)</semantics>
+            </field>
+            <field>
+                <name>reference_system</name>
+                <dataType>ReferenceSystemEnum8</dataType>
+                <semantics>参考坐标系</semantics>
             </field>
             <field>
                 <name>azimuth_decay</name>
@@ -176,7 +185,74 @@
                 <semantics>俯仰角旁瓣衰减因子</semantics>
             </field>
         </fixedRecord>
+        <fixedRecord>
+            <name>OctetArray3</name>
+            <encoding>HLAfixedRecord</encoding>
+            <field>
+                <name>octet0</name>
+                <dataType>HLAoctet</dataType>
+            </field>
+            <field>
+                <name>octet1</name>
+                <dataType>HLAoctet</dataType>
+            </field>
+            <field>
+                <name>octet2</name>
+                <dataType>HLAoctet</dataType>
+            </field>
+        </fixedRecord>
+        <fixedRecord>
+            <name>SphericalHarmonicAntennaStruct</name>
+            <encoding>HLAfixedRecord</encoding>
+            <field>
+                <name>order</name>
+                <dataType>HLAinteger32BE</dataType>
+                <semantics>球谐展开最高阶</semantics>
+            </field>
+            <field>
+                <name>coefficients</name>
+                <dataType>HLAfloat32BEArray</dataType>
+                <semantics>球谐展开系数</semantics>
+            </field>
+            <field>
+                <name>reference_system</name>
+                <dataType>ReferenceSystemEnum8</dataType>
+                <semantics>参考坐标系</semantics>
+            </field>
+            <field>
+                <name>padding</name>
+                <dataType>OctetArray3</dataType>
+                <semantics>32 bit 对齐填充</semantics>
+            </field>
+        </fixedRecord>
     </fixedRecordDataTypes>
+    <variantRecordDataTypes>
+        <variantRecord>
+            <name>AntennaPatternVariantStruct</name>
+            <discriminant>AntennaPatternType</discriminant>
+            <dataType>AntennaPatternTypeEnum32</dataType>
+            <alternative>
+                <enumerator>OmniDirectional</enumerator>
+                <name>OmniDirectionalAntenna</name>
+                <dataType>OmniAntennaStruct</dataType>
+                <semantics>全向天线方向图</semantics>
+            </alternative>
+            <alternative>
+                <enumerator>Beam</enumerator>
+                <name>BeamAntenna</name>
+                <dataType>BeamAntennaStruct</dataType>
+                <semantics>以波束坐标系表示的天线方向图</semantics>
+            </alternative>
+            <alternative>
+                <enumerator>SphericalHarmonic</enumerator>
+                <name>SphericalHarmonicAntenna</name>
+                <dataType>SphericalHarmonicAntennaStruct</dataType>
+                <semantics>以球谐展开表示的天线方向图</semantics>
+            </alternative>
+            <encoding>HLAvariantRecord</encoding>
+            <semantics>天线辐射方向图、空间方向和极化信息</semantics>
+        </variantRecord>
+    </variantRecordDataTypes>
     <objects>
         <objectClass>
             <name>HLAobjectRoot</name>
@@ -194,9 +270,9 @@
                     <semantics>宿主平台 UID</semantics>
                 </attribute>
                 <objectClass>
-                    <name>RadioTransmitter</name>
+                    <name>RadioReceiver</name>
                     <attribute>
-                        <name>radio_index</name>
+                        <name>rxid</name>
                         <dataType>HLAinteger32BE</dataType>
                         <updateType>Static</updateType>
                         <ownership>DivestAcquire</ownership>
@@ -204,7 +280,76 @@
                         <dimensions>NA</dimensions>
                         <transportation>HLAreliable</transportation>
                         <order>Receive</order>
-                        <semantics>宿主平台内 radio 编号</semantics>
+                        <semantics>接收机标识</semantics>
+                    </attribute>
+                    <attribute>
+                        <name>target_uid</name>
+                        <dataType>HLAinteger32BE</dataType>
+                        <updateType>Static</updateType>
+                        <ownership>DivestAcquire</ownership>
+                        <sharing>PublishSubscribe</sharing>
+                        <dimensions>NA</dimensions>
+                        <transportation>HLAreliable</transportation>
+                        <order>Receive</order>
+                        <semantics>当前锁定目标 UID</semantics>
+                    </attribute>
+                    <attribute>
+                        <name>freq_band</name>
+                        <dataType>FrequencyBand</dataType>
+                        <updateType>Static</updateType>
+                        <ownership>DivestAcquire</ownership>
+                        <sharing>PublishSubscribe</sharing>
+                        <dimensions>NA</dimensions>
+                        <transportation>HLAreliable</transportation>
+                        <order>Receive</order>
+                        <semantics>工作频段</semantics>
+                    </attribute>
+                    <attribute>
+                        <name>attitude</name>
+                        <dataType>Attitude</dataType>
+                        <updateType>Static</updateType>
+                        <ownership>DivestAcquire</ownership>
+                        <sharing>PublishSubscribe</sharing>
+                        <dimensions>NA</dimensions>
+                        <transportation>HLAreliable</transportation>
+                        <order>Receive</order>
+                        <semantics>接收机姿态</semantics>
+                    </attribute>
+                    <attribute>
+                        <name>antenna_pattern</name>
+                        <dataType>AntennaPatternVariantStruct</dataType>
+                        <updateType>Static</updateType>
+                        <ownership>DivestAcquire</ownership>
+                        <sharing>PublishSubscribe</sharing>
+                        <dimensions>NA</dimensions>
+                        <transportation>HLAreliable</transportation>
+                        <order>Receive</order>
+                        <semantics>天线方向图数据</semantics>
+                    </attribute>
+                </objectClass>
+                <objectClass>
+                    <name>RadioTransmitter</name>
+                    <attribute>
+                        <name>txid</name>
+                        <dataType>HLAinteger32BE</dataType>
+                        <updateType>Static</updateType>
+                        <ownership>DivestAcquire</ownership>
+                        <sharing>PublishSubscribe</sharing>
+                        <dimensions>NA</dimensions>
+                        <transportation>HLAreliable</transportation>
+                        <order>Receive</order>
+                        <semantics>发射机标识</semantics>
+                    </attribute>
+                    <attribute>
+                        <name>target_uid</name>
+                        <dataType>HLAinteger32BE</dataType>
+                        <updateType>Static</updateType>
+                        <ownership>DivestAcquire</ownership>
+                        <sharing>PublishSubscribe</sharing>
+                        <dimensions>NA</dimensions>
+                        <transportation>HLAreliable</transportation>
+                        <order>Receive</order>
+                        <semantics>当前锁定目标 UID</semantics>
                     </attribute>
                     <attribute>
                         <name>freq_band</name>
@@ -229,8 +374,19 @@
                         <semantics>平均发射功率 (dBm)</semantics>
                     </attribute>
                     <attribute>
-                        <name>antenna_pattern_data</name>
-                        <dataType>BeamAntennaPatternDataArray</dataType>
+                        <name>attitude</name>
+                        <dataType>Attitude</dataType>
+                        <updateType>Static</updateType>
+                        <ownership>DivestAcquire</ownership>
+                        <sharing>PublishSubscribe</sharing>
+                        <dimensions>NA</dimensions>
+                        <transportation>HLAreliable</transportation>
+                        <order>Receive</order>
+                        <semantics>发射机姿态</semantics>
+                    </attribute>
+                    <attribute>
+                        <name>antenna_pattern</name>
+                        <dataType>AntennaPatternVariantStruct</dataType>
                         <updateType>Static</updateType>
                         <ownership>DivestAcquire</ownership>
                         <sharing>PublishSubscribe</sharing>
@@ -770,6 +926,34 @@
                 </enumerator>
             </enumeratedData>
             <enumeratedData>
+                <name>AntennaPatternTypeEnum32</name>
+                <representation>HLAinteger32BE</representation>
+                <enumerator>
+                    <name>OmniDirectional</name>
+                    <value>0</value>
+                </enumerator>
+                <enumerator>
+                    <name>Beam</name>
+                    <value>1</value>
+                </enumerator>
+                <enumerator>
+                    <name>SphericalHarmonic</name>
+                    <value>2</value>
+                </enumerator>
+            </enumeratedData>
+            <enumeratedData>
+                <name>ReferenceSystemEnum8</name>
+                <representation>HLAinteger32BE</representation>
+                <enumerator>
+                    <name>WorldCoordinates</name>
+                    <value>1</value>
+                </enumerator>
+                <enumerator>
+                    <name>EntityCoordinates</name>
+                    <value>2</value>
+                </enumerator>
+            </enumeratedData>
+            <enumeratedData>
                 <name>UnitType</name>
                 <representation>HLAinteger32BE</representation>
                 <enumerator>
@@ -860,8 +1044,8 @@
         </enumeratedDataTypes>
         <arrayDataTypes>
             <arrayData>
-                <name>BeamAntennaPatternDataArray</name>
-                <dataType>BeamAntennaPatternData</dataType>
+                <name>HLAfloat32BEArray</name>
+                <dataType>HLAfloat32BE</dataType>
                 <cardinality>Dynamic</cardinality>
                 <encoding>HLAvariableArray</encoding>
             </arrayData>

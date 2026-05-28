@@ -4,6 +4,7 @@ from typing import List, Tuple, Type, cast
 from .array import VariableArrayCodec
 from .base import EnumCodec, HLACodec
 from .record import FixedRecordCodec, FlatRecordCodec, VariantRecordCodec, WireValueCodec
+from ..annotation import HLAVariantRecordAnnotation
 from ..types.array import HLAvariableArray
 from ..types.base import HLADataType, HLAPrimitiveDataType
 
@@ -48,8 +49,8 @@ def _compile_codec(data_type: HLADataTypeClass) -> HLACodec:
         item_codec = compile_codec(data_type._item_type)
         return VariableArrayCodec(data_type, item_codec)
 
-    variant_meta = getattr(data_type, "__hla_variant_meta__", None)
-    if variant_meta is not None:
+    variant_meta = getattr(data_type, "__hla_meta__", None)
+    if isinstance(variant_meta, HLAVariantRecordAnnotation):
         alternatives = {
             discriminant: compile_codec(alternative.data_type)
             for discriminant, alternative in data_type.__hla_alternatives__.items()

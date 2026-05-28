@@ -65,7 +65,6 @@ class HLAFixedRecord(HLABaseModel):
 
 class HLAVariantRecord(HLABaseModel):
     __hla_meta__: ClassVar[HLAVariantRecordAnnotation]
-    __hla_variant_meta__: ClassVar[HLAVariantRecordAnnotation]
     __hla_alternatives__: ClassVar[Dict[Any, HLAVariantAlternativeAnnotation]] = {}
     _hla_codec: ClassVar[HLACodec]
 
@@ -75,7 +74,6 @@ class HLAVariantRecord(HLABaseModel):
     @classmethod
     def __pydantic_init_subclass__(cls: Type["HLAVariantRecord"], **kwargs: Any):
         super().__pydantic_init_subclass__(**kwargs)
-        cls.__hla_variant_meta__ = cls.__hla_meta__
         cls._hla_codec = compile_codec(cls)
         FOMRegistry.variants[cls.__name__] = cls
 
@@ -98,10 +96,13 @@ class HLAVariantRecord(HLABaseModel):
         cls: Type["HLAVariantRecord"],
         root: ET.Element
     ) -> None:
+        variant_meta = cls.__hla_meta__
+        if variant_meta is None:
+            raise ValueError(f"{cls.__name__} has no HLA variant record annotation")
         node = ET.SubElement(root, "variantRecord")
         ET.SubElement(node, "name").text = cls.__name__
-        ET.SubElement(node, "discriminant").text = cls.__hla_variant_meta__.discriminant
-        ET.SubElement(node, "dataType").text = cls.__hla_variant_meta__.data_type.__name__
+        ET.SubElement(node, "discriminant").text = variant_meta.discriminant
+        ET.SubElement(node, "dataType").text = variant_meta.data_type.__name__
         for discriminant, alternative in cls.__hla_alternatives__.items():
             alt = ET.SubElement(node, "alternative")
             ET.SubElement(alt, "enumerator").text = cls._alternative_enumerator(
@@ -112,7 +113,7 @@ class HLAVariantRecord(HLABaseModel):
             ET.SubElement(alt, "dataType").text = alternative.data_type.__name__
             if alternative.semantics:
                 ET.SubElement(alt, "semantics").text = alternative.semantics
-        ET.SubElement(node, "encoding").text = cls.__hla_variant_meta__.encoding
-        if cls.__hla_variant_meta__.semantics:
-            ET.SubElement(node, "semantics").text = cls.__hla_variant_meta__.semantics
+        ET.SubElement(node, "encoding").text = variant_meta.encoding
+        if variant_meta.semantics:
+            ET.SubElement(node, "semantics").text = variant_meta.semantics
     

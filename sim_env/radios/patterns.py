@@ -31,6 +31,13 @@ class ReferenceSystemEnum8(NamedEnumMixin, HLAIntEnumDataType):
     EntityCoordinates = 2
 
 
+class OmniAntennaStruct(HLAFixedRecord, meta_field=HLARecordAnnotation()):
+    gain: Annotated[float, HLARecordFieldAnnotation(
+        HLAfloat64BE,
+        semantics="全向增益 (dBi)"
+    )]
+
+
 class BeamAntennaStruct(HLAFixedRecord, meta_field=HLARecordAnnotation()):
     max_gain: Annotated[float, HLARecordFieldAnnotation(
         HLAfloat64BE,
@@ -106,6 +113,12 @@ class AntennaPatternVariantStruct(
         AntennaPatternTypeEnum32,
         HLAVariantAlternativeAnnotation
     ]] = {
+        AntennaPatternTypeEnum32.OmniDirectional: HLAVariantAlternativeAnnotation(
+            name="OmniDirectionalAntenna",
+            data_type=OmniAntennaStruct,
+            enumerator="OmniDirectional",
+            semantics="全向天线方向图"
+        ),
         AntennaPatternTypeEnum32.Beam: HLAVariantAlternativeAnnotation(
             name="BeamAntenna",
             data_type=BeamAntennaStruct,
@@ -119,6 +132,13 @@ class AntennaPatternVariantStruct(
             semantics="以球谐展开表示的天线方向图"
         ),
     }
+
+    @classmethod
+    def omni(cls, omni_antenna: OmniAntennaStruct) -> "AntennaPatternVariantStruct":
+        return cls.model_construct_fast(
+            discriminant=AntennaPatternTypeEnum32.OmniDirectional,
+            value=omni_antenna,
+        )
 
     @classmethod
     def beam(cls, beam_antenna: BeamAntennaStruct) -> "AntennaPatternVariantStruct":
