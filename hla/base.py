@@ -37,6 +37,19 @@ class FastBaseModel(BaseModel):
 class HLAAnnotation: pass
 
 
+class HLAClassRoot:
+    __hla_meta__: ClassVar[Optional[HLAAnnotation]] = None
+    __hla_attr_metas__: ClassVar[Dict[str, HLAAnnotation]] = {}
+
+
+class HLAobjectRoot(HLAClassRoot):
+    pass
+
+
+class HLAinteractionRoot(HLAClassRoot):
+    pass
+
+
 class HLAMetaclass(ModelMetaclass):
     def __new__(
         mcs,
@@ -51,10 +64,7 @@ class HLAMetaclass(ModelMetaclass):
         return cls
 
 
-class HLABaseModel(FastBaseModel, metaclass=HLAMetaclass):
-    __hla_meta__: ClassVar[Optional[HLAAnnotation]]
-    __hla_attr_metas__: ClassVar[Dict[str, HLAAnnotation]]
-
+class HLABaseModel(FastBaseModel, HLAClassRoot, metaclass=HLAMetaclass):
     @classmethod
     def __pydantic_init_subclass__(cls, **kwargs):
         cls.__hla_attr_metas__ = {}

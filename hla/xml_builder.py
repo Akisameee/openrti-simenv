@@ -8,13 +8,15 @@ from pydantic.fields import FieldInfo
 import xml.etree.ElementTree as ET
 from xml.dom import minidom
 
+from .base import HLAClassRoot, HLAinteractionRoot, HLAobjectRoot
+
 T = TypeVar("T", bound=BaseModel)
 
 
 @runtime_checkable
 class FOMRegisterable(Protocol):
     @classmethod
-    def fom_register(cls, root: ET.Element) -> None: ...
+    def fom_register(cls, root: ET.Element) -> Optional[ET.Element]: ...
 
 
 class FOMRegistry:
@@ -58,9 +60,12 @@ class FOMRegistry:
         objects_root = ET.SubElement(root, "objects")
         object_class_root = ET.SubElement(objects_root, "objectClass")
         ET.SubElement(object_class_root, "name").text = "HLAobjectRoot"
-
-        for name, obj_model in cls.objects.items():
-            obj_model.fom_register(object_class_root)
+        cls._generate_class_tree(
+            object_class_root,
+            cls.objects,
+            HLAobjectRoot,
+            "object",
+        )
 
     @classmethod
     def generate_interactions(cls: "FOMRegistry", root: ET.Element) -> None:
@@ -68,9 +73,39 @@ class FOMRegistry:
         interactions_root = ET.SubElement(root, "interactions")
         interactions_class_root = ET.SubElement(interactions_root, "interactionClass")
         ET.SubElement(interactions_class_root, "name").text = "HLAinteractionRoot"
-        
-        for name, inter_model in cls.interactions.items():
-            inter_model.fom_register(interactions_class_root)
+        cls._generate_class_tree(
+            interactions_class_root,
+            cls.interactions,
+            HLAinteractionRoot,
+            "interaction",
+        )
+
+    @classmethod
+    def _generate_class_tree(
+        cls: "FOMRegistry",
+        root: ET.Element,
+        models: Dict[str, Type[FOMRegisterable]],
+        root_type: Type[HLAClassRoot],
+        fom_type: str,
+    ) -> None:
+        generated: Set[str] = set()
+
+        def add_children(parent_node: ET.Element, parent_type: Type[object]) -> None:
+            for name, model in models.items():
+                if name in generated:
+                    continue
+                if model.__hla_meta__.parent is not parent_type:
+                    continue
+                generated.add(name)
+                node = model.fom_register(parent_node)
+                if node is not None:
+                    add_children(node, model)
+
+        add_children(root, root_type)
+        missing = set(models) - generated
+        if missing:
+            names = ", ".join(sorted(missing))
+            raise ValueError(f"Unresolved HLA {fom_type} parent for: {names}")
 
     @classmethod
     def generate_enums(cls: "FOMRegistry", root: ET.Element) -> None:

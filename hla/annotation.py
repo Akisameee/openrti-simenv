@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from typing import Optional, Annotated, Literal, Union, Type
 
 from .types.base import HLADataType
-from .base import HLAAnnotation
+from .base import HLAAnnotation, HLAClassRoot, HLAinteractionRoot, HLAobjectRoot
 
 
 HLADimensionNormalizationType = Literal["linear"]
@@ -28,6 +28,7 @@ HLAOrderType = Literal["Receive", "TimeStamp"]
 
 @dataclass
 class HLAObjectClassAnnotation(HLAAnnotation):
+    parent: Type[HLAClassRoot] = HLAobjectRoot
     semantics: Optional[str] = None
 
 
@@ -45,6 +46,7 @@ class HLAAttributeAnnotation(HLAAnnotation):
 
 @dataclass
 class HLAInteractionClassAnnotation(HLAAnnotation):
+    parent: Type[HLAClassRoot] = HLAinteractionRoot
     sharing: HLASharingType = "PublishSubscribe"
     transportation: HLATransportationType = "HLAreliable"
     order: HLAOrderType = "TimeStamp"
@@ -81,4 +83,3 @@ class HLAVariableArrayAnnotation(HLAAnnotation):
     cardinality: HLAVariableArrayCardinalityType = "Dynamic"
     encoding: HLAvariableArrayEncodingType = "HLAvariableArray"
     semantics: Optional[str] = None
-

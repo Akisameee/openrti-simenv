@@ -3,6 +3,9 @@ import rti1516e
 from .base import (
     HLABaseModel,
     HLAAnnotation,
+    HLAClassRoot,
+    HLAobjectRoot,
+    HLAinteractionRoot,
 )
 
 from .annotation import (
@@ -52,7 +55,10 @@ __all__ = [
 
     "HLABaseModel",
     "HLAAnnotation",
+    "HLAClassRoot",
 
+    "HLAobjectRoot",
+    "HLAinteractionRoot",
     "HLAObjectClassAnnotation",
     "HLAAttributeAnnotation",
     "HLAInteractionClassAnnotation",

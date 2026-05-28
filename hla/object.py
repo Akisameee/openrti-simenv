@@ -38,10 +38,14 @@ class HLAObject(HLABaseModel):
     def fom_register(
         cls: Type[T],
         root: ET.Element
-    ) -> None:
+    ) -> ET.Element:
         node = ET.SubElement(root, "objectClass")
         ET.SubElement(node, "name").text = cls.__name__
+        parent = cls.__hla_meta__.parent
+        parent_attrs = set(parent.__hla_attr_metas__)
         for name, meta_field in cls.__hla_attr_metas__.items():
+            if name in parent_attrs:
+                continue
             attr = ET.SubElement(node, "attribute")
             ET.SubElement(attr, "name").text = name
             ET.SubElement(attr, "dataType").text = meta_field.data_type.__name__
@@ -52,6 +56,7 @@ class HLAObject(HLABaseModel):
             ET.SubElement(attr, "transportation").text = meta_field.transportation
             ET.SubElement(attr, "order").text = meta_field.order
             ET.SubElement(attr, "semantics").text = meta_field.semantics
+        return node
 
     @classmethod
     def _attr_names_to_handles(

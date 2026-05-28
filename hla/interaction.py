@@ -47,7 +47,7 @@ class HLAInteraction(HLABaseModel):
     def fom_register(
         cls: Type[T],
         root: ET.Element
-    ) -> None:
+    ) -> ET.Element:
         node = ET.SubElement(root, "interactionClass")
         ET.SubElement(node, "name").text = cls.__name__
         ET.SubElement(node, "sharing").text = cls.__hla_meta__.sharing
@@ -55,12 +55,17 @@ class HLAInteraction(HLABaseModel):
         ET.SubElement(node, "order").text = cls.__hla_meta__.order
         if cls.__hla_meta__.semantics:
             ET.SubElement(node, "semantics").text = cls.__hla_meta__.semantics
+        parent = cls.__hla_meta__.parent
+        parent_attrs = set(parent.__hla_attr_metas__)
         for name, meta_field in cls.__hla_attr_metas__.items():
+            if name in parent_attrs:
+                continue
             attr = ET.SubElement(node, "parameter")
             ET.SubElement(attr, "name").text = name
             ET.SubElement(attr, "dataType").text = meta_field.data_type.__name__
             if meta_field.semantics:
                 ET.SubElement(attr, "semantics").text = meta_field.semantics
+        return node
 
     @classmethod
     def _attr_names_to_handles(
