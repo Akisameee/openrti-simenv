@@ -1,0 +1,340 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Compact, non-authoritative sketch of the SISO Link 16 and Link 11/11B FOM
+  module shape. It is meant for reading the architecture only.
+
+  The real standards split these into two modules:
+    - SISO-STD-002-2021 Link 16 Simulation FOM module
+    - SISO-STD-005-2023 Link 11/11B Simulation FOM module
+
+  Both modules rely on a parent FOM such as RPR FOM to provide the concrete
+  radio transmitter object and base radio-signal interaction.
+-->
+<objectModel
+    xmlns="http://standards.ieee.org/IEEE1516-2010"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://standards.ieee.org/IEEE1516-2010 http://standards.ieee.org/downloads/1516/1516.2-2010/IEEE1516-DIF-2010.xsd">
+
+    <modelIdentification>
+        <name>SISO TADIL FOM Sketch</name>
+        <type>FOM</type>
+        <version>sketch</version>
+        <modificationDate>2026-05-28</modificationDate>
+        <securityClassification>Unclassified</securityClassification>
+        <purpose>Show the approximate FOM shape used by SISO Link 16 and Link 11/11B simulation standards.</purpose>
+    </modelIdentification>
+
+    <objects>
+        <objectClass>
+            <name>HLAobjectRoot</name>
+            <sharing>Neither</sharing>
+
+            <!--
+              SISO Link 16 and Link 11/11B do not introduce unique concrete
+              object classes. RadioTransmitter is shown in Annex A as a
+              scaffolding class to explain how transmitter-specific records are
+              integrated into a parent FOM, normally RPR FOM.
+            -->
+            <objectClass>
+                <name>RadioTransmitter</name>
+                <sharing>PublishSubscribe</sharing>
+                <semantics>Parent-FOM radio transmitter object extended by JTIDS/Link11 transmitter records.</semantics>
+            </objectClass>
+        </objectClass>
+    </objects>
+
+    <interactions>
+        <interactionClass>
+            <name>HLAinteractionRoot</name>
+            <sharing>Neither</sharing>
+            <transportation>HLAbestEffort</transportation>
+            <order>Receive</order>
+
+            <!-- Parent class supplied by RPR FOM or another radio FOM. -->
+            <interactionClass>
+                <name>TDLBinaryRadioSignal</name>
+                <sharing>Neither</sharing>
+                <transportation>HLAbestEffort</transportation>
+                <order>Receive</order>
+
+                <interactionClass>
+                    <name>Link16RadioSignal</name>
+                    <sharing>Subscribe</sharing>
+                    <transportation>HLAbestEffort</transportation>
+                    <order>Receive</order>
+                    <parameter><name>NPGNumber</name><dataType>NetworkParticipationGroupNumber</dataType></parameter>
+                    <parameter><name>NetNumber</name><dataType>NetworkNumber</dataType></parameter>
+                    <parameter><name>TSEC_CVLL</name><dataType>CryptoVariable</dataType></parameter>
+                    <parameter><name>MSEC_CVLL</name><dataType>CryptoVariable</dataType></parameter>
+                    <parameter><name>SISOSTD002Version</name><dataType>SISOSTD002VersionEnum8</dataType></parameter>
+                    <parameter><name>Link16Version</name><dataType>Link16VersionEnum8</dataType></parameter>
+                    <parameter><name>TimeSlotID</name><dataType>TimeSlotIdentifier</dataType></parameter>
+                    <parameter><name>PerceivedTransmitTime</name><dataType>NTPTimestampStruct</dataType></parameter>
+
+                    <interactionClass>
+                        <name>JTIDSMessageRadioSignal</name>
+                        <sharing>PublishSubscribe</sharing>
+                        <transportation>HLAbestEffort</transportation>
+                        <order>Receive</order>
+                        <parameter><name>JTIDSHeader</name><dataType>JTIDSHeaderStruct</dataType></parameter>
+                        <parameter><name>TADILJMessage</name><dataType>TADILJWordStructLengthlessArray1Plus</dataType></parameter>
+                    </interactionClass>
+                    <interactionClass>
+                        <name>RTTABRadioSignal</name>
+                        <sharing>PublishSubscribe</sharing>
+                        <transportation>HLAbestEffort</transportation>
+                        <order>Receive</order>
+                        <parameter><name>RTTAB</name><dataType>RTTABStruct</dataType></parameter>
+                    </interactionClass>
+                    <interactionClass>
+                        <name>RTTReplyRadioSignal</name>
+                        <sharing>PublishSubscribe</sharing>
+                        <transportation>HLAbestEffort</transportation>
+                        <order>Receive</order>
+                        <parameter><name>RTTReply</name><dataType>RTTReplyStruct</dataType></parameter>
+                    </interactionClass>
+                    <interactionClass>
+                        <name>JTIDSVoiceCVSDRadioSignal</name>
+                        <sharing>PublishSubscribe</sharing>
+                        <transportation>HLAbestEffort</transportation>
+                        <order>Receive</order>
+                        <parameter><name>DataLength</name><dataType>BitsUnsignedInteger16</dataType></parameter>
+                        <parameter><name>JTIDSHeader</name><dataType>JTIDSHeaderStruct</dataType></parameter>
+                        <parameter><name>Data</name><dataType>OctetLengthlessArray29Plus</dataType></parameter>
+                    </interactionClass>
+                    <interactionClass>
+                        <name>JTIDSVoiceLPC10RadioSignal</name>
+                        <sharing>PublishSubscribe</sharing>
+                        <transportation>HLAbestEffort</transportation>
+                        <order>Receive</order>
+                        <parameter><name>DataLength</name><dataType>BitsUnsignedInteger16</dataType></parameter>
+                        <parameter><name>JTIDSHeader</name><dataType>JTIDSHeaderStruct</dataType></parameter>
+                        <parameter><name>Data</name><dataType>OctetLengthlessArray29Plus</dataType></parameter>
+                    </interactionClass>
+                    <interactionClass>
+                        <name>JTIDSVoiceLPC12RadioSignal</name>
+                        <sharing>PublishSubscribe</sharing>
+                        <transportation>HLAbestEffort</transportation>
+                        <order>Receive</order>
+                        <parameter><name>DataLength</name><dataType>BitsUnsignedInteger16</dataType></parameter>
+                        <parameter><name>JTIDSHeader</name><dataType>JTIDSHeaderStruct</dataType></parameter>
+                        <parameter><name>Data</name><dataType>OctetLengthlessArray29Plus</dataType></parameter>
+                    </interactionClass>
+                    <interactionClass>
+                        <name>JTIDSLETRadioSignal</name>
+                        <sharing>PublishSubscribe</sharing>
+                        <transportation>HLAbestEffort</transportation>
+                        <order>Receive</order>
+                        <parameter><name>LETHeader</name><dataType>LETHeaderStruct</dataType></parameter>
+                        <parameter><name>TADILJMessage</name><dataType>TADILJWordStructLengthlessArray1Plus</dataType></parameter>
+                    </interactionClass>
+                    <interactionClass>
+                        <name>VMFRadioSignal</name>
+                        <sharing>PublishSubscribe</sharing>
+                        <transportation>HLAbestEffort</transportation>
+                        <order>Receive</order>
+                        <parameter><name>JTIDSHeader</name><dataType>JTIDSHeaderStruct</dataType></parameter>
+                        <parameter><name>MessageData</name><dataType>TADILJWordStructLengthlessArray1Plus</dataType></parameter>
+                    </interactionClass>
+                </interactionClass>
+
+                <interactionClass>
+                    <name>Link11RadioSignal</name>
+                    <sharing>PublishSubscribe</sharing>
+                    <transportation>HLAbestEffort</transportation>
+                    <order>Receive</order>
+                    <parameter><name>MessageSubType</name><dataType>Link11MessageSubTypeEnum8</dataType></parameter>
+                    <parameter><name>ParticipatingUnitNumber</name><dataType>ParticipatingUnitSourceNumber</dataType></parameter>
+                    <parameter><name>SequenceNumber</name><dataType>UnsignedInteger8</dataType></parameter>
+                    <parameter><name>DataSignalingRate</name><dataType>Link11DataSignalingRateEnum8</dataType></parameter>
+                    <parameter><name>EncryptionFlag</name><dataType>Link1111BEncryptionFlagEnum8</dataType></parameter>
+                    <parameter><name>PerceivedTransmitTime</name><dataType>NTPTimestampStruct</dataType></parameter>
+                    <parameter><name>MessageData</name><dataType>Link11MessageVariantStruct</dataType></parameter>
+
+                    <interactionClass><name>Link11NetTestRadioSignal</name><sharing>PublishSubscribe</sharing><transportation>HLAbestEffort</transportation><order>Receive</order></interactionClass>
+                    <interactionClass><name>Link11RollCallRadioSignal</name><sharing>PublishSubscribe</sharing><transportation>HLAbestEffort</transportation><order>Receive</order></interactionClass>
+                    <interactionClass><name>Link11PicketReplyRadioSignal</name><sharing>PublishSubscribe</sharing><transportation>HLAbestEffort</transportation><order>Receive</order></interactionClass>
+                    <interactionClass><name>Link11ShortBroadcastRadioSignal</name><sharing>PublishSubscribe</sharing><transportation>HLAbestEffort</transportation><order>Receive</order></interactionClass>
+                    <interactionClass><name>Link11BroadcastRadioSignal</name><sharing>PublishSubscribe</sharing><transportation>HLAbestEffort</transportation><order>Receive</order></interactionClass>
+                    <interactionClass><name>Link11NetSyncRadioSignal</name><sharing>PublishSubscribe</sharing><transportation>HLAbestEffort</transportation><order>Receive</order></interactionClass>
+                </interactionClass>
+
+                <interactionClass>
+                    <name>Link11BRadioSignal</name>
+                    <sharing>PublishSubscribe</sharing>
+                    <transportation>HLAbestEffort</transportation>
+                    <order>Receive</order>
+                    <parameter><name>MessageSubType</name><dataType>Link11BMessageSubTypeEnum8</dataType></parameter>
+                    <parameter><name>ReportingUnitNumber</name><dataType>ParticipatingUnitSourceNumber</dataType></parameter>
+                    <parameter><name>SequenceNumber</name><dataType>UnsignedInteger8</dataType></parameter>
+                    <parameter><name>DataSignalingRate</name><dataType>Link11BDataSignalingRateEnum8</dataType></parameter>
+                    <parameter><name>ModulationStandard</name><dataType>Link11BModulationStandardEnum8</dataType></parameter>
+                    <parameter><name>EncryptionFlag</name><dataType>Link1111BEncryptionFlagEnum8</dataType></parameter>
+                    <parameter><name>PerceivedTransmitTime</name><dataType>NTPTimestampStruct</dataType></parameter>
+                    <parameter><name>MessageData</name><dataType>Link11BMessageStructArray</dataType></parameter>
+                </interactionClass>
+            </interactionClass>
+        </interactionClass>
+    </interactions>
+
+    <dataTypes>
+        <simpleDataTypes>
+            <simpleData><name>UnsignedInteger8</name><representation>HLAoctet</representation></simpleData>
+            <simpleData><name>BitsUnsignedInteger16</name><representation>HLAinteger16BE</representation></simpleData>
+            <simpleData><name>NetworkParticipationGroupNumber</name><representation>HLAoctet</representation></simpleData>
+            <simpleData><name>NetworkNumber</name><representation>HLAoctet</representation></simpleData>
+            <simpleData><name>CryptoVariable</name><representation>HLAinteger32BE</representation></simpleData>
+            <simpleData><name>TimeSlotIdentifier</name><representation>HLAinteger32BE</representation></simpleData>
+            <simpleData><name>ParticipatingUnitSourceNumber</name><representation>HLAinteger16BE</representation></simpleData>
+        </simpleDataTypes>
+
+        <enumeratedDataTypes>
+            <enumeratedData>
+                <name>SISOSTD002VersionEnum8</name>
+                <representation>HLAoctet</representation>
+                <enumerator><name>SISO_STD_002_2021</name><value>2</value></enumerator>
+            </enumeratedData>
+            <enumeratedData>
+                <name>Link16VersionEnum8</name>
+                <representation>HLAoctet</representation>
+                <enumerator><name>NoStatement</name><value>0</value></enumerator>
+            </enumeratedData>
+            <enumeratedData>
+                <name>Link11DataSignalingRateEnum8</name>
+                <representation>HLAoctet</representation>
+                <enumerator><name>NoStatement</name><value>0</value></enumerator>
+                <enumerator><name>DataStart</name><value>2</value></enumerator>
+                <enumerator><name>Data</name><value>3</value></enumerator>
+                <enumerator><name>DataStop</name><value>4</value></enumerator>
+            </enumeratedData>
+            <enumeratedData>
+                <name>Link11BDataSignalingRateEnum8</name>
+                <representation>HLAoctet</representation>
+                <enumerator><name>NoStatement</name><value>0</value></enumerator>
+            </enumeratedData>
+            <enumeratedData>
+                <name>Link1111BEncryptionFlagEnum8</name>
+                <representation>HLAoctet</representation>
+                <enumerator><name>NoStatement</name><value>0</value></enumerator>
+            </enumeratedData>
+            <enumeratedData>
+                <name>Link11MessageSubTypeEnum8</name>
+                <representation>HLAoctet</representation>
+                <enumerator><name>NoStatement</name><value>0</value></enumerator>
+                <enumerator><name>Data</name><value>3</value></enumerator>
+            </enumeratedData>
+            <enumeratedData>
+                <name>Link11BMessageSubTypeEnum8</name>
+                <representation>HLAoctet</representation>
+                <enumerator><name>NoStatement</name><value>0</value></enumerator>
+            </enumeratedData>
+            <enumeratedData>
+                <name>Link11BModulationStandardEnum8</name>
+                <representation>HLAoctet</representation>
+                <enumerator><name>NoStatement</name><value>0</value></enumerator>
+            </enumeratedData>
+        </enumeratedDataTypes>
+
+        <arrayDataTypes>
+            <arrayData><name>OctetArray3</name><dataType>HLAoctet</dataType><cardinality>3</cardinality><encoding>HLAfixedArray</encoding></arrayData>
+            <arrayData><name>OctetArray6</name><dataType>HLAoctet</dataType><cardinality>6</cardinality><encoding>HLAfixedArray</encoding></arrayData>
+            <arrayData><name>OctetArray8</name><dataType>HLAoctet</dataType><cardinality>8</cardinality><encoding>HLAfixedArray</encoding></arrayData>
+            <arrayData><name>OctetArray10</name><dataType>HLAoctet</dataType><cardinality>10</cardinality><encoding>HLAfixedArray</encoding></arrayData>
+            <arrayData><name>OctetLengthlessArray29Plus</name><dataType>HLAoctet</dataType><cardinality>Dynamic</cardinality><encoding>HLAvariableArray</encoding></arrayData>
+            <arrayData><name>TADILJWordStructLengthlessArray1Plus</name><dataType>TADILJWordStruct</dataType><cardinality>Dynamic</cardinality><encoding>HLAvariableArray</encoding></arrayData>
+            <arrayData><name>Link11BMessageStructArray</name><dataType>Link11BMessageStruct</dataType><cardinality>Dynamic</cardinality><encoding>HLAvariableArray</encoding></arrayData>
+            <arrayData><name>Link11CLEWFrameStructArray</name><dataType>Link11CLEWFrameStruct</dataType><cardinality>Dynamic</cardinality><encoding>HLAvariableArray</encoding></arrayData>
+            <arrayData><name>Link11SLEWMessageStructArray</name><dataType>Link11SLEWMessageStruct</dataType><cardinality>Dynamic</cardinality><encoding>HLAvariableArray</encoding></arrayData>
+        </arrayDataTypes>
+
+        <fixedRecordDataTypes>
+            <fixedRecord>
+                <name>NTPTimestampStruct</name>
+                <encoding>HLAfixedRecord</encoding>
+                <field><name>Seconds</name><dataType>HLAinteger32BE</dataType></field>
+                <field><name>Fraction</name><dataType>HLAinteger32BE</dataType></field>
+            </fixedRecord>
+            <fixedRecord>
+                <name>JTIDSHeaderStruct</name>
+                <encoding>HLAfixedRecord</encoding>
+                <field><name>Data</name><dataType>OctetArray6</dataType></field>
+            </fixedRecord>
+            <fixedRecord>
+                <name>TADILJWordStruct</name>
+                <encoding>HLAfixedRecord</encoding>
+                <field><name>Data</name><dataType>OctetArray10</dataType></field>
+            </fixedRecord>
+            <fixedRecord>
+                <name>RTTABStruct</name>
+                <encoding>HLAfixedRecord</encoding>
+                <field><name>Data</name><dataType>OctetArray6</dataType></field>
+            </fixedRecord>
+            <fixedRecord>
+                <name>RTTReplyStruct</name>
+                <encoding>HLAfixedRecord</encoding>
+                <field><name>Data</name><dataType>OctetArray6</dataType></field>
+            </fixedRecord>
+            <fixedRecord>
+                <name>LETHeaderStruct</name>
+                <encoding>HLAfixedRecord</encoding>
+                <field><name>Data</name><dataType>OctetArray6</dataType></field>
+            </fixedRecord>
+            <fixedRecord>
+                <name>JTIDSTransmitterStruct</name>
+                <encoding>HLAfixedRecord</encoding>
+                <field><name>TimeSlotAllocationLevelOfFidelity</name><dataType>HLAoctet</dataType></field>
+                <field><name>SynchronizationState</name><dataType>HLAoctet</dataType></field>
+                <field><name>Padding</name><dataType>HLAoctet</dataType></field>
+            </fixedRecord>
+            <fixedRecord>
+                <name>Link11TransmitterStruct</name>
+                <encoding>HLAfixedRecord</encoding>
+                <field><name>LevelOfFidelity</name><dataType>HLAoctet</dataType></field>
+                <field><name>SignalWaveform</name><dataType>HLAoctet</dataType></field>
+                <field><name>Padding</name><dataType>HLAoctet</dataType></field>
+            </fixedRecord>
+            <fixedRecord>
+                <name>Link11BTransmitterStruct</name>
+                <encoding>HLAfixedRecord</encoding>
+                <field><name>LevelOfFidelity</name><dataType>HLAoctet</dataType></field>
+                <field><name>LinkState</name><dataType>HLAoctet</dataType></field>
+                <field><name>ModeOfOperation</name><dataType>HLAoctet</dataType></field>
+            </fixedRecord>
+            <fixedRecord>
+                <name>Link11CLEWFrameStruct</name>
+                <encoding>HLAfixedRecord</encoding>
+                <field><name>TacticalData</name><dataType>OctetArray3</dataType></field>
+                <field><name>EDAC</name><dataType>HLAoctet</dataType></field>
+            </fixedRecord>
+            <fixedRecord>
+                <name>Link11SLEWMessageStruct</name>
+                <encoding>HLAfixedRecord</encoding>
+                <field><name>Data</name><dataType>OctetArray8</dataType></field>
+            </fixedRecord>
+            <fixedRecord>
+                <name>Link11BMessageStruct</name>
+                <encoding>HLAfixedRecord</encoding>
+                <field><name>Data</name><dataType>OctetArray6</dataType></field>
+                <field><name>Check</name><dataType>HLAoctet</dataType></field>
+            </fixedRecord>
+        </fixedRecordDataTypes>
+
+        <variantRecordDataTypes>
+            <variantRecord>
+                <name>Link11MessageVariantStruct</name>
+                <discriminant>SignalWaveform</discriminant>
+                <dataType>HLAoctet</dataType>
+                <alternative>
+                    <enumerator>CLEW</enumerator>
+                    <name>CLEWMessage</name>
+                    <dataType>Link11CLEWFrameStructArray</dataType>
+                </alternative>
+                <alternative>
+                    <enumerator>SLEW</enumerator>
+                    <name>SLEWMessage</name>
+                    <dataType>Link11SLEWMessageStructArray</dataType>
+                </alternative>
+            </variantRecord>
+        </variantRecordDataTypes>
+    </dataTypes>
+</objectModel>
