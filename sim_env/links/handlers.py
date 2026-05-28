@@ -19,9 +19,9 @@ from .base import LinkData, LinkType
 from .link import Link
 from ..utils import LRUContainer
 
-Endpoint = Tuple[int, int]
-EndpointPeer = Tuple[int, int, int]
-EndpointPair = Tuple[int, int, int, int]
+Endpoint = int
+EndpointPeer = Tuple[int, int]
+EndpointPair = Tuple[int, int, int, int, int, int]
 
 
 class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
@@ -35,7 +35,8 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
     ):
         super().__init__()
         self._data: Dict[ObjectInstanceHandle, Optional[LinkData]] = {}
-        self.endpoint_map: Dict[Endpoint, Dict[int, LinkData]] = defaultdict(dict)
+        self.tx_endpoint_map: Dict[Endpoint, Dict[int, LinkData]] = defaultdict(dict)
+        self.rx_endpoint_map: Dict[Endpoint, Dict[int, LinkData]] = defaultdict(dict)
         self.type_map: Dict[LinkType, Dict[EndpointPair, LinkData]] = defaultdict(dict)
         self._updated_lru: LRUContainer[ObjectInstanceHandle] = LRUContainer()
         if link_datas is not None:
@@ -49,13 +50,13 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
 
     def __getitem__(self, key: Union[ObjectInstanceHandle, EndpointPeer, EndpointPair]) -> Optional[LinkData]:
         if isinstance(key, ObjectInstanceHandle): return self._data[key]
-        if isinstance(key, tuple) and len(key) == 3:
-            uid, antenna_idx, peer_uid = key
-            return self.get_endpoint_peer(uid, antenna_idx, peer_uid)
-        if isinstance(key, tuple) and len(key) == 4:
-            from_uid, from_antenna_idx, to_uid, to_antenna_idx = key
-            return self.get_endpoint_pair(from_uid, from_antenna_idx, to_uid, to_antenna_idx)
-        raise KeyError("Key must be an ObjectInstanceHandle, (uid, antenna_idx, peer_uid), or endpoint pair")
+        if isinstance(key, tuple) and len(key) == 2:
+            txid, peer_uid = key
+            return self.get_endpoint_peer(txid, peer_uid)
+        if isinstance(key, tuple) and len(key) == 6:
+            from_uid, from_txid, from_rxid, to_uid, to_txid, to_rxid = key
+            return self.get_endpoint_pair(from_uid, from_txid, from_rxid, to_uid, to_txid, to_rxid)
+        raise KeyError("Key must be an ObjectInstanceHandle, (txid, peer_uid), or endpoint pair")
 
     def __setitem__(self, key: ObjectInstanceHandle, value: Optional[LinkData]) -> None:
         if value is not None and not isinstance(value, LinkData):
@@ -128,8 +129,8 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
                 if hasattr(instance, "from_uid") and hasattr(instance, "to_uid"):
                     logging.debug(
                         "已创建链路实例: (%s:%s, %s:%s)",
-                        instance.from_uid, instance.from_antenna_idx,
-                        instance.to_uid, instance.to_antenna_idx,
+                        instance.from_uid, instance.from_txid,
+                        instance.to_uid, instance.to_txid,
                     )
                 else:
                     logging.error("无效的链路实例: %s", instance)
@@ -155,55 +156,76 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
             link_data.sync_attrs(federate.ambassador, attrs)
 
     def _index_link(self, link_data: LinkData) -> None:
-        self.endpoint_map[link_data.from_endpoint][link_data.to_uid] = link_data
-        self.endpoint_map[link_data.to_endpoint][link_data.from_uid] = link_data
+        self.tx_endpoint_map[link_data.from_txid][link_data.to_uid] = link_data
+        self.tx_endpoint_map[link_data.to_txid][link_data.from_uid] = link_data
+        self.rx_endpoint_map[link_data.from_rxid][link_data.to_uid] = link_data
+        self.rx_endpoint_map[link_data.to_rxid][link_data.from_uid] = link_data
         self.type_map[link_data.type][link_data.endpoint_pair] = link_data
 
     def _unindex_link(self, link_data: LinkData) -> None:
-        for endpoint, peer_uid in (
-            (link_data.from_endpoint, link_data.to_uid),
-            (link_data.to_endpoint, link_data.from_uid),
+        for endpoint_map, endpoints in (
+            (
+                self.tx_endpoint_map,
+                (
+                    (link_data.from_txid, link_data.to_uid),
+                    (link_data.to_txid, link_data.from_uid),
+                ),
+            ),
+            (
+                self.rx_endpoint_map,
+                (
+                    (link_data.from_rxid, link_data.to_uid),
+                    (link_data.to_rxid, link_data.from_uid),
+                ),
+            ),
         ):
-            peer_map = self.endpoint_map.get(endpoint)
-            if not peer_map:
-                continue
-            if peer_map.get(peer_uid) is link_data:
-                peer_map.pop(peer_uid, None)
-            if not peer_map:
-                self.endpoint_map.pop(endpoint, None)
+            for endpoint, peer_uid in endpoints:
+                peer_map = endpoint_map.get(endpoint)
+                if not peer_map:
+                    continue
+                if peer_map.get(peer_uid) is link_data:
+                    peer_map.pop(peer_uid, None)
+                if not peer_map:
+                    endpoint_map.pop(endpoint, None)
         type_links = self.type_map.get(link_data.type)
         if type_links and type_links.get(link_data.endpoint_pair) is link_data:
             type_links.pop(link_data.endpoint_pair, None)
             if not type_links:
                 self.type_map.pop(link_data.type, None)
 
-    def get_endpoint_links(self, uid: int, antenna_idx: int) -> List[LinkData]:
-        return list(self.endpoint_map.get((uid, antenna_idx), {}).values())
+    def get_endpoint_links(self, txid: int) -> List[LinkData]:
+        return list(self.tx_endpoint_map.get(txid, {}).values())
 
     def get_type_links(self, link_type: LinkType) -> List[LinkData]:
         return list(self.type_map.get(link_type, {}).values())
 
-    def get_endpoint_peer(self, uid: int, antenna_idx: int, peer_uid: int) -> Optional[LinkData]:
-        return self.endpoint_map.get((uid, antenna_idx), {}).get(peer_uid)
+    def get_endpoint_peer(self, txid: int, peer_uid: int) -> Optional[LinkData]:
+        return self.get_tx_endpoint_peer(txid, peer_uid)
+
+    def get_tx_endpoint_peer(self, txid: int, peer_uid: int) -> Optional[LinkData]:
+        return self.tx_endpoint_map.get(txid, {}).get(peer_uid)
+
+    def get_rx_endpoint_peer(self, rxid: int, peer_uid: int) -> Optional[LinkData]:
+        return self.rx_endpoint_map.get(rxid, {}).get(peer_uid)
 
     def get_endpoint_pair(
         self,
         from_uid: int,
-        from_antenna_idx: int,
+        from_txid: int,
+        from_rxid: int,
         to_uid: int,
-        to_antenna_idx: int
+        to_txid: int,
+        to_rxid: int
     ) -> Optional[LinkData]:
-        link_data = self.get_endpoint_peer(from_uid, from_antenna_idx, to_uid)
+        link_data = self.get_tx_endpoint_peer(from_txid, to_uid)
         if link_data is None:
             return None
-        if link_data.to_uid == to_uid and link_data.to_antenna_idx == to_antenna_idx:
-            return link_data
-        if link_data.from_uid == to_uid and link_data.from_antenna_idx == to_antenna_idx:
+        if link_data.endpoint_pair == (from_uid, from_txid, from_rxid, to_uid, to_txid, to_rxid):
             return link_data
         return None
 
 
-LinkKey = Tuple[int, int, int, int]
+LinkKey = Tuple[int, int, int, int, int, int]
 
 
 class LinkHandler(MutableMapping[LinkKey, Link]):
@@ -228,11 +250,11 @@ class LinkHandler(MutableMapping[LinkKey, Link]):
         self._index_link(value)
 
     def _index_link(self, link: Link) -> None:
-        self.endpoint_map[link.data.from_endpoint].append(link)
-        self.endpoint_map[link.data.to_endpoint].append(link)
+        self.endpoint_map[link.data.from_txid].append(link)
+        self.endpoint_map[link.data.to_txid].append(link)
 
     def _unindex_link(self, link: Link) -> None:
-        for endpoint in (link.data.from_endpoint, link.data.to_endpoint):
+        for endpoint in (link.data.from_txid, link.data.to_txid):
             endpoint_links = self.endpoint_map.get(endpoint)
             if not endpoint_links:
                 continue
@@ -252,5 +274,5 @@ class LinkHandler(MutableMapping[LinkKey, Link]):
     def __len__(self) -> int:
         return len(self._data)
 
-    def get_endpoint_links(self, uid: int, antenna_idx: int) -> List[Link]:
-        return list(self.endpoint_map.get((uid, antenna_idx), []))
+    def get_endpoint_links(self, txid: int) -> List[Link]:
+        return list(self.endpoint_map.get(txid, []))

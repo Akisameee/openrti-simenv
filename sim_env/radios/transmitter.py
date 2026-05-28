@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 from pydantic import Field
 
@@ -20,6 +20,9 @@ from .patterns import (
     BeamAntennaStruct,
     OmniAntennaStruct,
 )
+
+if TYPE_CHECKING:
+    from sim_env.mobility import Position
 
 
 class RadioTransmitter(
@@ -76,3 +79,11 @@ class RadioTransmitter(
         raise NotImplementedError(
             f"unsupported antenna pattern: {self.antenna_pattern.discriminant}"
         )
+
+    def get_tx_power(self, tx_pos: "Position", rx_pos: "Position") -> float:
+        azimuth, elevation = tx_pos.azim_elev_to(rx_pos)
+        return self.transmitted_power + self.get_gain(azimuth, elevation)
+
+    @property
+    def working(self) -> bool:
+        return self.target_uid != -1 and self.freq_band.bandwidth > 0

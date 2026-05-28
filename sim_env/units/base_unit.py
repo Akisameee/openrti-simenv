@@ -55,11 +55,11 @@ class BaseUnit:
         self._alley_uids = None
         self.topology_manager: BaseTopologyManager = SimpleTopologyManager(self)
         self.active_incident_edges: Set[Tuple[int, int]] = set()
-        self.antenna_map: Dict[Tuple[int, int], int] = {}
-        self.transceiver_indices: List[int] = [
-            index for index, antenna in enumerate(self.data.antennas)
-            if antenna.type == AntennaType.TRANSCEIVER
-        ]
+        self.radio_map: Dict[Tuple[int, int], Tuple[int, int]] = {}
+        self.transceiver_ids: List[Tuple[int, int]] = list(zip(
+            self.data.txids[1:],
+            self.data.rxids[1:],
+        ))
         # self.destroy_event: simpy.Event = env.event()
 
         # self.resources: Resources = Resources()
@@ -74,7 +74,6 @@ class BaseUnit:
         # self.router: RouterSimple = RouterSimple(self)
 
         # self.transmit_power: float = 15.0
-        # self.antennas: List[Antenna] = antennas
         # self.modulation_type: ModulationType = random.choice(list(ModulationType))
 
         # self.packet_queue: simpy.Store = simpy.Store(env)
@@ -329,7 +328,7 @@ class BaseUnit:
         transmit_request = TransmitRequest.model_construct_fast(
             time=start_time,
             from_uid=self.data.uid,
-            from_antenna_idx=self.topology_manager.networking_antenna.idx,
+            from_txid=self.topology_manager.networking_txid,
             to_uids=[],
             cast_type=CastType.BROADCAST,
             next_hops=[],
@@ -370,55 +369,67 @@ class BaseUnit:
             link.to_uid: link.freq_band
             for link in topology_message.topology.get(self.data.uid, [])
         }
-        used_indices = set()
+        used_radio_ids = set()
         changed = False
 
-        for edge in list(self.antenna_map.keys()):
+        for edge in list(self.radio_map.keys()):
             to_uid = edge[1]
             if to_uid in desired_links:
-                used_indices.add(self.antenna_map[edge])
+                used_radio_ids.add(self.radio_map[edge])
                 continue
-            antenna_idx = self.antenna_map.pop(edge)
-            self.topology_manager.unset_antenna_channel(antenna_idx)
+            txid, rxid = self.radio_map.pop(edge)
+            self.topology_manager.unset_radio_channel(txid, rxid)
             self.active_incident_edges.discard(edge)
             changed = True
-            logging.debug("%s 释放拓扑链路 %s 的天线 %s", self.data.name, edge, antenna_idx)
+            logging.debug("%s 释放拓扑链路 %s 的收发机 %s/%s", self.data.name, edge, txid, rxid)
 
         for to_uid, freq_band in sorted(desired_links.items()):
             edge = (self.data.uid, to_uid)
-            antenna_idx = self.antenna_map.get(edge)
-            if antenna_idx is None:
-                antenna_idx = next(
+            radio_ids = self.radio_map.get(edge)
+            if radio_ids is None:
+                radio_ids = next(
                     (
-                        idx for idx in self.transceiver_indices
-                        if idx not in used_indices
+                        ids for ids in self.transceiver_ids
+                        if ids not in used_radio_ids
                     ),
                     None
                 )
-                if antenna_idx is None:
+                if radio_ids is None:
                     logging.warning(
-                        f"{self.data.name} 没有空闲收发天线来应用拓扑链路 {edge}"
+                        "%s 没有空闲收发机来应用拓扑链路 %s",
+                        self.data.name,
+                        edge,
                     )
                     continue
-                self.antenna_map[edge] = antenna_idx
+                self.radio_map[edge] = radio_ids
                 changed = True
-                logging.debug("%s 为拓扑链路 %s 分配天线 %s", self.data.name, edge, antenna_idx)
+                logging.debug("%s 为拓扑链路 %s 分配收发机 %s/%s", self.data.name, edge, *radio_ids)
 
-            antenna = self.data.antennas[antenna_idx]
-            if antenna.freq_band != freq_band or antenna.target_uid != to_uid:
-                self.topology_manager.set_antenna_channel(antenna_idx, freq_band, to_uid)
+            txid, rxid = radio_ids
+            transmitter = self.federate.radio_transmitters.get_radio(txid)
+            receiver = self.federate.radio_receivers.get_radio(rxid)
+            if transmitter is None or receiver is None:
+                raise KeyError(f"{self.data.name} 找不到收发机 {txid}/{rxid}")
+            if transmitter.host_uid != self.data.uid:
+                raise ValueError(f"发射机 {txid} 不属于节点 {self.data.uid}")
+            if receiver.host_uid != self.data.uid:
+                raise ValueError(f"接收机 {rxid} 不属于节点 {self.data.uid}")
+            if (
+                transmitter.freq_band != freq_band
+                or transmitter.target_uid != to_uid
+                or receiver.freq_band != freq_band
+                or receiver.target_uid != to_uid
+            ):
+                self.topology_manager.set_radio_channel(txid, rxid, freq_band, to_uid)
                 changed = True
 
             peer_unit = self.federate.unit_datas.uid_map[to_uid]
             if peer_unit is not None:
-                antenna.set_azim_elev(self.data.pose.azim_elev_to(peer_unit.pose))
+                self.topology_manager.point_radio_channel(txid, rxid, peer_unit.pose)
                 changed = True
 
-            used_indices.add(antenna_idx)
+            used_radio_ids.add(radio_ids)
             self.active_incident_edges.add(edge)
-
-        if changed:
-            self.data.sync_attrs(self.federate.ambassador, "antennas")
 
     # def heartbeat_loop(self) -> Generator[simpy.Timeout, Any, None]:
     #     """心跳循环"""
@@ -589,7 +600,6 @@ class BaseUnit:
     #             for lid in self.link_ptrs
     #         },
     #         "transmit_power": self.transmit_power,
-    #         "antennas": [antenna.model_dump(mode="json") for antenna in self.antennas],
     #         "modulation_type": self.modulation_type.value
     #     }
     #     if mode == "full":

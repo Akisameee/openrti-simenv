@@ -5,21 +5,41 @@ import logging
 import multiprocessing
 import threading
 from itertools import combinations
-from functools import cached_property
-from typing import TYPE_CHECKING, Any, Dict, Set, Union, Optional, Tuple
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Dict, Union, Optional, Tuple
 
 from hla import HLAFederate
 
 from .base import Team
 from .geos import AsterGDEMQuerier
 from .links import LinkData, LinkDataHandler, LinkType
-from .radios import RadioManager, Antenna, AntennaType, FrequencyBand
+from .radios import (
+    RadioManager,
+    FrequencyBand,
+    RadioReceiver,
+    RadioReceiverHandler,
+    RadioTransmitter,
+    RadioTransmitterHandler,
+)
 from .units import UnitData, UnitDataHandler
 
 if TYPE_CHECKING:
     from .configs import SimulationConfig
 
 PendingLinkKey = Tuple[int, int, Tuple[int, int]]
+
+
+@dataclass
+class PendingRadioEndpoint:
+    host_uid: int
+    target_uid: int
+    freq_band: FrequencyBand
+    txid: Optional[int] = None
+    rxid: Optional[int] = None
+
+    @property
+    def complete(self) -> bool:
+        return self.txid is not None and self.rxid is not None
 
 
 class TopologyFederate(HLAFederate):
@@ -41,9 +61,19 @@ class TopologyFederate(HLAFederate):
         self.unit_datas: UnitDataHandler = UnitDataHandler(
             after_reflect=self.after_unit_reflect
         )
+        self.radio_transmitters: RadioTransmitterHandler = RadioTransmitterHandler(
+            after_add=self.after_transmitter_add,
+            after_reflect=self.after_transmitter_reflect,
+            after_remove=self.after_transmitter_remove,
+        )
+        self.radio_receivers: RadioReceiverHandler = RadioReceiverHandler(
+            after_add=self.after_receiver_add,
+            after_reflect=self.after_receiver_reflect,
+            after_remove=self.after_receiver_remove,
+        )
         self.link_datas: LinkDataHandler = LinkDataHandler()
-        # 记录正在建立的链路，键为 (uid, peer_uid, freq_band)，值为该端天线状态
-        self.building_links: Dict[PendingLinkKey, Antenna] = {}
+        # 记录正在建立的链路，键为 (host_uid, target_uid, freq_band)，值为该端收发机状态
+        self.building_links: Dict[PendingLinkKey, PendingRadioEndpoint] = {}
 
         self.barrier = barrier
         self.terminated: bool = False
@@ -51,10 +81,6 @@ class TopologyFederate(HLAFederate):
         self.querier = AsterGDEMQuerier()
         self.radio_manager = RadioManager(self.querier)
 
-    @cached_property
-    def _antenna_handle(self):
-        return UnitData._attrs_to_handles["antennas"]
-    
     def manages(self, data: Union[int, UnitData, LinkData]) -> bool:
         if isinstance(data, int): uid = data
         elif isinstance(data, UnitData): uid = data.uid
@@ -66,8 +92,10 @@ class TopologyFederate(HLAFederate):
         self,
         from_uid: int,
         to_uid: int,
-        from_antenna_idx: int,
-        to_antenna_idx: int,
+        from_txid: int,
+        from_rxid: int,
+        to_txid: int,
+        to_rxid: int,
         freq_band: FrequencyBand,
         type: LinkType
     ) -> Optional[LinkData]:
@@ -79,8 +107,10 @@ class TopologyFederate(HLAFederate):
             name=f"{from_unit.name}<->{to_unit.name}",
             from_uid=from_uid,
             to_uid=to_uid,
-            from_antenna_idx=from_antenna_idx,
-            to_antenna_idx=to_antenna_idx,
+            from_txid=from_txid,
+            from_rxid=from_rxid,
+            to_txid=to_txid,
+            to_rxid=to_rxid,
             type=type,
             protocol_type=from_unit.protocol_type,
             distance=from_unit.pose.distance(to_unit.pose),
@@ -159,15 +189,21 @@ class TopologyFederate(HLAFederate):
                 to_unit = self.unit_datas.uid_map.get(to_uid)
                 if from_unit is None or to_unit is None:
                     continue
-                if not from_unit.antennas or from_unit.antennas[0].type != AntennaType.OMNI:
-                    raise ValueError(f"{from_unit.name} 组网天线 idx=0 不是 OMNI")
-                if not to_unit.antennas or to_unit.antennas[0].type != AntennaType.OMNI:
-                    raise ValueError(f"{to_unit.name} 组网天线 idx=0 不是 OMNI")
+                if not from_unit.txids:
+                    raise ValueError(f"{from_unit.name} 缺少组网发射机")
+                if not from_unit.rxids:
+                    raise ValueError(f"{from_unit.name} 缺少组网接收机")
+                if not to_unit.txids:
+                    raise ValueError(f"{to_unit.name} 缺少组网发射机")
+                if not to_unit.rxids:
+                    raise ValueError(f"{to_unit.name} 缺少组网接收机")
                 link_data = self.build_link_data(
                     from_uid,
                     to_uid,
-                    0,
-                    0,
+                    from_unit.txids[0],
+                    from_unit.rxids[0],
+                    to_unit.txids[0],
+                    to_unit.rxids[0],
                     networking_freq_band,
                     LinkType.NETWORKING
                 )
@@ -175,124 +211,207 @@ class TopologyFederate(HLAFederate):
                     self.add_link(link_data)
 
     # --- 传输链路更新 ---
-    def check_antenna(self, unit_uid: int, antenna: Antenna) -> Optional[PendingLinkKey]:
-        if antenna.idx < 0 or not antenna.working or antenna.target_uid == -1:
-            return None
-        return (unit_uid, antenna.target_uid, antenna.freq_band.__tuple__())
-
-    def _find_pending_peer(
+    def check_radio(
         self,
-        unit_uid: int,
-        antenna: Antenna
-    ) -> Tuple[Optional[PendingLinkKey], Optional[Antenna]]:
-        pending_key = (
-            antenna.target_uid,
-            unit_uid,
-            antenna.freq_band.__tuple__(),
+        radio: Union[RadioTransmitter, RadioReceiver],
+    ) -> Optional[PendingLinkKey]:
+        if not radio.working:
+            return None
+        return (radio.host_uid, radio.target_uid, radio.freq_band.__tuple__())
+
+    def _refresh_pending_endpoint(self, key: PendingLinkKey) -> Optional[PendingRadioEndpoint]:
+        host_uid, target_uid, freq_band_tuple = key
+        freq_band = FrequencyBand.model_construct_fast(
+            freq_min=freq_band_tuple[0],
+            freq_max=freq_band_tuple[1],
         )
-        return pending_key, self.building_links.get(pending_key)
+        transmitter = self.radio_transmitters.get_target_radio(host_uid, target_uid, freq_band)
+        receiver = self.radio_receivers.get_target_radio(host_uid, target_uid, freq_band)
+        if transmitter is None and receiver is None:
+            self.building_links.pop(key, None)
+            return None
+
+        endpoint = PendingRadioEndpoint(
+            host_uid=host_uid,
+            target_uid=target_uid,
+            freq_band=freq_band,
+            txid=transmitter.txid if transmitter is not None else None,
+            rxid=receiver.rxid if receiver is not None else None,
+        )
+        self.building_links[key] = endpoint
+        return endpoint
+
+    def _peer_key(self, key: PendingLinkKey) -> PendingLinkKey:
+        host_uid, target_uid, freq_band = key
+        return target_uid, host_uid, freq_band
 
     def _build_transmit_link_data(
         self,
-        unit_uid: int,
-        antenna: Antenna,
-        peer_uid: int,
-        peer_antenna: Antenna
+        endpoint: PendingRadioEndpoint,
+        peer_endpoint: PendingRadioEndpoint,
     ) -> Optional[LinkData]:
-        from_uid, to_uid = sorted((unit_uid, peer_uid))
-        if from_uid == unit_uid:
-            from_antenna_idx = antenna.idx
-            to_antenna_idx = peer_antenna.idx
-        else:
-            from_antenna_idx = peer_antenna.idx
-            to_antenna_idx = antenna.idx
+        from_uid, to_uid = sorted((endpoint.host_uid, peer_endpoint.host_uid))
+        endpoints = {
+            endpoint.host_uid: endpoint,
+            peer_endpoint.host_uid: peer_endpoint,
+        }
+        from_endpoint = endpoints[from_uid]
+        to_endpoint = endpoints[to_uid]
+        if (
+            from_endpoint.txid is None
+            or from_endpoint.rxid is None
+            or to_endpoint.txid is None
+            or to_endpoint.rxid is None
+        ):
+            return None
         return self.build_link_data(
             from_uid,
             to_uid,
-            from_antenna_idx,
-            to_antenna_idx,
-            antenna.freq_band,
+            from_endpoint.txid,
+            from_endpoint.rxid,
+            to_endpoint.txid,
+            to_endpoint.rxid,
+            endpoint.freq_band,
             LinkType.TRANSMIT
         )
 
-    def _activate_link(self, unit_uid: int, antenna: Antenna) -> None:
-        key = self.check_antenna(unit_uid, antenna)
-        if key is None: return
-
-        from_uid, to_uid = sorted((unit_uid, antenna.target_uid))
-        if not self.manages(from_uid): return
-
-        link_data = self.link_datas.get_endpoint_peer(unit_uid, antenna.idx, antenna.target_uid)
-        if link_data is not None:
-            logging.warning(
-                "检测到传输链路建立: %d:%d -> %d @ %s, 但已存在链路实例",
-                unit_uid, antenna.idx, antenna.target_uid, antenna.freq_band
-            )
+    def _try_activate_link(self, key: PendingLinkKey) -> None:
+        endpoint = self.building_links.get(key)
+        if endpoint is None or not endpoint.complete:
             return
-        
-        pending_key, pending_antenna = self._find_pending_peer(unit_uid, antenna)
-        # 第一个端点上线，等待对端
-        if pending_antenna is None:
-            self.building_links[key] = antenna.model_copy()
+
+        peer_key = self._peer_key(key)
+        peer_endpoint = self.building_links.get(peer_key)
+        if peer_endpoint is None or not peer_endpoint.complete:
             return
-        # 第二个端点上线，创建链路
-        self.building_links.pop(pending_key, None)
-        link_data = self._build_transmit_link_data(
-            unit_uid,
-            antenna,
-            pending_key[0],
-            pending_antenna
+
+        from_uid, _ = sorted((endpoint.host_uid, peer_endpoint.host_uid))
+        if not self.manages(from_uid):
+            return
+
+        link_data = self.link_datas.get_tx_endpoint_peer(
+            endpoint.txid,
+            endpoint.target_uid,
         )
         if link_data is not None:
+            return
+
+        link_data = self._build_transmit_link_data(endpoint, peer_endpoint)
+        if link_data is not None:
+            self.building_links.pop(key, None)
+            self.building_links.pop(peer_key, None)
             self.add_link(link_data)
 
-    def _deactivate_link(self, unit_uid: int, antenna: Antenna) -> None:
-        key = self.check_antenna(unit_uid, antenna)
-        if key is None: return
+    def _activate_radio(self, radio: Union[RadioTransmitter, RadioReceiver]) -> None:
+        key = self.check_radio(radio)
+        if key is None:
+            return
+        from_uid, _ = sorted((radio.host_uid, radio.target_uid))
+        if not self.manages(from_uid):
+            return
+        self._refresh_pending_endpoint(key)
+        self._try_activate_link(key)
 
-        from_uid, to_uid = sorted((unit_uid, antenna.target_uid))
-        if not self.manages(from_uid): return
+    def _refresh_peer_pending_from_link(self, link_data: LinkData, host_uid: int) -> None:
+        if host_uid == link_data.from_uid:
+            peer_key = (link_data.to_uid, link_data.from_uid, link_data.freq_band.__tuple__())
+        else:
+            peer_key = (link_data.from_uid, link_data.to_uid, link_data.freq_band.__tuple__())
+        self._refresh_pending_endpoint(peer_key)
 
-        link_data = self.link_datas.get_endpoint_peer(unit_uid, antenna.idx, antenna.target_uid)
-        # 第二个端点下线，删除链路
+    def _deactivate_radio(self, radio: Union[RadioTransmitter, RadioReceiver]) -> None:
+        key = self.check_radio(radio)
+        if key is None:
+            return
+        self._deactivate_radio_key(key, radio)
+
+    def _deactivate_radio_key(
+        self,
+        key: PendingLinkKey,
+        radio: Union[RadioTransmitter, RadioReceiver],
+    ) -> None:
+        host_uid, target_uid, _ = key
+
+        if isinstance(radio, RadioTransmitter):
+            link_data = self.link_datas.get_tx_endpoint_peer(
+                radio.txid,
+                target_uid,
+            )
+        else:
+            link_data = self.link_datas.get_rx_endpoint_peer(
+                radio.rxid,
+                target_uid,
+            )
+
         if link_data is not None:
             self.remove_link(link_data)
-            if link_data.from_uid == unit_uid and link_data.from_antenna_idx == antenna.idx:
-                peer_uid = link_data.to_uid
-                peer_antenna_idx = link_data.to_antenna_idx
-            else:
-                peer_uid = link_data.from_uid
-                peer_antenna_idx = link_data.from_antenna_idx
-            peer_unit = self.unit_datas.uid_map.get(peer_uid)
-            if peer_unit is not None and 0 <= peer_antenna_idx < len(peer_unit.antennas):
-                peer_antenna = peer_unit.antennas[peer_antenna_idx]
-                peer_key = self.check_antenna(peer_uid, peer_antenna)
-                if peer_key is not None:
-                    self.building_links[peer_key] = peer_antenna.model_copy()
+            self._refresh_peer_pending_from_link(link_data, host_uid)
+
+        self._refresh_pending_endpoint(key)
+
+    def _radio_target_attrs_changed(
+        self,
+        radio_cls: type,
+        attr_values: Dict[AttributeHandle, bytes],
+    ) -> bool:
+        return bool({
+            radio_cls._attrs_to_handles["target_uid"],
+            radio_cls._attrs_to_handles["freq_band"],
+        } & set(attr_values))
+
+    def after_transmitter_add(self, transmitter: RadioTransmitter) -> None:
+        self._activate_radio(transmitter)
+
+    def after_receiver_add(self, receiver: RadioReceiver) -> None:
+        self._activate_radio(receiver)
+
+    def after_transmitter_remove(self, transmitter: RadioTransmitter) -> None:
+        self._deactivate_radio(transmitter)
+
+    def after_receiver_remove(self, receiver: RadioReceiver) -> None:
+        self._deactivate_radio(receiver)
+
+    def after_transmitter_reflect(
+        self,
+        old_target_key: Optional[PendingLinkKey],
+        transmitter: RadioTransmitter,
+        attr_values: Dict[AttributeHandle, bytes],
+    ) -> None:
+        if not self._radio_target_attrs_changed(RadioTransmitter, attr_values):
             return
-        
-        pending_antenna = self.building_links.pop(key, None)
-        if pending_antenna is None:
-            logging.warning(
-                "检测到传输链路断开: %d:%d <-> %d @ %s, 但未检测到记录的待建状态",
-                unit_uid, antenna.idx, antenna.target_uid, antenna.freq_band
-            )
-        
-    def update_transceiver_links(self, unit_data: UnitData) -> None:
-        for antenna_old, antenna_new in unit_data.antenna_channel_updates:
-            self._deactivate_link(unit_data.uid, antenna_old)
-            self._activate_link(unit_data.uid, antenna_new)
+        if old_target_key is not None:
+            self._deactivate_radio_key(old_target_key, transmitter)
+        self._activate_radio(transmitter)
+
+    def after_receiver_reflect(
+        self,
+        old_target_key: Optional[PendingLinkKey],
+        receiver: RadioReceiver,
+        attr_values: Dict[AttributeHandle, bytes],
+    ) -> None:
+        if not self._radio_target_attrs_changed(RadioReceiver, attr_values):
+            return
+        if old_target_key is not None:
+            self._deactivate_radio_key(old_target_key, receiver)
+        self._activate_radio(receiver)
 
     def after_unit_reflect(self, unit_data: UnitData, attr_values: Dict[AttributeHandle, bytes]) -> None:
         self.unit_updates += 1
-        if self._antenna_handle in attr_values:
-            self.update_transceiver_links(unit_data)
 
     def _rti_register(self) -> None:
         self.register_class(UnitData, publish=None, subscribe="*")
         self.bind_discover_instance(UnitData, self.unit_datas.on_discover)
         self.bind_remove_instance(UnitData, self.unit_datas.on_remove)
         self.bind_reflect_attributes(UnitData, self.unit_datas.on_reflect)
+
+        self.register_class(RadioTransmitter, publish=None, subscribe="*")
+        self.bind_discover_instance(RadioTransmitter, self.radio_transmitters.on_discover)
+        self.bind_remove_instance(RadioTransmitter, self.radio_transmitters.on_remove)
+        self.bind_reflect_attributes(RadioTransmitter, self.radio_transmitters.on_reflect)
+        self.register_class(RadioReceiver, publish=None, subscribe="*")
+        self.bind_discover_instance(RadioReceiver, self.radio_receivers.on_discover)
+        self.bind_remove_instance(RadioReceiver, self.radio_receivers.on_remove)
+        self.bind_reflect_attributes(RadioReceiver, self.radio_receivers.on_reflect)
 
         self.register_class(LinkData, publish="*", subscribe=None)
 

@@ -1,9 +1,3 @@
-from .antenna import (
-    AntennaType,
-    Antenna,
-    ensure_antenna_indices,
-)
-
 from .base import (
     EmbeddedSystem,
     FrequencyBand,
@@ -33,6 +27,8 @@ from .manager import (
 
 from .handlers import (
     RadioEmissionHandler,
+    RadioReceiverHandler,
+    RadioTransmitterHandler,
 )
 
 from .frequency import (
@@ -56,9 +52,6 @@ def numba_warm_up() -> None:
 
 
 __all__ = [
-    "AntennaType",
-    "Antenna",
-    "ensure_antenna_indices",
     "EmbeddedSystem",
     "AntennaPatternTypeEnum32",
     "AntennaPatternVariantStruct",
@@ -71,6 +64,8 @@ __all__ = [
     "FreqHopTableType",
     "RadioManager",
     "RadioEmissionHandler",
+    "RadioReceiverHandler",
+    "RadioTransmitterHandler",
     "FrequencyBand",
     "FrequencyRange",
     "FrequencyHopTable",

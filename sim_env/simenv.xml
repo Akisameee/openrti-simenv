@@ -74,70 +74,6 @@
             </field>
         </fixedRecord>
         <fixedRecord>
-            <name>Antenna</name>
-            <encoding>HLAfixedRecord</encoding>
-            <field>
-                <name>idx</name>
-                <dataType>HLAinteger32BE</dataType>
-                <semantics>节点内天线索引</semantics>
-            </field>
-            <field>
-                <name>type</name>
-                <dataType>AntennaType</dataType>
-                <semantics>天线类型</semantics>
-            </field>
-            <field>
-                <name>attitude</name>
-                <dataType>Attitude</dataType>
-                <semantics>天线姿态</semantics>
-            </field>
-            <field>
-                <name>transmit_power</name>
-                <dataType>HLAfloat64BE</dataType>
-                <semantics>功率 (dBm)</semantics>
-            </field>
-            <field>
-                <name>max_gain</name>
-                <dataType>HLAfloat64BE</dataType>
-                <semantics>最大增益 (dBi)</semantics>
-            </field>
-            <field>
-                <name>min_gain</name>
-                <dataType>HLAfloat64BE</dataType>
-                <semantics>最小增益 (dBi)</semantics>
-            </field>
-            <field>
-                <name>azimuth_width</name>
-                <dataType>HLAfloat64BE</dataType>
-                <semantics>方位角主瓣宽度 (弧度制)</semantics>
-            </field>
-            <field>
-                <name>elevation_width</name>
-                <dataType>HLAfloat64BE</dataType>
-                <semantics>俯仰角主瓣宽度 (弧度制)</semantics>
-            </field>
-            <field>
-                <name>azimuth_decay</name>
-                <dataType>HLAfloat64BE</dataType>
-                <semantics>方位角旁瓣衰减因子</semantics>
-            </field>
-            <field>
-                <name>elevation_decay</name>
-                <dataType>HLAfloat64BE</dataType>
-                <semantics>俯仰角旁瓣衰减因子</semantics>
-            </field>
-            <field>
-                <name>freq_band</name>
-                <dataType>FrequencyBand</dataType>
-                <semantics>工作频段</semantics>
-            </field>
-            <field>
-                <name>target_uid</name>
-                <dataType>HLAinteger32BE</dataType>
-                <semantics>当前指向的目标节点ID</semantics>
-            </field>
-        </fixedRecord>
-        <fixedRecord>
             <name>OmniAntennaStruct</name>
             <encoding>HLAfixedRecord</encoding>
             <field>
@@ -256,6 +192,119 @@
     <objects>
         <objectClass>
             <name>HLAobjectRoot</name>
+            <objectClass>
+                <name>UnitData</name>
+                <attribute>
+                    <name>uid</name>
+                    <dataType>HLAinteger32BE</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>DivestAcquire</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>节点ID</semantics>
+                </attribute>
+                <attribute>
+                    <name>name</name>
+                    <dataType>HLAunicodeString</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>DivestAcquire</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>节点名称</semantics>
+                </attribute>
+                <attribute>
+                    <name>team</name>
+                    <dataType>Team</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>DivestAcquire</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>节点所属队伍</semantics>
+                </attribute>
+                <attribute>
+                    <name>type</name>
+                    <dataType>UnitType</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>DivestAcquire</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>节点类型</semantics>
+                </attribute>
+                <attribute>
+                    <name>state</name>
+                    <dataType>UnitState</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>DivestAcquire</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>节点状态</semantics>
+                </attribute>
+                <attribute>
+                    <name>protocol_type</name>
+                    <dataType>ProtocolType</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>DivestAcquire</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>链路协议类型</semantics>
+                </attribute>
+                <attribute>
+                    <name>pose</name>
+                    <dataType>Pose</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>DivestAcquire</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>节点位置姿态</semantics>
+                </attribute>
+                <attribute>
+                    <name>target</name>
+                    <dataType>Pose</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>DivestAcquire</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>节点目标</semantics>
+                </attribute>
+                <attribute>
+                    <name>txids</name>
+                    <dataType>HLAinteger32BEArray</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>DivestAcquire</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>节点发射机 ID</semantics>
+                </attribute>
+                <attribute>
+                    <name>rxids</name>
+                    <dataType>HLAinteger32BEArray</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>DivestAcquire</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>节点接收机 ID</semantics>
+                </attribute>
+            </objectClass>
             <objectClass>
                 <name>EmbeddedSystem</name>
                 <attribute>
@@ -398,108 +447,6 @@
                 </objectClass>
             </objectClass>
             <objectClass>
-                <name>UnitData</name>
-                <attribute>
-                    <name>uid</name>
-                    <dataType>HLAinteger32BE</dataType>
-                    <updateType>Static</updateType>
-                    <ownership>DivestAcquire</ownership>
-                    <sharing>PublishSubscribe</sharing>
-                    <dimensions>NA</dimensions>
-                    <transportation>HLAreliable</transportation>
-                    <order>Receive</order>
-                    <semantics>节点ID</semantics>
-                </attribute>
-                <attribute>
-                    <name>name</name>
-                    <dataType>HLAunicodeString</dataType>
-                    <updateType>Static</updateType>
-                    <ownership>DivestAcquire</ownership>
-                    <sharing>PublishSubscribe</sharing>
-                    <dimensions>NA</dimensions>
-                    <transportation>HLAreliable</transportation>
-                    <order>Receive</order>
-                    <semantics>节点名称</semantics>
-                </attribute>
-                <attribute>
-                    <name>team</name>
-                    <dataType>Team</dataType>
-                    <updateType>Static</updateType>
-                    <ownership>DivestAcquire</ownership>
-                    <sharing>PublishSubscribe</sharing>
-                    <dimensions>NA</dimensions>
-                    <transportation>HLAreliable</transportation>
-                    <order>Receive</order>
-                    <semantics>节点所属队伍</semantics>
-                </attribute>
-                <attribute>
-                    <name>type</name>
-                    <dataType>UnitType</dataType>
-                    <updateType>Static</updateType>
-                    <ownership>DivestAcquire</ownership>
-                    <sharing>PublishSubscribe</sharing>
-                    <dimensions>NA</dimensions>
-                    <transportation>HLAreliable</transportation>
-                    <order>Receive</order>
-                    <semantics>节点类型</semantics>
-                </attribute>
-                <attribute>
-                    <name>state</name>
-                    <dataType>UnitState</dataType>
-                    <updateType>Static</updateType>
-                    <ownership>DivestAcquire</ownership>
-                    <sharing>PublishSubscribe</sharing>
-                    <dimensions>NA</dimensions>
-                    <transportation>HLAreliable</transportation>
-                    <order>Receive</order>
-                    <semantics>节点状态</semantics>
-                </attribute>
-                <attribute>
-                    <name>protocol_type</name>
-                    <dataType>ProtocolType</dataType>
-                    <updateType>Static</updateType>
-                    <ownership>DivestAcquire</ownership>
-                    <sharing>PublishSubscribe</sharing>
-                    <dimensions>NA</dimensions>
-                    <transportation>HLAreliable</transportation>
-                    <order>Receive</order>
-                    <semantics>链路协议类型</semantics>
-                </attribute>
-                <attribute>
-                    <name>pose</name>
-                    <dataType>Pose</dataType>
-                    <updateType>Static</updateType>
-                    <ownership>DivestAcquire</ownership>
-                    <sharing>PublishSubscribe</sharing>
-                    <dimensions>NA</dimensions>
-                    <transportation>HLAreliable</transportation>
-                    <order>Receive</order>
-                    <semantics>节点位置姿态</semantics>
-                </attribute>
-                <attribute>
-                    <name>target</name>
-                    <dataType>Pose</dataType>
-                    <updateType>Static</updateType>
-                    <ownership>DivestAcquire</ownership>
-                    <sharing>PublishSubscribe</sharing>
-                    <dimensions>NA</dimensions>
-                    <transportation>HLAreliable</transportation>
-                    <order>Receive</order>
-                    <semantics>节点目标</semantics>
-                </attribute>
-                <attribute>
-                    <name>antennas</name>
-                    <dataType>AntennaArray</dataType>
-                    <updateType>Static</updateType>
-                    <ownership>DivestAcquire</ownership>
-                    <sharing>PublishSubscribe</sharing>
-                    <dimensions>NA</dimensions>
-                    <transportation>HLAreliable</transportation>
-                    <order>Receive</order>
-                    <semantics>节点天线</semantics>
-                </attribute>
-            </objectClass>
-            <objectClass>
                 <name>LinkData</name>
                 <attribute>
                     <name>name</name>
@@ -535,7 +482,7 @@
                     <semantics>目标节点ID</semantics>
                 </attribute>
                 <attribute>
-                    <name>from_antenna_idx</name>
+                    <name>from_txid</name>
                     <dataType>HLAinteger32BE</dataType>
                     <updateType>Static</updateType>
                     <ownership>DivestAcquire</ownership>
@@ -543,10 +490,10 @@
                     <dimensions>NA</dimensions>
                     <transportation>HLAreliable</transportation>
                     <order>Receive</order>
-                    <semantics>起始节点天线索引</semantics>
+                    <semantics>起始节点发射机 ID</semantics>
                 </attribute>
                 <attribute>
-                    <name>to_antenna_idx</name>
+                    <name>from_rxid</name>
                     <dataType>HLAinteger32BE</dataType>
                     <updateType>Static</updateType>
                     <ownership>DivestAcquire</ownership>
@@ -554,7 +501,29 @@
                     <dimensions>NA</dimensions>
                     <transportation>HLAreliable</transportation>
                     <order>Receive</order>
-                    <semantics>目标节点天线索引</semantics>
+                    <semantics>起始节点接收机 ID</semantics>
+                </attribute>
+                <attribute>
+                    <name>to_txid</name>
+                    <dataType>HLAinteger32BE</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>DivestAcquire</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>目标节点发射机 ID</semantics>
+                </attribute>
+                <attribute>
+                    <name>to_rxid</name>
+                    <dataType>HLAinteger32BE</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>DivestAcquire</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>目标节点接收机 ID</semantics>
                 </attribute>
                 <attribute>
                     <name>type</name>
@@ -697,7 +666,7 @@
                     <dataType>HLAinteger32BE</dataType>
                 </parameter>
                 <parameter>
-                    <name>from_antenna_idx</name>
+                    <name>from_txid</name>
                     <dataType>HLAinteger32BE</dataType>
                 </parameter>
                 <parameter>
@@ -743,7 +712,7 @@
                     <dataType>HLAinteger32BE</dataType>
                 </parameter>
                 <parameter>
-                    <name>from_antenna_idx</name>
+                    <name>from_txid</name>
                     <dataType>HLAinteger32BE</dataType>
                 </parameter>
                 <parameter>
@@ -902,58 +871,6 @@
                 </enumerator>
             </enumeratedData>
             <enumeratedData>
-                <name>AntennaType</name>
-                <representation>HLAinteger32BE</representation>
-                <enumerator>
-                    <name>BASE</name>
-                    <value>0</value>
-                </enumerator>
-                <enumerator>
-                    <name>TRANSCEIVER</name>
-                    <value>1</value>
-                </enumerator>
-                <enumerator>
-                    <name>OMNI</name>
-                    <value>2</value>
-                </enumerator>
-                <enumerator>
-                    <name>RADAR</name>
-                    <value>3</value>
-                </enumerator>
-                <enumerator>
-                    <name>JAMMER</name>
-                    <value>4</value>
-                </enumerator>
-            </enumeratedData>
-            <enumeratedData>
-                <name>AntennaPatternTypeEnum32</name>
-                <representation>HLAinteger32BE</representation>
-                <enumerator>
-                    <name>OmniDirectional</name>
-                    <value>0</value>
-                </enumerator>
-                <enumerator>
-                    <name>Beam</name>
-                    <value>1</value>
-                </enumerator>
-                <enumerator>
-                    <name>SphericalHarmonic</name>
-                    <value>2</value>
-                </enumerator>
-            </enumeratedData>
-            <enumeratedData>
-                <name>ReferenceSystemEnum8</name>
-                <representation>HLAinteger32BE</representation>
-                <enumerator>
-                    <name>WorldCoordinates</name>
-                    <value>1</value>
-                </enumerator>
-                <enumerator>
-                    <name>EntityCoordinates</name>
-                    <value>2</value>
-                </enumerator>
-            </enumeratedData>
-            <enumeratedData>
                 <name>UnitType</name>
                 <representation>HLAinteger32BE</representation>
                 <enumerator>
@@ -1030,6 +947,34 @@
                 </enumerator>
             </enumeratedData>
             <enumeratedData>
+                <name>AntennaPatternTypeEnum32</name>
+                <representation>HLAinteger32BE</representation>
+                <enumerator>
+                    <name>OmniDirectional</name>
+                    <value>0</value>
+                </enumerator>
+                <enumerator>
+                    <name>Beam</name>
+                    <value>1</value>
+                </enumerator>
+                <enumerator>
+                    <name>SphericalHarmonic</name>
+                    <value>2</value>
+                </enumerator>
+            </enumeratedData>
+            <enumeratedData>
+                <name>ReferenceSystemEnum8</name>
+                <representation>HLAinteger32BE</representation>
+                <enumerator>
+                    <name>WorldCoordinates</name>
+                    <value>1</value>
+                </enumerator>
+                <enumerator>
+                    <name>EntityCoordinates</name>
+                    <value>2</value>
+                </enumerator>
+            </enumeratedData>
+            <enumeratedData>
                 <name>LinkType</name>
                 <representation>HLAinteger32BE</representation>
                 <enumerator>
@@ -1044,20 +989,14 @@
         </enumeratedDataTypes>
         <arrayDataTypes>
             <arrayData>
-                <name>HLAfloat32BEArray</name>
-                <dataType>HLAfloat32BE</dataType>
-                <cardinality>Dynamic</cardinality>
-                <encoding>HLAvariableArray</encoding>
-            </arrayData>
-            <arrayData>
-                <name>AntennaArray</name>
-                <dataType>Antenna</dataType>
-                <cardinality>Dynamic</cardinality>
-                <encoding>HLAvariableArray</encoding>
-            </arrayData>
-            <arrayData>
                 <name>HLAinteger32BEArray</name>
                 <dataType>HLAinteger32BE</dataType>
+                <cardinality>Dynamic</cardinality>
+                <encoding>HLAvariableArray</encoding>
+            </arrayData>
+            <arrayData>
+                <name>HLAfloat32BEArray</name>
+                <dataType>HLAfloat32BE</dataType>
                 <cardinality>Dynamic</cardinality>
                 <encoding>HLAvariableArray</encoding>
             </arrayData>

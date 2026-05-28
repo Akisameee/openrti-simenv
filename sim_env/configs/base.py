@@ -29,16 +29,6 @@ FREQ_RANGES = [
     ),
 ]
 
-class AntennaConfig(BaseModel):
-    type: Optional[AntennaType] = Field(None)
-    attitude: Optional[Attitude] = Field(None)
-    max_gain: float = Field(5.0)
-    min_gain: float = Field(-13.5)
-    azimuth_width: float = Field(1.5)
-    elevation_width: float = Field(1.0)
-    azimuth_decay: float = Field(0.5)
-    elevation_decay: float = Field(0.5)
-
 class TeamConfig(BaseModel):
     link_update_interval: float = Field(10.0, description="链路更新间隔")
     heartbeat_interval: float = Field(5.0, description="心跳间隔")
@@ -60,8 +50,6 @@ class TeamConfig(BaseModel):
 
     jamming_duration: float = Field(10.0, description="干扰时长")
 
-    antenna_config: AntennaConfig = Field(default_factory=AntennaConfig, description="天线配置")
-    
     task_assign_interval: float = Field(20.0, description="任务分配间隔")
 
     model_config: ConfigDict = ConfigDict(arbitrary_types_allowed=True)
@@ -97,6 +85,8 @@ class SimulationConfig(BaseModel):
         Team.RED: TeamConfig(), Team.BLUE: TeamConfig()
     }, description="队伍配置")
     unit_datas: List[UnitData] = Field(default_factory=list, description="节点数据")
+    radio_transmitters: List[RadioTransmitter] = Field(default_factory=list, description="发射机数据")
+    radio_receivers: List[RadioReceiver] = Field(default_factory=list, description="接收机数据")
     link_datas: List[LinkData] = Field(default_factory=list, description="链路数据")
 
     max_comm_range: float = Field(10000.0, description="通信范围")
@@ -129,11 +119,6 @@ class SimulationConfig(BaseModel):
         max_topology_federate = len(Team)
         if self.n_topology_federate > max_topology_federate:
             self.n_topology_federate = max_topology_federate
-        for unit_data in self.unit_datas:
-            team_config = self.team_configs[unit_data.team]
-            for antenna in unit_data.antennas:
-                if antenna.type == AntennaType.OMNI:
-                    antenna.freq_band = team_config.networking_freq_band.model_copy()
         return self
 
 

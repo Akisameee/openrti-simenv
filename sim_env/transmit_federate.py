@@ -14,7 +14,13 @@ from .links.base import LinkData
 from .links.handlers import LinkDataHandler, LinkHandler
 from .links.link import Link
 from .messages import MessageType
-from .radios import RadioManager
+from .radios import (
+    RadioManager,
+    RadioReceiver,
+    RadioReceiverHandler,
+    RadioTransmitter,
+    RadioTransmitterHandler,
+)
 from .units import UnitData, UnitDataHandler
 
 if TYPE_CHECKING:
@@ -39,6 +45,8 @@ class TransmitFederate(HLAFederate):
         self.handle: Optional[FederateHandle] = None
 
         self.unit_datas: UnitDataHandler = UnitDataHandler()
+        self.radio_transmitters: RadioTransmitterHandler = RadioTransmitterHandler()
+        self.radio_receivers: RadioReceiverHandler = RadioReceiverHandler()
         self.link_datas: LinkDataHandler = LinkDataHandler(
             after_add=self.after_link_add,
             after_remove=self.after_link_remove
@@ -82,12 +90,9 @@ class TransmitFederate(HLAFederate):
     def _process_pending_transmit_requests(self) -> None:
         while self.pending_transmit_requests:
             request = self.pending_transmit_requests.popleft()
-            emissions: Dict[Tuple[int, int], RadioEmission] = {}
+            emissions: Dict[int, RadioEmission] = {}
 
-            links = self.links.get_endpoint_links(
-                request.from_uid,
-                request.from_antenna_idx,
-            )
+            links = self.links.get_endpoint_links(request.from_txid)
             if request.message_type in {MessageType.HEARTBEAT, MessageType.TOPOLOGY}:
                 for link in links:
                     if link.data.from_uid == request.from_uid:
@@ -119,6 +124,15 @@ class TransmitFederate(HLAFederate):
         self.bind_discover_instance(UnitData, self.unit_datas.on_discover)
         self.bind_remove_instance(UnitData, self.unit_datas.on_remove)
         self.bind_reflect_attributes(UnitData, self.unit_datas.on_reflect)
+
+        self.register_class(RadioTransmitter, publish=None, subscribe="*")
+        self.bind_discover_instance(RadioTransmitter, self.radio_transmitters.on_discover)
+        self.bind_remove_instance(RadioTransmitter, self.radio_transmitters.on_remove)
+        self.bind_reflect_attributes(RadioTransmitter, self.radio_transmitters.on_reflect)
+        self.register_class(RadioReceiver, publish=None, subscribe="*")
+        self.bind_discover_instance(RadioReceiver, self.radio_receivers.on_discover)
+        self.bind_remove_instance(RadioReceiver, self.radio_receivers.on_remove)
+        self.bind_reflect_attributes(RadioReceiver, self.radio_receivers.on_reflect)
 
         self.register_class(LinkData, publish="*", subscribe="*")
         self.bind_discover_instance(LinkData, self.link_datas.on_discover)

@@ -11,7 +11,7 @@ from ..base import CastType, ModulationType, ProtocolType
 from ..interactions import TransmitRequest
 from ..messages import HeartbeatMessage, MessageType, TopologyLink, TopologyMessage
 from ..mobility import Pose
-from ..radios import AntennaType, FrequencyBand
+from ..radios import FrequencyBand
 from ..units.base import UnitData, UnitType
 from .base import BaseTopologyManager
 
@@ -31,10 +31,7 @@ class SimpleTopologyManager(BaseTopologyManager):
         self._freq_pool_cache: Dict[str, List[FrequencyBand]] = {}
 
     def get_transceiver_count(self, unit_data: UnitData) -> int:
-        return sum(
-            1 for antenna in unit_data.antennas
-            if antenna.type == AntennaType.TRANSCEIVER
-        )
+        return max(0, min(len(unit_data.txids), len(unit_data.rxids)) - 1)
 
     def is_link_compatible(
         self,
@@ -229,7 +226,7 @@ class SimpleTopologyManager(BaseTopologyManager):
             TransmitRequest.model_construct_fast(
                 time=start_time,
                 from_uid=self.unit.data.uid,
-                from_antenna_idx=self.networking_antenna.idx,
+                from_txid=self.networking_txid,
                 to_uids=[],
                 cast_type=CastType.BROADCAST,
                 next_hops=[],

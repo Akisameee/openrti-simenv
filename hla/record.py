@@ -6,6 +6,8 @@ from rti1516e import (
 import xml.etree.ElementTree as ET
 from typing import Dict, Optional, Any, ClassVar, Type
 
+from pydantic import model_validator
+
 from .base import HLABaseModel
 from .annotation import (
     HLARecordAnnotation,
@@ -70,6 +72,47 @@ class HLAVariantRecord(HLABaseModel):
 
     discriminant: Any
     value: Any
+
+    @classmethod
+    def _normalize_discriminant(cls, discriminant: Any) -> Any:
+        data_type = cls.__hla_meta__.data_type
+        if isinstance(discriminant, data_type):
+            return discriminant
+        if isinstance(discriminant, str):
+            try:
+                return data_type[discriminant]
+            except KeyError:
+                return discriminant
+        try:
+            return data_type(discriminant)
+        except (TypeError, ValueError):
+            return discriminant
+
+    @classmethod
+    def _get_alternative(cls, discriminant: Any) -> HLAVariantAlternativeAnnotation:
+        alternative = cls.__hla_alternatives__.get(discriminant)
+        if alternative is not None:
+            return alternative
+        if hasattr(discriminant, "__int__"):
+            alternative = cls.__hla_alternatives__.get(int(discriminant))
+            if alternative is not None:
+                return alternative
+        raise ValueError(f"unsupported variant discriminant: {discriminant!r}")
+
+    @model_validator(mode="after")
+    def normalize_value(self) -> "HLAVariantRecord":
+        discriminant = self._normalize_discriminant(self.discriminant)
+        alternative = self._get_alternative(discriminant)
+        value_type = alternative.data_type
+        value = self.value
+        if not isinstance(value, value_type):
+            if isinstance(value, dict) and hasattr(value_type, "model_validate"):
+                value = value_type.model_validate(value)
+            else:
+                value = value_type(value)
+        self.set_attr_fast("discriminant", discriminant)
+        self.set_attr_fast("value", value)
+        return self
 
     @classmethod
     def __pydantic_init_subclass__(cls: Type["HLAVariantRecord"], **kwargs: Any):

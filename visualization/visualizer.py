@@ -485,8 +485,7 @@ class PygameVisualizer(MonitorFederate):
 
         flash_until = time.monotonic() + self.link_flash_duration
         for link_data in self.link_datas.get_endpoint_links(
-            emission.from_uid,
-            emission.from_antenna_idx,
+            emission.from_txid,
         ):
             self.link_flash_until[link_data.endpoint_pair] = flash_until
         self.dirty = True

@@ -1,16 +1,7 @@
-import logging
 import json
 
 from .base import *
 from sim_env.geos import AsterGDEMQuerier
-
-def get_antennas(n_band: int, antenna_kwargs: dict) -> List[Dict[str, Any]]:
-    return [
-        {
-            "type": AntennaType.TRANSCEIVER.name,
-            **antenna_kwargs
-        } for _ in range(n_band)
-    ]
 
 querier = AsterGDEMQuerier()
 def ensure_min_alt(position: Position, min_altitude: float) -> Position:

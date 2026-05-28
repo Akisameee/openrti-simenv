@@ -20,6 +20,12 @@ if TYPE_CHECKING:
 from hla import HLAFederate
 from .units import UnitData, UnitDataHandler, BaseUnit
 from .links import LinkData, LinkDataHandler
+from .radios import (
+    RadioReceiver,
+    RadioReceiverHandler,
+    RadioTransmitter,
+    RadioTransmitterHandler,
+)
 from .interactions import (
     TerminationEvent,
     SetWaypointRequest,
@@ -57,6 +63,12 @@ class UnitFederate(HLAFederate):
             after_add=self.after_unit_add,
             after_remove=self.after_unit_remove
         )
+        self.radio_transmitters: RadioTransmitterHandler = RadioTransmitterHandler(
+            after_add=self.after_transmitter_add,
+        )
+        self.radio_receivers: RadioReceiverHandler = RadioReceiverHandler(
+            after_add=self.after_receiver_add,
+        )
         self.units: Dict[int, BaseUnit] = {}
         
         self.barrier = barrier
@@ -80,6 +92,22 @@ class UnitFederate(HLAFederate):
     def after_unit_remove(self, unit_data: UnitData) -> None:
         if self.manages(unit_data):
             self.units.pop(unit_data.uid, None)
+
+    def after_transmitter_add(self, transmitter: RadioTransmitter) -> None:
+        if self.manages(transmitter.host_uid):
+            self.aquire_attr_ownership(
+                transmitter,
+                {"target_uid", "freq_band", "attitude"},
+                "request"
+            )
+
+    def after_receiver_add(self, receiver: RadioReceiver) -> None:
+        if self.manages(receiver.host_uid):
+            self.aquire_attr_ownership(
+                receiver,
+                {"target_uid", "freq_band", "attitude"},
+                "request"
+            )
     
     def add_unit(self, unit_data: UnitData) -> None:
         self.register_instance(unit_data)
@@ -95,6 +123,15 @@ class UnitFederate(HLAFederate):
         self.bind_discover_instance(UnitData, self.unit_datas.on_discover)
         self.bind_remove_instance(UnitData, self.unit_datas.on_remove)
         self.bind_reflect_attributes(UnitData, self.unit_datas.on_reflect)
+
+        self.register_class(RadioTransmitter, "*", "*")
+        self.bind_discover_instance(RadioTransmitter, self.radio_transmitters.on_discover)
+        self.bind_remove_instance(RadioTransmitter, self.radio_transmitters.on_remove)
+        self.bind_reflect_attributes(RadioTransmitter, self.radio_transmitters.on_reflect)
+        self.register_class(RadioReceiver, "*", "*")
+        self.bind_discover_instance(RadioReceiver, self.radio_receivers.on_discover)
+        self.bind_remove_instance(RadioReceiver, self.radio_receivers.on_remove)
+        self.bind_reflect_attributes(RadioReceiver, self.radio_receivers.on_reflect)
         
         self.register_interaction(TerminationEvent, publish=False, subscribe=True)
         self.bind_receive_interaction(TerminationEvent, TerminationEvent.on_receive)

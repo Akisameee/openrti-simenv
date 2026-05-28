@@ -60,16 +60,27 @@ class Link:
         """计算 SINR"""
         from_unit = self.from_unit if not reverse else self.to_unit
         to_unit = self.to_unit if not reverse else self.from_unit
-        from_antenna_idx = self.data.to_antenna_idx if reverse else self.data.from_antenna_idx
-        to_antenna_idx = self.data.from_antenna_idx if reverse else self.data.to_antenna_idx
+        from_txid = self.data.to_txid if reverse else self.data.from_txid
+        to_rxid = self.data.from_rxid if reverse else self.data.to_rxid
+        transmitter = self.federate.radio_transmitters.get_radio(from_txid)
+        receiver = self.federate.radio_receivers.get_radio(to_rxid)
+        if transmitter is None or receiver is None:
+            raise ValueError(
+                f"missing radio endpoint for link {from_unit.uid}:{from_txid} -> {to_unit.uid}:{to_rxid}"
+            )
+        if transmitter.host_uid != from_unit.uid:
+            raise ValueError(f"transmitter {from_txid} does not belong to unit {from_unit.uid}")
+        if receiver.host_uid != to_unit.uid:
+            raise ValueError(f"receiver {to_rxid} does not belong to unit {to_unit.uid}")
         return self.radio_manager.get_sinr(
             from_unit,
             to_unit,
-            from_antenna_idx,
-            to_antenna_idx,
+            transmitter,
+            receiver,
             self.data.path_loss,
             emission,
             self.federate.unit_datas.uid_map,
+            self.federate.radio_transmitters,
         )
 
     def get_propagation_delay(self) -> float:
@@ -81,15 +92,14 @@ class Link:
     def get_emission(
         self,
         packet: "TransmitRequest",
-        emissions: Dict[Tuple[int, int], "RadioEmission"],
+        emissions: Dict[int, "RadioEmission"],
         reverse: bool = False,
     ) -> "RadioEmission":
-        from_antenna_idx = (
-            self.data.to_antenna_idx if reverse
-            else self.data.from_antenna_idx
+        from_txid = (
+            self.data.to_txid if reverse
+            else self.data.from_txid
         )
-        key = (packet.from_uid, from_antenna_idx)
-        emission = emissions.get(key)
+        emission = emissions.get(from_txid)
         if emission is not None:
             return emission
 
@@ -101,10 +111,10 @@ class Link:
             start_time=packet.time,
             end_time=packet.time + transmit_duration,
             from_uid=packet.from_uid,
-            from_antenna_idx=from_antenna_idx,
+            from_txid=from_txid,
             freq_band=self.data.freq_band,
         )
-        emissions[key] = emission
+        emissions[from_txid] = emission
         self.federate.queue_radio_emission(emission)
         self.federate.send(emission)
         return emission

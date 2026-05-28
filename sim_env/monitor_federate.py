@@ -23,6 +23,12 @@ from .base import Team
 from .mobility import Pose
 from .configs import SimulationConfig
 from .units import UnitData, UnitType, UnitDataHandler
+from .radios import (
+    RadioReceiver,
+    RadioReceiverHandler,
+    RadioTransmitter,
+    RadioTransmitterHandler,
+)
 from .unit_federate import UnitFederate
 from .mobility_federate import MobilityFederate
 from .links import LinkData, LinkDataHandler
@@ -61,6 +67,12 @@ class MonitorFederate(HLAFederate):
     
         self.federates: Dict[str, HLAFederateInstance] = {}
         self.unit_datas: UnitDataHandler = UnitDataHandler(config.unit_datas)
+        self.radio_transmitters: RadioTransmitterHandler = RadioTransmitterHandler(
+            config.radio_transmitters
+        )
+        self.radio_receivers: RadioReceiverHandler = RadioReceiverHandler(
+            config.radio_receivers
+        )
         self.link_datas: LinkDataHandler = LinkDataHandler(config.link_datas)
 
         self.paused: bool = True
@@ -114,6 +126,20 @@ class MonitorFederate(HLAFederate):
         self.divest_attr_ownership(data, "*", "if-wanted")
         self.link_datas[data._instance_handle] = data
 
+    def add_transmitter(self, data: RadioTransmitter) -> None:
+        self.register_instance(data)
+        logging.debug("注册发射机实例: %s:%s (%s)", data.host_uid, data.txid, data._instance_handle)
+        data.sync_attrs(self.ambassador, "*")
+        self.divest_attr_ownership(data, "*", "if-wanted")
+        self.radio_transmitters[data._instance_handle] = data
+
+    def add_receiver(self, data: RadioReceiver) -> None:
+        self.register_instance(data)
+        logging.debug("注册接收机实例: %s:%s (%s)", data.host_uid, data.rxid, data._instance_handle)
+        data.sync_attrs(self.ambassador, "*")
+        self.divest_attr_ownership(data, "*", "if-wanted")
+        self.radio_receivers[data._instance_handle] = data
+
     def _rti_register(self) -> None:
         self.register_class(UnitData, "*", "*")
         self.bind_discover_instance(UnitData, self.unit_datas.on_discover)
@@ -123,6 +149,14 @@ class MonitorFederate(HLAFederate):
         self.bind_discover_instance(LinkData, self.link_datas.on_discover)
         self.bind_remove_instance(LinkData, self.link_datas.on_remove)
         self.bind_reflect_attributes(LinkData, self.link_datas.on_reflect)
+        self.register_class(RadioTransmitter, "*", "*")
+        self.bind_discover_instance(RadioTransmitter, self.radio_transmitters.on_discover)
+        self.bind_remove_instance(RadioTransmitter, self.radio_transmitters.on_remove)
+        self.bind_reflect_attributes(RadioTransmitter, self.radio_transmitters.on_reflect)
+        self.register_class(RadioReceiver, "*", "*")
+        self.bind_discover_instance(RadioReceiver, self.radio_receivers.on_discover)
+        self.bind_remove_instance(RadioReceiver, self.radio_receivers.on_remove)
+        self.bind_reflect_attributes(RadioReceiver, self.radio_receivers.on_reflect)
 
         self.register_interaction(SetWaypointRequest, publish=True, subscribe=False)
         self.register_interaction(AddWaypointRequest, publish=True, subscribe=False)
@@ -201,6 +235,10 @@ class MonitorFederate(HLAFederate):
 
         for unit_data in self.config.unit_datas:
             self.add_unit(unit_data)
+        for transmitter in self.config.radio_transmitters:
+            self.add_transmitter(transmitter)
+        for receiver in self.config.radio_receivers:
+            self.add_receiver(receiver)
         # for link_data in self.config.link_datas:
         #     self.add_link(link_data)
 

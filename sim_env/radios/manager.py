@@ -6,11 +6,13 @@ if TYPE_CHECKING:
     from ..interactions import RadioEmission, TransmitRequest
     from .base import FrequencyBand
     from .frequency import FrequencyRange
+    from .handlers import RadioTransmitterHandler
+    from .receiver import RadioReceiver
+    from .transmitter import RadioTransmitter
 
 from ..base import *
 from ..geos import AsterGDEMQuerier, geod
 from .core import *
-from .antenna import Antenna
 from .handlers import RadioEmissionHandler
 
 
@@ -53,17 +55,18 @@ class RadioManager:
             raise ValueError("radio_propagation_speed_mps must be positive")
         return from_pos.distance(to_pos) / self.radio_propagation_speed_mps
 
-    def get_interference_antennas(
+    def get_interference_transmitters(
         self,
         signal: "RadioEmission",
         unit_datas: Dict[int, "UnitData"],
-    ) -> List[Tuple["UnitData", Antenna, "RadioEmission"]]:
+        radio_transmitters: "RadioTransmitterHandler",
+    ) -> List[Tuple["UnitData", "RadioTransmitter", "RadioEmission"]]:
         self.active_emissions.prune_before(signal.start_time)
-        antennas: List[Tuple["UnitData", Antenna, "RadioEmission"]] = []
+        transmitters: List[Tuple["UnitData", "RadioTransmitter", "RadioEmission"]] = []
         for emission in self.active_emissions.iter_overlapping(signal):
             if (
                 emission.from_uid == signal.from_uid
-                and emission.from_antenna_idx == signal.from_antenna_idx
+                and emission.from_txid == signal.from_txid
             ):
                 continue
             if emission.end_time <= signal.start_time:
@@ -71,44 +74,45 @@ class RadioManager:
             unit_data = unit_datas.get(emission.from_uid)
             if unit_data is None:
                 continue
-            # if emission.from_antenna_idx < 0 or emission.from_antenna_idx >= len(unit_data.antennas):
-            #     continue
-            antennas.append((unit_data, unit_data.antennas[emission.from_antenna_idx], emission))
-        return antennas
+            transmitter = radio_transmitters.get_radio(emission.from_txid)
+            if transmitter is None:
+                continue
+            if transmitter.host_uid != emission.from_uid:
+                continue
+            transmitters.append((unit_data, transmitter, emission))
+        return transmitters
 
     def get_sinr(
         self,
         from_unit: 'UnitData',
         to_unit: 'UnitData',
-        from_antenna_idx: int,
-        to_antenna_idx: int,
+        transmitter: "RadioTransmitter",
+        receiver: "RadioReceiver",
         signal_path_loss_db: Optional[float] = None,
         signal: Optional["RadioEmission"] = None,
         unit_datas: Optional[Dict[int, "UnitData"]] = None,
+        radio_transmitters: Optional["RadioTransmitterHandler"] = None,
     ) -> float:
         """计算 SINR"""
-        if signal is None or unit_datas is None:
-            raise ValueError("signal and unit_datas are required for SINR calculation")
+        if signal is None or unit_datas is None or radio_transmitters is None:
+            raise ValueError("signal, unit_datas and radio_transmitters are required for SINR calculation")
         signal_freq = signal.freq_band.midpoint
-        from_antenna = from_unit.antennas[from_antenna_idx]
-        to_antenna = to_unit.antennas[to_antenna_idx]
-        # 计算信号功率/路损
-        signal_tx_power_dbm = from_antenna.get_tx_power(from_unit.pose, to_unit.pose)
-        signal_rx_gain_db = to_antenna.get_rx_gain(from_unit.pose, to_unit.pose)
+        signal_tx_power_dbm = transmitter.get_tx_power(from_unit.pose, to_unit.pose)
+        signal_rx_gain_db = receiver.get_rx_gain(from_unit.pose, to_unit.pose)
         if signal_path_loss_db is None:
             signal_path_loss_db = self.get_path_loss(from_unit.pose, to_unit.pose, signal_freq)
 
         # 获取干扰单元
-        interf_antennas = self.get_interference_antennas(signal, unit_datas)
+        interf_transmitters = self.get_interference_transmitters(signal, unit_datas, radio_transmitters)
         interf_tx_powers_dbm, interf_path_losses_db, interf_rx_gains_db, interf_power_factors = [], [], [], []
-        for interf_unit, interf_antenna, interf_emission in interf_antennas:
+        for interf_unit, interf_transmitter, interf_emission in interf_transmitters:
             interf_freq = interf_emission.freq_band.midpoint
             overlap_ratio = interf_emission.freq_band.overlap_ratio(signal.freq_band)
             if overlap_ratio <= 0.0:
                 continue
-            interf_tx_power_dbm = interf_antenna.get_tx_power(interf_unit.pose, to_unit.pose)
+            interf_tx_power_dbm = interf_transmitter.get_tx_power(interf_unit.pose, to_unit.pose)
             interf_tx_powers_dbm.append(interf_tx_power_dbm)
-            interf_rx_gain_db = to_antenna.get_rx_gain(interf_unit.pose, to_unit.pose)
+            interf_rx_gain_db = receiver.get_rx_gain(interf_unit.pose, to_unit.pose)
             interf_rx_gains_db.append(interf_rx_gain_db)
             interf_path_loss_db = self.get_path_loss(interf_unit.pose, to_unit.pose, interf_freq)
             interf_path_losses_db.append(interf_path_loss_db)
@@ -126,15 +130,16 @@ class RadioManager:
         )
         
         interf_str = ""
-        for (u, antenna, _), tx_p, rx_g, pl in zip(
-            interf_antennas,
+        for (u, interf_transmitter, interf_emission), tx_p, rx_g, pl in zip(
+            interf_transmitters,
             interf_tx_powers_dbm,
             interf_rx_gains_db,
             interf_path_losses_db,
         ):
+            overlap_ratio = interf_emission.freq_band.overlap_ratio(signal.freq_band)
             interf_str += (
                 f"[INTERF {u.name}] "
-                f"antenna: {antenna.idx}, "
+                f"txid: {interf_transmitter.txid}, "
                 f"tx_power: {tx_p:.3f}(dBm), "
                 f"rx_gain: {rx_g:.3f}(dB), "
                 f"path_loss: {pl:.3f}(dB), "

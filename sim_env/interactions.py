@@ -120,7 +120,7 @@ LinkFederateProtocol = TransmitFederateProtocol
 class TransmitRequest(HLAInteraction, meta_field=HLAInteractionClassAnnotation(order="TimeStamp")):
     time: Annotated[float, HLAParameterAnnotation(HLAfloat64BE)]
     from_uid: Annotated[int, HLAParameterAnnotation(HLAinteger32BE)]
-    from_antenna_idx: Annotated[int, HLAParameterAnnotation(HLAinteger32BE)]
+    from_txid: Annotated[int, HLAParameterAnnotation(HLAinteger32BE)]
     to_uids: Annotated[List[int], HLAParameterAnnotation(HLAvariableArray[HLAinteger32BE])]
     cast_type: Annotated[CastType, HLAParameterAnnotation(CastType)]
     next_hops: Annotated[List[int], HLAParameterAnnotation(HLAvariableArray[HLAinteger32BE])]
@@ -141,7 +141,7 @@ class RadioEmission(HLAInteraction, meta_field=HLAInteractionClassAnnotation(ord
     start_time: Annotated[float, HLAParameterAnnotation(HLAfloat64BE)]
     end_time: Annotated[float, HLAParameterAnnotation(HLAfloat64BE)]
     from_uid: Annotated[int, HLAParameterAnnotation(HLAinteger32BE)]
-    from_antenna_idx: Annotated[int, HLAParameterAnnotation(HLAinteger32BE)]
+    from_txid: Annotated[int, HLAParameterAnnotation(HLAinteger32BE)]
     freq_band: Annotated[FrequencyBand, HLAParameterAnnotation(FrequencyBand)]
 
     @classmethod
