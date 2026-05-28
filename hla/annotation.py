@@ -60,6 +60,7 @@ class HLAParameterAnnotation(HLAAnnotation):
 
 
 HLARecordEncodingType = Literal["HLAfixedRecord"]
+HLAVariantRecordEncodingType = Literal["HLAvariantRecord"]
 HLAvariableArrayEncodingType = Literal["HLAvariableArray"]
 
 
@@ -73,6 +74,23 @@ class HLARecordAnnotation(HLAAnnotation):
 class HLARecordFieldAnnotation(HLAAnnotation):
     data_type: Type[HLADataType]
     semantics: Optional[str] = None
+
+
+@dataclass
+class HLAVariantRecordAnnotation(HLAAnnotation):
+    discriminant: str
+    data_type: Type[HLADataType]
+    encoding: HLAVariantRecordEncodingType = "HLAvariantRecord"
+    semantics: Optional[str] = None
+
+
+@dataclass
+class HLAVariantAlternativeAnnotation(HLAAnnotation):
+    name: str
+    data_type: Type[HLADataType]
+    enumerator: Optional[str] = None
+    semantics: Optional[str] = None
+
 
 HLAVariableArrayCardinalityType = Literal["Dynamic"]
 

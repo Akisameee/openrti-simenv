@@ -3,6 +3,9 @@ from functools import cached_property
 from typing import Annotated
 
 from hla import (
+    HLAObject,
+    HLAObjectClassAnnotation,
+    HLAAttributeAnnotation,
     HLAFixedRecord,
     HLARecordAnnotation,
     HLARecordFieldAnnotation,
@@ -11,6 +14,16 @@ from hla import (
 
 from sim_env.mobility import *
 from sim_env.utils import NamedEnumMixin
+
+
+class EmbeddedSystem(HLAObject, meta_field=HLAObjectClassAnnotation(
+    semantics="依附于宿主平台的嵌入式系统"
+)):
+    host_uid: Annotated[int, HLAAttributeAnnotation(
+        HLAinteger32BE,
+        order="Receive",
+        semantics="宿主平台 UID"
+    )]
 
 
 class FrequencyBand(HLAFixedRecord, meta_field=HLARecordAnnotation()):

@@ -1,9 +1,9 @@
 from enum import IntEnum
-from typing import Type
+from typing import List, Tuple, Type, cast
 
 from .array import VariableArrayCodec
 from .base import EnumCodec, HLACodec
-from .record import FlatRecordCodec, RecordCodec
+from .record import FixedRecordCodec, FlatRecordCodec, VariantRecordCodec, WireValueCodec
 from ..types.array import HLAvariableArray
 from ..types.base import HLADataType, HLAPrimitiveDataType
 
@@ -48,6 +48,18 @@ def _compile_codec(data_type: HLADataTypeClass) -> HLACodec:
         item_codec = compile_codec(data_type._item_type)
         return VariableArrayCodec(data_type, item_codec)
 
+    variant_meta = getattr(data_type, "__hla_variant_meta__", None)
+    if variant_meta is not None:
+        alternatives = {
+            discriminant: compile_codec(alternative.data_type)
+            for discriminant, alternative in data_type.__hla_alternatives__.items()
+        }
+        return VariantRecordCodec(
+            data_type,
+            compile_codec(variant_meta.data_type),
+            alternatives,
+        )
+
     attr_metas = getattr(data_type, "__hla_attr_metas__", None)
     if attr_metas is not None:
         fields = [
@@ -55,7 +67,10 @@ def _compile_codec(data_type: HLADataTypeClass) -> HLACodec:
             for field_name, meta in attr_metas.items()
         ]
         if all(field_codec.fixed_size is not None for _, field_codec in fields):
-            return FlatRecordCodec(data_type, fields)
-        return RecordCodec(data_type, fields)
+            return FlatRecordCodec(
+                data_type,
+                cast(List[Tuple[str, WireValueCodec]], fields),
+            )
+        return FixedRecordCodec(data_type, fields)
 
     raise TypeError(f"unsupported HLA codec type: {data_type}")

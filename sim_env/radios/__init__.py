@@ -5,8 +5,14 @@ from .antenna import (
 )
 
 from .base import (
+    EmbeddedSystem,
     FrequencyBand,
     FreqHopTableType,
+)
+
+from .transmitter import (
+    BeamAntennaPatternData,
+    RadioTransmitter,
 )
 
 from .manager import (
@@ -41,6 +47,9 @@ __all__ = [
     "AntennaType",
     "Antenna",
     "ensure_antenna_indices",
+    "EmbeddedSystem",
+    "BeamAntennaPatternData",
+    "RadioTransmitter",
     "FreqHopTableType",
     "RadioManager",
     "RadioEmissionHandler",

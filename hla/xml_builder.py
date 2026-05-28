@@ -25,6 +25,7 @@ class FOMRegistry:
     interactions: Dict[str, Type[FOMRegisterable]] = {}
     enums: Dict[str, Type[FOMRegisterable]] = {}
     arrays: Dict[str, Type[FOMRegisterable]] = {}
+    variants: Dict[str, Type[FOMRegisterable]] = {}
     
     @classmethod
     def generate_xml(cls: "FOMRegistry", file_path: Path) -> None:
@@ -35,6 +36,7 @@ class FOMRegistry:
         })
         
         cls.generate_records(fom_root)
+        cls.generate_variants(fom_root)
         cls.generate_objects(fom_root)
         cls.generate_interactions(fom_root)
 
@@ -52,6 +54,13 @@ class FOMRegistry:
         records_root = ET.SubElement(root, "fixedRecordDataTypes")
         for name, rec_model in cls.records.items():
             rec_model.fom_register(records_root)
+
+    @classmethod
+    def generate_variants(cls: "FOMRegistry", root: ET.Element) -> None:
+        if not cls.variants: return
+        variants_root = ET.SubElement(root, "variantRecordDataTypes")
+        for name, variant_model in cls.variants.items():
+            variant_model.fom_register(variants_root)
 
         
     @classmethod

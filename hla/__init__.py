@@ -14,7 +14,9 @@ from .annotation import (
     HLAInteractionClassAnnotation,
     HLAParameterAnnotation,
     HLARecordAnnotation,
-    HLARecordFieldAnnotation
+    HLARecordFieldAnnotation,
+    HLAVariantAlternativeAnnotation,
+    HLAVariantRecordAnnotation,
 )
 
 from .types import (
@@ -33,7 +35,8 @@ from .federate import (
 )
 
 from .record import (
-    HLAFixedRecord
+    HLAFixedRecord,
+    HLAVariantRecord,
 )
 
 from .object import (
@@ -65,6 +68,8 @@ __all__ = [
     "HLAParameterAnnotation",
     "HLARecordAnnotation",
     "HLARecordFieldAnnotation",
+    "HLAVariantAlternativeAnnotation",
+    "HLAVariantRecordAnnotation",
     
     "HLADataType",
     "HLAinteger32BE",
@@ -77,6 +82,7 @@ __all__ = [
 
     "HLAFederate",
     "HLAFixedRecord",
+    "HLAVariantRecord",
     "HLAObject",
     "HLAInteraction",
     "HLAInteractionHandler",

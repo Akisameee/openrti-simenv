@@ -137,10 +137,110 @@
                 <semantics>当前指向的目标节点ID</semantics>
             </field>
         </fixedRecord>
+        <fixedRecord>
+            <name>BeamAntennaPatternData</name>
+            <encoding>HLAfixedRecord</encoding>
+            <field>
+                <name>attitude</name>
+                <dataType>Attitude</dataType>
+                <semantics>天线姿态</semantics>
+            </field>
+            <field>
+                <name>max_gain</name>
+                <dataType>HLAfloat64BE</dataType>
+                <semantics>最大增益 (dBi)</semantics>
+            </field>
+            <field>
+                <name>min_gain</name>
+                <dataType>HLAfloat64BE</dataType>
+                <semantics>最小增益 (dBi)</semantics>
+            </field>
+            <field>
+                <name>azimuth_width</name>
+                <dataType>HLAfloat64BE</dataType>
+                <semantics>方位角主瓣宽度 (弧度制)</semantics>
+            </field>
+            <field>
+                <name>elevation_width</name>
+                <dataType>HLAfloat64BE</dataType>
+                <semantics>俯仰角主瓣宽度 (弧度制)</semantics>
+            </field>
+            <field>
+                <name>azimuth_decay</name>
+                <dataType>HLAfloat64BE</dataType>
+                <semantics>方位角旁瓣衰减因子</semantics>
+            </field>
+            <field>
+                <name>elevation_decay</name>
+                <dataType>HLAfloat64BE</dataType>
+                <semantics>俯仰角旁瓣衰减因子</semantics>
+            </field>
+        </fixedRecord>
     </fixedRecordDataTypes>
     <objects>
         <objectClass>
             <name>HLAobjectRoot</name>
+            <objectClass>
+                <name>EmbeddedSystem</name>
+                <attribute>
+                    <name>host_uid</name>
+                    <dataType>HLAinteger32BE</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>DivestAcquire</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>宿主平台 UID</semantics>
+                </attribute>
+                <objectClass>
+                    <name>RadioTransmitter</name>
+                    <attribute>
+                        <name>radio_index</name>
+                        <dataType>HLAinteger32BE</dataType>
+                        <updateType>Static</updateType>
+                        <ownership>DivestAcquire</ownership>
+                        <sharing>PublishSubscribe</sharing>
+                        <dimensions>NA</dimensions>
+                        <transportation>HLAreliable</transportation>
+                        <order>Receive</order>
+                        <semantics>宿主平台内 radio 编号</semantics>
+                    </attribute>
+                    <attribute>
+                        <name>freq_band</name>
+                        <dataType>FrequencyBand</dataType>
+                        <updateType>Static</updateType>
+                        <ownership>DivestAcquire</ownership>
+                        <sharing>PublishSubscribe</sharing>
+                        <dimensions>NA</dimensions>
+                        <transportation>HLAreliable</transportation>
+                        <order>Receive</order>
+                        <semantics>工作频段</semantics>
+                    </attribute>
+                    <attribute>
+                        <name>transmitted_power</name>
+                        <dataType>HLAfloat64BE</dataType>
+                        <updateType>Static</updateType>
+                        <ownership>DivestAcquire</ownership>
+                        <sharing>PublishSubscribe</sharing>
+                        <dimensions>NA</dimensions>
+                        <transportation>HLAreliable</transportation>
+                        <order>Receive</order>
+                        <semantics>平均发射功率 (dBm)</semantics>
+                    </attribute>
+                    <attribute>
+                        <name>antenna_pattern_data</name>
+                        <dataType>BeamAntennaPatternDataArray</dataType>
+                        <updateType>Static</updateType>
+                        <ownership>DivestAcquire</ownership>
+                        <sharing>PublishSubscribe</sharing>
+                        <dimensions>NA</dimensions>
+                        <transportation>HLAreliable</transportation>
+                        <order>Receive</order>
+                        <semantics>天线方向图数据</semantics>
+                    </attribute>
+                </objectClass>
+            </objectClass>
             <objectClass>
                 <name>UnitData</name>
                 <attribute>
@@ -759,6 +859,12 @@
             </enumeratedData>
         </enumeratedDataTypes>
         <arrayDataTypes>
+            <arrayData>
+                <name>BeamAntennaPatternDataArray</name>
+                <dataType>BeamAntennaPatternData</dataType>
+                <cardinality>Dynamic</cardinality>
+                <encoding>HLAvariableArray</encoding>
+            </arrayData>
             <arrayData>
                 <name>AntennaArray</name>
                 <dataType>Antenna</dataType>
