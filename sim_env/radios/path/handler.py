@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Callable, Dict, Iterable, List, Optional, Set,
 
 from hla import HLAFederate
 
-from .base import LinkData, LinkKey, RxPathKey
+from .base import RadioPath, RadioPathKey, RadioRxPathKey
 from ..base import FrequencyBand
 from ..frequency_index import FrequencyTileIndex
 from ...utils import LRUContainer
@@ -17,41 +17,41 @@ if TYPE_CHECKING:
     from ..frequency import FrequencyRange
 
 
-class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
+class RadioPathHandler(MutableMapping[ObjectInstanceHandle, Optional[RadioPath]]):
     def __init__(
         self,
-        link_datas: Iterable[LinkData] = (),
+        radio_paths: Iterable[RadioPath] = (),
         after_discover: Optional[Callable[[ObjectInstanceHandle], None]] = None,
-        after_add: Optional[Callable[[LinkData], None]] = None,
-        after_reflect: Optional[Callable[[LinkData], None]] = None,
-        after_remove: Optional[Callable[[LinkData], None]] = None,
+        after_add: Optional[Callable[[RadioPath], None]] = None,
+        after_reflect: Optional[Callable[[RadioPath], None]] = None,
+        after_remove: Optional[Callable[[RadioPath], None]] = None,
         freq_ranges: Iterable["FrequencyRange"] = (),
     ):
         super().__init__()
-        self._data: Dict[ObjectInstanceHandle, Optional[LinkData]] = {}
-        self.key_map: Dict[LinkKey, LinkData] = {}
-        self.freq_index: FrequencyTileIndex[LinkData] = FrequencyTileIndex(freq_ranges=freq_ranges)
-        self.rx_endpoint_map: Dict[int, Dict[int, List[LinkData]]] = defaultdict(lambda: defaultdict(list))
-        self.rx_path_map: Dict[RxPathKey, LinkData] = {}
+        self._data: Dict[ObjectInstanceHandle, Optional[RadioPath]] = {}
+        self.key_map: Dict[RadioPathKey, RadioPath] = {}
+        self.freq_index: FrequencyTileIndex[RadioPath] = FrequencyTileIndex(freq_ranges=freq_ranges)
+        self.rx_endpoint_map: Dict[int, Dict[int, List[RadioPath]]] = defaultdict(lambda: defaultdict(list))
+        self.rx_path_map: Dict[RadioRxPathKey, RadioPath] = {}
         self._updated_lru: LRUContainer[ObjectInstanceHandle] = LRUContainer()
         self.after_discover = after_discover
         self.after_add = after_add
         self.after_reflect = after_reflect
         self.after_remove = after_remove
-        for link_data in link_datas:
-            if link_data._instance_handle is not None:
-                self[link_data._instance_handle] = link_data
+        for radio_path in radio_paths:
+            if radio_path._instance_handle is not None:
+                self[radio_path._instance_handle] = radio_path
 
-    def __getitem__(self, key: Union[ObjectInstanceHandle, LinkKey]) -> Optional[LinkData]:
+    def __getitem__(self, key: Union[ObjectInstanceHandle, RadioPathKey]) -> Optional[RadioPath]:
         if isinstance(key, ObjectInstanceHandle):
             return self._data[key]
         if isinstance(key, tuple) and len(key) == 3:
             return self.key_map.get(key)
         raise KeyError("Key must be an ObjectInstanceHandle or link key")
 
-    def __setitem__(self, key: ObjectInstanceHandle, value: Optional[LinkData]) -> None:
-        if value is not None and not isinstance(value, LinkData):
-            raise ValueError("Value must be an instance of LinkData or None")
+    def __setitem__(self, key: ObjectInstanceHandle, value: Optional[RadioPath]) -> None:
+        if value is not None and not isinstance(value, RadioPath):
+            raise ValueError("Value must be an instance of RadioPath or None")
         old_value = self._data.get(key)
         if old_value is not None:
             self._unindex_link(old_value)
@@ -61,9 +61,9 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
             self._index_link(value)
 
     def __delitem__(self, key: ObjectInstanceHandle) -> None:
-        link_data = self._data.get(key)
-        if link_data is not None:
-            self._unindex_link(link_data)
+        radio_path = self._data.get(key)
+        if radio_path is not None:
+            self._unindex_link(radio_path)
         self._updated_lru.remove(key)
         del self._data[key]
 
@@ -76,47 +76,47 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
     def values(self):
         return self._data.values()
 
-    def get_least_recent_updated(self) -> Optional[LinkData]:
+    def get_least_recent_updated(self) -> Optional[RadioPath]:
         for _ in range(len(self._updated_lru)):
             handle = self._updated_lru.get_least_recent()
             if handle is None:
                 return None
             self._updated_lru.set_used(handle)
-            link_data = self._data.get(handle)
-            if link_data is not None:
-                return link_data
+            radio_path = self._data.get(handle)
+            if radio_path is not None:
+                return radio_path
         return None
 
     @staticmethod
-    def get_key(link_data: LinkData) -> LinkKey:
-        return link_data.key
+    def get_key(radio_path: RadioPath) -> RadioPathKey:
+        return radio_path.key
 
     @cached_property
     def _index_attr_handles(self) -> frozenset[AttributeHandle]:
         return frozenset({
-            LinkData._attrs_to_handles["from_uid"],
-            LinkData._attrs_to_handles["to_uid"],
-            LinkData._attrs_to_handles["from_rxid"],
-            LinkData._attrs_to_handles["to_rxid"],
-            LinkData._attrs_to_handles["freq_band"],
+            RadioPath._attrs_to_handles["from_uid"],
+            RadioPath._attrs_to_handles["to_uid"],
+            RadioPath._attrs_to_handles["from_rxid"],
+            RadioPath._attrs_to_handles["to_rxid"],
+            RadioPath._attrs_to_handles["freq_band"],
         })
 
     def _index_attrs_changed(self, attr_values: Dict[AttributeHandle, bytes]) -> bool:
         return any(handle in attr_values for handle in self._index_attr_handles)
 
-    def _index_rx_endpoint(self, rxid: Optional[int], peer_uid: int, link_data: LinkData) -> None:
+    def _index_rx_endpoint(self, rxid: Optional[int], peer_uid: int, radio_path: RadioPath) -> None:
         if rxid is None:
             return
         links = self.rx_endpoint_map[rxid][peer_uid]
-        if link_data not in links:
-            links.append(link_data)
-        self.rx_path_map[(rxid, peer_uid, link_data.freq_band.__tuple__())] = link_data
+        if radio_path not in links:
+            links.append(radio_path)
+        self.rx_path_map[(rxid, peer_uid, radio_path.freq_band.__tuple__())] = radio_path
 
-    def _unindex_rx_endpoint(self, rxid: Optional[int], peer_uid: int, link_data: LinkData) -> None:
+    def _unindex_rx_endpoint(self, rxid: Optional[int], peer_uid: int, radio_path: RadioPath) -> None:
         if rxid is None:
             return
-        path_key = (rxid, peer_uid, link_data.freq_band.__tuple__())
-        if self.rx_path_map.get(path_key) is link_data:
+        path_key = (rxid, peer_uid, radio_path.freq_band.__tuple__())
+        if self.rx_path_map.get(path_key) is radio_path:
             self.rx_path_map.pop(path_key, None)
         peer_links = self.rx_endpoint_map.get(rxid)
         if not peer_links:
@@ -124,28 +124,28 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
         links = peer_links.get(peer_uid)
         if not links:
             return
-        if link_data in links:
-            links.remove(link_data)
+        if radio_path in links:
+            links.remove(radio_path)
         if not links:
             peer_links.pop(peer_uid, None)
         if not peer_links:
             self.rx_endpoint_map.pop(rxid, None)
 
-    def _index_link(self, link_data: LinkData) -> None:
-        self.key_map[link_data.key] = link_data
-        self.freq_index.add(link_data, link_data.freq_band)
-        self._index_rx_endpoint(getattr(link_data, "from_rxid", None), link_data.to_uid, link_data)
-        self._index_rx_endpoint(getattr(link_data, "to_rxid", None), link_data.from_uid, link_data)
+    def _index_link(self, radio_path: RadioPath) -> None:
+        self.key_map[radio_path.key] = radio_path
+        self.freq_index.add(radio_path, radio_path.freq_band)
+        self._index_rx_endpoint(getattr(radio_path, "from_rxid", None), radio_path.to_uid, radio_path)
+        self._index_rx_endpoint(getattr(radio_path, "to_rxid", None), radio_path.from_uid, radio_path)
 
-    def _unindex_link(self, link_data: LinkData) -> None:
-        key = link_data.key
-        if self.key_map.get(key) is link_data:
+    def _unindex_link(self, radio_path: RadioPath) -> None:
+        key = radio_path.key
+        if self.key_map.get(key) is radio_path:
             self.key_map.pop(key, None)
-        self.freq_index.remove(link_data, link_data.freq_band)
-        self._unindex_rx_endpoint(getattr(link_data, "from_rxid", None), link_data.to_uid, link_data)
-        self._unindex_rx_endpoint(getattr(link_data, "to_rxid", None), link_data.from_uid, link_data)
+        self.freq_index.remove(radio_path, radio_path.freq_band)
+        self._unindex_rx_endpoint(getattr(radio_path, "from_rxid", None), radio_path.to_uid, radio_path)
+        self._unindex_rx_endpoint(getattr(radio_path, "to_rxid", None), radio_path.from_uid, radio_path)
 
-    def get_link(self, from_uid: int, to_uid: int, freq_band: FrequencyBand) -> Optional[LinkData]:
+    def get_link(self, from_uid: int, to_uid: int, freq_band: FrequencyBand) -> Optional[RadioPath]:
         return self.key_map.get((from_uid, to_uid, freq_band.__tuple__()))
 
     def get_rx_endpoint_peer(
@@ -153,36 +153,36 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
         rxid: int,
         peer_uid: int,
         freq_band: Optional[FrequencyBand] = None,
-    ) -> Optional[LinkData]:
+    ) -> Optional[RadioPath]:
         links = self.rx_endpoint_map.get(rxid, {}).get(peer_uid, ())
         if freq_band is None:
             return next(iter(links), None)
         return next(
             (
-                link_data for link_data in links
-                if link_data.freq_band.check_overlap(freq_band)
+                radio_path for radio_path in links
+                if radio_path.freq_band.check_overlap(freq_band)
             ),
             None,
         )
 
-    def iter_overlapping(self, freq_band: FrequencyBand) -> Iterable[LinkData]:
+    def iter_overlapping(self, freq_band: FrequencyBand) -> Iterable[RadioPath]:
         return (
-            link_data for link_data in self.freq_index.iter_candidates(freq_band)
-            if link_data.freq_band.check_overlap(freq_band)
+            radio_path for radio_path in self.freq_index.iter_candidates(freq_band)
+            if radio_path.freq_band.check_overlap(freq_band)
         )
 
     def get_endpoint_links(
         self,
         uid: int,
         freq_band: Optional[FrequencyBand] = None,
-    ) -> List[LinkData]:
+    ) -> List[RadioPath]:
         if freq_band is None:
             links = self.key_map.values()
         else:
             links = self.iter_overlapping(freq_band)
         return [
-            link_data for link_data in links
-            if link_data.from_uid == uid or link_data.to_uid == uid
+            radio_path for radio_path in links
+            if radio_path.from_uid == uid or radio_path.to_uid == uid
         ]
 
     def find_rx_path(
@@ -191,7 +191,7 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
         to_uid: int,
         rxid: int,
         freq_band: FrequencyBand,
-    ) -> Optional[LinkData]:
+    ) -> Optional[RadioPath]:
         return self.rx_path_map.get((rxid, from_uid, freq_band.__tuple__()))
 
     def on_discover(
@@ -210,7 +210,7 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
         self,
         federate: "TransmitFederate",
         handle: ObjectInstanceHandle
-    ) -> Optional[LinkData]:
+    ) -> Optional[RadioPath]:
         logging.debug("移除链路实例: %s", handle)
         instance = self.pop(handle, None)
         if instance is not None and self.after_remove:
@@ -226,7 +226,7 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
         if handle not in self:
             return
         if self[handle] is None:
-            instance = LinkData.from_attrs(attr_values, handle)
+            instance = RadioPath.from_attrs(attr_values, handle)
             self[handle] = instance
             logging.debug("已创建链路实例: %s", instance.key)
             if self.after_add:
@@ -249,6 +249,6 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
         handle: ObjectInstanceHandle,
         attrs: Set[AttributeHandle]
     ) -> None:
-        link_data = self.get(handle)
-        if link_data:
-            link_data.sync_attrs(federate.ambassador, attrs)
+        radio_path = self.get(handle)
+        if radio_path:
+            radio_path.sync_attrs(federate.ambassador, attrs)

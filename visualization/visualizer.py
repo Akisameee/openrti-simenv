@@ -11,11 +11,11 @@ from sim_env.base import *
 from sim_env.interactions import RadioEmission
 from sim_env.mobility import *
 from sim_env.units import *
-from sim_env.radios import LinkData, LinkDataHandler, RadioEmissionHandler
+from sim_env.radios import RadioPath, RadioPathHandler, RadioEmissionHandler
 from sim_env.configs import SimulationConfig
 from visualization.base import *
 from visualization.unit_shape import *
-from visualization.link_shape import *
+from visualization.path_shape import *
 from visualization.grids import *
 from visualization.contours import *
 
@@ -60,17 +60,17 @@ class PygameVisualizer(MonitorFederate):
         )
         self.unit_shapes: Dict[int, UnitShape] = {}
 
-        # Link 显示相关
-        self.link_datas: LinkDataHandler = LinkDataHandler(
-            config.link_datas,
-            after_add=self.after_link_data_reflect_init,
-            after_remove=self.after_link_data_remove,
+        # Path 显示相关
+        self.radio_paths: RadioPathHandler = RadioPathHandler(
+            config.radio_paths,
+            after_add=self.after_path_reflect_init,
+            after_remove=self.after_path_remove,
             freq_ranges=config.freq_ranges,
         )
-        self.link_shapes: Dict[Tuple[int, int, Tuple[int, int]], LinkShape] = {}
+        self.path_shapes: Dict[Tuple[int, int, Tuple[int, int]], PathShape] = {}
         self.radio_emissions = RadioEmissionHandler(freq_ranges=config.freq_ranges)
-        self.link_flash_until: Dict[Tuple[int, int, Tuple[int, int]], float] = {}
-        self.link_flash_duration = 0.25
+        self.path_flash_until: Dict[Tuple[int, int, Tuple[int, int]], float] = {}
+        self.path_flash_duration = 0.25
 
         # 网格和等高线显示
         self.grid_shape = GridShape(self)
@@ -111,12 +111,12 @@ class PygameVisualizer(MonitorFederate):
     def after_unit_data_remove(self, unit_data: UnitData) -> None:
         self.unit_shapes.pop(unit_data.uid, None)
 
-    def after_link_data_reflect_init(self, link_data: LinkData) -> None:
-        self.link_shapes[link_data.key] = LinkShape(self, link_data)
+    def after_path_reflect_init(self, radio_path: RadioPath) -> None:
+        self.path_shapes[radio_path.key] = PathShape(self, radio_path)
 
-    def after_link_data_remove(self, link_data: LinkData) -> None:
-        self.link_shapes.pop(link_data.key, None)
-        self.link_flash_until.pop(link_data.key, None)
+    def after_path_remove(self, radio_path: RadioPath) -> None:
+        self.path_shapes.pop(radio_path.key, None)
+        self.path_flash_until.pop(radio_path.key, None)
 
     @property
     def dirty(self) -> bool:
@@ -481,37 +481,37 @@ class PygameVisualizer(MonitorFederate):
                 freq_ranges=self.config.freq_ranges,
             )
 
-        flash_until = time.monotonic() + self.link_flash_duration
-        for link_data in self.link_datas.get_endpoint_links(
+        flash_until = time.monotonic() + self.path_flash_duration
+        for radio_path in self.radio_paths.get_endpoint_links(
             emission.from_uid,
             emission.freq_band,
         ):
-            self.link_flash_until[link_data.key] = flash_until
+            self.path_flash_until[radio_path.key] = flash_until
         self.dirty = True
 
-    def get_link_activity(self, link_data: LinkData) -> float:
+    def get_path_activity(self, radio_path: RadioPath) -> float:
         now = time.monotonic()
-        flash_until = self.link_flash_until.get(link_data.key)
+        flash_until = self.path_flash_until.get(radio_path.key)
         if flash_until is None:
             return 0.0
-        activity = (flash_until - now) / self.link_flash_duration
+        activity = (flash_until - now) / self.path_flash_duration
         if activity <= 0:
-            self.link_flash_until.pop(link_data.key, None)
+            self.path_flash_until.pop(radio_path.key, None)
             return 0.0
         pulse = 0.45 + 0.55 * (0.5 + 0.5 * math.sin(now * 40.0))
         return min(1.0, activity * pulse)
 
-    def has_active_link_flash(self) -> bool:
+    def has_active_path_flash(self) -> bool:
         now = time.monotonic()
-        for key, flash_until in list(self.link_flash_until.items()):
+        for key, flash_until in list(self.path_flash_until.items()):
             if flash_until > now:
                 return True
-            self.link_flash_until.pop(key, None)
+            self.path_flash_until.pop(key, None)
         return False
         
     def render(self) -> None:
         """渲染一帧"""
-        if not self.dirty and not self.has_active_link_flash():
+        if not self.dirty and not self.has_active_path_flash():
             return
         
         # 清屏
@@ -522,9 +522,9 @@ class PygameVisualizer(MonitorFederate):
         # 绘制网格背景
         self.grid_shape.draw()
 
-        # 绘制所有链路
-        for link_shape in self.link_shapes.values():
-            try: link_shape.draw()
+        # 绘制所有传播路径
+        for path_shape in self.path_shapes.values():
+            try: path_shape.draw()
             except: pass
         # 绘制所有单位
         for unit_shape in self.unit_shapes.values():
@@ -584,9 +584,9 @@ class PygameVisualizer(MonitorFederate):
         self.unit_shapes[data.uid] = UnitShape(self, data)
         self.dirty = True
 
-    def add_link(self, data: LinkData):
-        super().add_link(data)
-        self.link_shapes[data.key] = LinkShape(self, data)
+    def add_radio_path(self, data: RadioPath):
+        super().add_radio_path(data)
+        self.path_shapes[data.key] = PathShape(self, data)
         self.dirty = True
 
     def _rti_register(self) -> None:

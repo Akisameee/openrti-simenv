@@ -8,8 +8,8 @@ from hla import HLAFederate
 
 from .geos import AsterGDEMQuerier
 from .radios import (
-    LinkData,
-    LinkDataHandler,
+    RadioPath,
+    RadioPathHandler,
     RadioManager,
     FrequencyBand,
     EmbeddedRadioDevice,
@@ -18,7 +18,7 @@ from .radios import (
     RadioTransmitter,
     RadioTransmitterHandler,
 )
-from .radios.path import LinkKey
+from .radios.path import RadioPathKey
 from .units import UnitData, UnitDataHandler
 
 if TYPE_CHECKING:
@@ -56,7 +56,7 @@ class TopologyFederate(HLAFederate):
             after_remove=self.after_radio_remove,
             freq_ranges=config.freq_ranges,
         )
-        self.link_datas: LinkDataHandler = LinkDataHandler(freq_ranges=config.freq_ranges)
+        self.radio_paths: RadioPathHandler = RadioPathHandler(freq_ranges=config.freq_ranges)
 
         self.barrier = barrier
         self.terminated: bool = False
@@ -64,18 +64,18 @@ class TopologyFederate(HLAFederate):
         self.querier = AsterGDEMQuerier()
         self.radio_manager = RadioManager(self.querier, config)
 
-    def manages(self, data: Union[int, UnitData, LinkData]) -> bool:
+    def manages(self, data: Union[int, UnitData, RadioPath]) -> bool:
         if isinstance(data, int):
             uid = data
         elif isinstance(data, UnitData):
             uid = data.uid
-        elif isinstance(data, LinkData):
+        elif isinstance(data, RadioPath):
             uid = data.from_uid
         else:
             return False
         return uid % self.config.n_topology_federate == self.fid
 
-    def build_link_data(
+    def build_radio_path(
         self,
         from_uid: int,
         to_uid: int,
@@ -83,7 +83,7 @@ class TopologyFederate(HLAFederate):
         from_rxid: Optional[int] = None,
         to_rxid: Optional[int] = None,
         distance: Optional[float] = None,
-    ) -> Optional[LinkData]:
+    ) -> Optional[RadioPath]:
         if from_rxid is None and to_rxid is None:
             return None
         from_unit = self.unit_datas.uid_map.get(from_uid)
@@ -93,7 +93,7 @@ class TopologyFederate(HLAFederate):
         if distance is None:
             distance = from_unit.pose.distance(to_unit.pose)
         freq_band = freq_band.model_copy()
-        return LinkData.model_construct_fast(
+        return RadioPath.model_construct_fast(
             name=f"{from_unit.name}<->{to_unit.name}",
             from_uid=from_uid,
             to_uid=to_uid,
@@ -108,31 +108,31 @@ class TopologyFederate(HLAFederate):
             ),
         )
 
-    def add_link(self, link_data: LinkData) -> None:
-        self.register_instance(link_data)
-        logging.debug("注册链路实例: %s", link_data.name)
-        link_data.sync_attrs(self.ambassador, "*")
-        self.link_datas[link_data._instance_handle] = link_data
+    def add_radio_path(self, radio_path: RadioPath) -> None:
+        self.register_instance(radio_path)
+        logging.debug("注册链路实例: %s", radio_path.name)
+        radio_path.sync_attrs(self.ambassador, "*")
+        self.radio_paths[radio_path._instance_handle] = radio_path
 
-    def remove_link(self, link_data: LinkData) -> None:
-        self.delete_instance(link_data)
-        logging.debug("删除链路实例: %s", link_data.name)
-        del self.link_datas[link_data._instance_handle]
+    def remove_radio_path(self, radio_path: RadioPath) -> None:
+        self.delete_instance(radio_path)
+        logging.debug("删除链路实例: %s", radio_path.name)
+        del self.radio_paths[radio_path._instance_handle]
 
-    def update_link(self, link_data: LinkData) -> None:
-        if not self.link_datas.get(link_data._instance_handle):
+    def update_radio_path(self, radio_path: RadioPath) -> None:
+        if not self.radio_paths.get(radio_path._instance_handle):
             return
-        from_unit = self.unit_datas[link_data.from_uid]
-        to_unit = self.unit_datas.uid_map[link_data.to_uid]
+        from_unit = self.unit_datas[radio_path.from_uid]
+        to_unit = self.unit_datas.uid_map[radio_path.to_uid]
         if from_unit is None or to_unit is None:
             return
-        link_data.distance = from_unit.pose.distance(to_unit.pose)
-        link_data.path_loss = self.radio_manager.get_path_loss(
+        radio_path.distance = from_unit.pose.distance(to_unit.pose)
+        radio_path.path_loss = self.radio_manager.get_path_loss(
             from_unit.pose,
             to_unit.pose,
-            link_data.freq_band.midpoint,
+            radio_path.freq_band.midpoint,
         )
-        link_data.sync_attrs(self.ambassador, {"distance", "path_loss"})
+        radio_path.sync_attrs(self.ambassador, {"distance", "path_loss"})
 
     def _active_transmitters(self) -> Iterable[RadioTransmitter]:
         for transmitter in self.radio_transmitters.id_map.values():
@@ -150,7 +150,7 @@ class TopologyFederate(HLAFederate):
         transmitter: RadioTransmitter,
         receiver: RadioReceiver,
         distance_cache: Optional[Dict[tuple[int, int], float]] = None,
-    ) -> Optional[Tuple[LinkKey, dict[str, object]]]:
+    ) -> Optional[Tuple[RadioPathKey, dict[str, object]]]:
         if receiver.host_uid == transmitter.host_uid:
             return None
         tx_unit = self.unit_datas.uid_map.get(transmitter.host_uid)
@@ -186,14 +186,14 @@ class TopologyFederate(HLAFederate):
             link_info["from_rxid"] = receiver.id
         else:
             link_info["to_rxid"] = receiver.id
-        key: LinkKey = (from_uid, to_uid, freq_band.__tuple__())
+        key: RadioPathKey = (from_uid, to_uid, freq_band.__tuple__())
         return key, link_info
 
     def _iter_link_infos_for_transmitter(
         self,
         transmitter: RadioTransmitter,
         distance_cache: Optional[Dict[tuple[int, int], float]] = None,
-    ) -> Iterable[Tuple[LinkKey, dict[str, object]]]:
+    ) -> Iterable[Tuple[RadioPathKey, dict[str, object]]]:
         tx_unit = self.unit_datas.uid_map.get(transmitter.host_uid)
         if tx_unit is None or not tx_unit.alive:
             return
@@ -209,7 +209,7 @@ class TopologyFederate(HLAFederate):
         self,
         receiver: RadioReceiver,
         distance_cache: Optional[Dict[tuple[int, int], float]] = None,
-    ) -> Iterable[Tuple[LinkKey, dict[str, object]]]:
+    ) -> Iterable[Tuple[RadioPathKey, dict[str, object]]]:
         rx_unit = self.unit_datas.uid_map.get(receiver.host_uid)
         if rx_unit is None or not rx_unit.alive:
             return
@@ -223,8 +223,8 @@ class TopologyFederate(HLAFederate):
 
     def _merge_link_info(
         self,
-        desired: Dict[LinkKey, dict[str, object]],
-        key: LinkKey,
+        desired: Dict[RadioPathKey, dict[str, object]],
+        key: RadioPathKey,
         link_info: dict[str, object],
     ) -> None:
         merged = desired.setdefault(key, dict(link_info))
@@ -233,26 +233,26 @@ class TopologyFederate(HLAFederate):
             if value is not None:
                 merged[attr] = value
 
-    def _upsert_link_info(self, key: LinkKey, link_info: dict[str, object]) -> bool:
-        link_data = self.link_datas.key_map.get(key)
-        if link_data is None:
-            link_data = self.build_link_data(**link_info)
-            if link_data is None:
+    def _upsert_link_info(self, key: RadioPathKey, link_info: dict[str, object]) -> bool:
+        radio_path = self.radio_paths.key_map.get(key)
+        if radio_path is None:
+            radio_path = self.build_radio_path(**link_info)
+            if radio_path is None:
                 return False
-            self.add_link(link_data)
+            self.add_radio_path(radio_path)
             return True
 
         changed_attrs: Set[str] = set()
-        self.link_datas._unindex_link(link_data)
+        self.radio_paths._unindex_link(radio_path)
         for attr in ("from_rxid", "to_rxid"):
             value = link_info[attr]
-            if value is None or getattr(link_data, attr, None) == value:
+            if value is None or getattr(radio_path, attr, None) == value:
                 continue
-            setattr(link_data, attr, value)
+            setattr(radio_path, attr, value)
             changed_attrs.add(attr)
-        self.link_datas._index_link(link_data)
+        self.radio_paths._index_link(radio_path)
         if changed_attrs:
-            link_data.sync_attrs(self.ambassador, changed_attrs)
+            radio_path.sync_attrs(self.ambassador, changed_attrs)
         return True
 
     def _sync_transmitter_links(
@@ -271,33 +271,33 @@ class TopologyFederate(HLAFederate):
         for key, link_info in self._iter_link_infos_for_receiver(receiver, distance_cache):
             self._upsert_link_info(key, link_info)
 
-    def _sync_exact_link_info(self, key: LinkKey, link_info: dict[str, object]) -> None:
-        link_data = self.link_datas.key_map.get(key)
-        if link_data is None:
-            link_data = self.build_link_data(**link_info)
-            if link_data is not None:
-                self.add_link(link_data)
+    def _sync_exact_link_info(self, key: RadioPathKey, link_info: dict[str, object]) -> None:
+        radio_path = self.radio_paths.key_map.get(key)
+        if radio_path is None:
+            radio_path = self.build_radio_path(**link_info)
+            if radio_path is not None:
+                self.add_radio_path(radio_path)
             return
         if (
-            link_data.from_rxid == link_info["from_rxid"]
-            and link_data.to_rxid == link_info["to_rxid"]
+            radio_path.from_rxid == link_info["from_rxid"]
+            and radio_path.to_rxid == link_info["to_rxid"]
         ):
             return
-        self.remove_link(link_data)
-        new_link_data = self.build_link_data(**link_info)
-        if new_link_data is not None:
-            self.add_link(new_link_data)
+        self.remove_radio_path(radio_path)
+        new_radio_path = self.build_radio_path(**link_info)
+        if new_radio_path is not None:
+            self.add_radio_path(new_radio_path)
 
     def reconcile_links(self) -> None:
-        desired: Dict[LinkKey, dict[str, object]] = {}
+        desired: Dict[RadioPathKey, dict[str, object]] = {}
         distance_cache: Dict[tuple[int, int], float] = {}
         for transmitter in self._active_transmitters():
             for key, link_info in self._iter_link_infos_for_transmitter(transmitter, distance_cache):
                 self._merge_link_info(desired, key, link_info)
 
-        for key, link_data in list(self.link_datas.key_map.items()):
+        for key, radio_path in list(self.radio_paths.key_map.items()):
             if key not in desired:
-                self.remove_link(link_data)
+                self.remove_radio_path(radio_path)
 
         for key, link_info in desired.items():
             self._sync_exact_link_info(key, link_info)
@@ -360,7 +360,7 @@ class TopologyFederate(HLAFederate):
         self.bind_remove_instance(RadioReceiver, self.radio_receivers.on_remove)
         self.bind_reflect_attributes(RadioReceiver, self.radio_receivers.on_reflect)
 
-        self.register_class(LinkData, publish="*", subscribe=None)
+        self.register_class(RadioPath, publish="*", subscribe=None)
 
     def initialize(self) -> None:
         self.connect()
@@ -393,25 +393,25 @@ class TopologyFederate(HLAFederate):
             self.reconcile_links()
             self.time_advance(target_time, wait=False)
 
-            n_link_updates, max_link_updates, total_link_updates = 0, len(self.link_datas), 0
+            n_radio_path_updates, max_radio_path_updates, total_radio_path_updates = 0, len(self.radio_paths), 0
             while not self.time_granted:
-                if n_link_updates >= max_link_updates:
+                if n_radio_path_updates >= max_radio_path_updates:
                     if self.unit_updates == 0:
                         self.evoke_all_callbacks(0.01)
                         continue
-                    n_link_updates, max_link_updates = 0, len(self.link_datas)
+                    n_radio_path_updates, max_radio_path_updates = 0, len(self.radio_paths)
                     self.unit_updates = 0
                 else:
-                    link_data = self.link_datas.get_least_recent_updated()
-                    if link_data is not None:
-                        self.update_link(link_data)
-                        n_link_updates += 1
-                        total_link_updates += 1
+                    radio_path = self.radio_paths.get_least_recent_updated()
+                    if radio_path is not None:
+                        self.update_radio_path(radio_path)
+                        n_radio_path_updates += 1
+                        total_radio_path_updates += 1
                     self.evoke_all_callbacks()
             
             logging.info(
                 "已推进到 %.4fs, 更新链路 %d 次, 当前链路 %d 条",
-                self.time, total_link_updates, len(self.link_datas)
+                self.time, total_radio_path_updates, len(self.radio_paths)
             )
 
     @classmethod

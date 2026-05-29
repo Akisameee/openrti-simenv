@@ -24,8 +24,8 @@ from .mobility import Pose
 from .configs import SimulationConfig
 from .units import UnitData, UnitType, UnitDataHandler
 from .radios import (
-    LinkData,
-    LinkDataHandler,
+    RadioPath,
+    RadioPathHandler,
     RadioReceiver,
     RadioReceiverHandler,
     RadioTransmitter,
@@ -76,8 +76,8 @@ class MonitorFederate(HLAFederate):
             config.radio_receivers,
             freq_ranges=config.freq_ranges,
         )
-        self.link_datas: LinkDataHandler = LinkDataHandler(
-            config.link_datas,
+        self.radio_paths: RadioPathHandler = RadioPathHandler(
+            config.radio_paths,
             freq_ranges=config.freq_ranges,
         )
 
@@ -125,12 +125,12 @@ class MonitorFederate(HLAFederate):
         self.divest_attr_ownership(data, "*", "if-wanted")
         self.unit_datas[data._instance_handle] = data
 
-    def add_link(self, data: LinkData) -> None:
+    def add_radio_path(self, data: RadioPath) -> None:
         self.register_instance(data)
         logging.debug("注册链路实例: %s (%s)", data.name, data._instance_handle)
         data.sync_attrs(self.ambassador, "*")
         self.divest_attr_ownership(data, "*", "if-wanted")
-        self.link_datas[data._instance_handle] = data
+        self.radio_paths[data._instance_handle] = data
 
     def add_transmitter(self, data: RadioTransmitter) -> None:
         self.register_instance(data)
@@ -151,10 +151,10 @@ class MonitorFederate(HLAFederate):
         self.bind_discover_instance(UnitData, self.unit_datas.on_discover)
         self.bind_remove_instance(UnitData, self.unit_datas.on_remove)
         self.bind_reflect_attributes(UnitData, self.unit_datas.on_reflect)
-        self.register_class(LinkData, "*", "*")
-        self.bind_discover_instance(LinkData, self.link_datas.on_discover)
-        self.bind_remove_instance(LinkData, self.link_datas.on_remove)
-        self.bind_reflect_attributes(LinkData, self.link_datas.on_reflect)
+        self.register_class(RadioPath, "*", "*")
+        self.bind_discover_instance(RadioPath, self.radio_paths.on_discover)
+        self.bind_remove_instance(RadioPath, self.radio_paths.on_remove)
+        self.bind_reflect_attributes(RadioPath, self.radio_paths.on_reflect)
         self.register_class(RadioTransmitter, "*", "*")
         self.bind_discover_instance(RadioTransmitter, self.radio_transmitters.on_discover)
         self.bind_remove_instance(RadioTransmitter, self.radio_transmitters.on_remove)
@@ -245,8 +245,8 @@ class MonitorFederate(HLAFederate):
             self.add_transmitter(transmitter)
         for receiver in self.config.radio_receivers:
             self.add_receiver(receiver)
-        # for link_data in self.config.link_datas:
-        #     self.add_link(link_data)
+        # for radio_path in self.config.radio_paths:
+        #     self.add_radio_path(radio_path)
 
         self.wait_sync_point("InitSync")
         self.evoke_all_callbacks()

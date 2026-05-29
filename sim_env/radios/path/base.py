@@ -12,12 +12,12 @@ from hla import (
 
 from ..base import FrequencyBand
 
-BandKey = Tuple[int, int]
-LinkKey = Tuple[int, int, BandKey]
-RxPathKey = Tuple[int, int, BandKey]
+RadioBandKey = Tuple[int, int]
+RadioPathKey = Tuple[int, int, RadioBandKey]
+RadioRxPathKey = Tuple[int, int, RadioBandKey]
 
 
-class LinkData(HLAObject, meta_field=HLAObjectClassAnnotation()):
+class RadioPath(HLAObject, meta_field=HLAObjectClassAnnotation()):
     name: Annotated[Optional[str], HLAAttributeAnnotation(
         HLAunicodeString, order="Receive", semantics="链路名称"
     )] = Field(None)
@@ -48,7 +48,7 @@ class LinkData(HLAObject, meta_field=HLAObjectClassAnnotation()):
         return (self.from_uid, self.to_uid)
 
     @property
-    def key(self) -> LinkKey:
+    def key(self) -> RadioPathKey:
         return (
             self.from_uid,
             self.to_uid,

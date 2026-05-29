@@ -198,5 +198,5 @@ def generate_init_env(
         "unit_datas": units_dict,
         "radio_transmitters": radio_transmitter_dicts,
         "radio_receivers": radio_receiver_dicts,
-        "link_datas": []
+        "radio_paths": []
     }

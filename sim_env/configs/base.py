@@ -95,7 +95,7 @@ class SimulationConfig(BaseModel):
     unit_datas: List[UnitData] = Field(default_factory=list, description="节点数据")
     radio_transmitters: List[RadioTransmitter] = Field(default_factory=list, description="发射机数据")
     radio_receivers: List[RadioReceiver] = Field(default_factory=list, description="接收机数据")
-    link_datas: List[LinkData] = Field(default_factory=list, description="链路数据")
+    radio_paths: List[RadioPath] = Field(default_factory=list, description="链路数据")
 
     max_comm_range: float = Field(10000.0, description="通信范围")
     transmit_interval: float = Field(1e-6, description="通信间隔")

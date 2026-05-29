@@ -7,7 +7,7 @@ if TYPE_CHECKING:
     from ..interactions import RadioEmission, ReceiveTransmitRequest
     from .base import FrequencyBand
     from .devices import RadioReceiver, RadioReceiverHandler, RadioTransmitter, RadioTransmitterHandler
-    from .path import LinkDataHandler
+    from .path import RadioPathHandler
 
 from ..base import *
 from ..geos import AsterGDEMQuerier, geod
@@ -24,7 +24,7 @@ class RadioManager:
         unit_datas: Optional[Dict[int, "UnitData"]] = None,
         radio_transmitters: Optional["RadioTransmitterHandler"] = None,
         radio_receivers: Optional["RadioReceiverHandler"] = None,
-        link_datas: Optional["LinkDataHandler"] = None,
+        radio_paths: Optional["RadioPathHandler"] = None,
     ):
         self.querier = querier
         self.config = config
@@ -36,7 +36,7 @@ class RadioManager:
         self.unit_datas = unit_datas
         self.radio_transmitters = radio_transmitters
         self.radio_receivers = radio_receivers
-        self.link_datas = link_datas
+        self.radio_paths = radio_paths
 
     def add_active_emission(self, emission: "RadioEmission") -> None:
         self.active_emissions.append(emission)
@@ -100,7 +100,7 @@ class RadioManager:
         signal: "RadioEmission",
     ) -> float:
         """计算 SINR"""
-        signal_link = self.link_datas.find_rx_path(
+        signal_link = self.radio_paths.find_rx_path(
             from_unit.uid, to_unit.uid,
             receiver.id, signal.freq_band,
         )
@@ -117,7 +117,7 @@ class RadioManager:
             overlap_ratio = interf_emission.freq_band.overlap_ratio(signal.freq_band)
             if overlap_ratio <= 0.0:
                 continue
-            interf_link = self.link_datas.find_rx_path(
+            interf_link = self.radio_paths.find_rx_path(
                 interf_unit.uid, to_unit.uid,
                 receiver.id, interf_emission.freq_band,
             )
@@ -180,7 +180,7 @@ class RadioManager:
             self.unit_datas is None
             or self.radio_transmitters is None
             or self.radio_receivers is None
-            or self.link_datas is None
+            or self.radio_paths is None
         ):
             raise ValueError("RadioManager state is not bound")
 
@@ -195,13 +195,13 @@ class RadioManager:
 
         receive_requests: List[ReceiveTransmitRequest] = []
         seen_rxids: set[int] = set()
-        for link_data in self.link_datas.get_endpoint_links(emission.from_uid, emission.freq_band):
-            if link_data.from_uid == emission.from_uid:
-                receive_uid = link_data.to_uid
-                rxid = getattr(link_data, "to_rxid", None)
-            elif link_data.to_uid == emission.from_uid:
-                receive_uid = link_data.from_uid
-                rxid = getattr(link_data, "from_rxid", None)
+        for radio_path in self.radio_paths.get_endpoint_links(emission.from_uid, emission.freq_band):
+            if radio_path.from_uid == emission.from_uid:
+                receive_uid = radio_path.to_uid
+                rxid = getattr(radio_path, "to_rxid", None)
+            elif radio_path.to_uid == emission.from_uid:
+                receive_uid = radio_path.from_uid
+                rxid = getattr(radio_path, "from_rxid", None)
             else:
                 continue
             if rxid is None or rxid in seen_rxids:

@@ -27,8 +27,8 @@ from .manager import (
 )
 
 from .path import (
-    LinkData,
-    LinkDataHandler,
+    RadioPath,
+    RadioPathHandler,
 )
 
 from .handlers import (
@@ -69,8 +69,8 @@ __all__ = [
     "ReferenceSystemEnum8",
     "SphericalHarmonicAntennaStruct",
     "FreqHopTableType",
-    "LinkData",
-    "LinkDataHandler",
+    "RadioPath",
+    "RadioPathHandler",
     "RadioManager",
     "RadioEmissionHandler",
     "RadioReceiverHandler",

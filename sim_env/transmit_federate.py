@@ -11,8 +11,8 @@ from hla import HLAFederate
 from .geos import AsterGDEMQuerier
 from .interactions import RadioEmission, ReceiveTransmitRequest
 from .radios import (
-    LinkData,
-    LinkDataHandler,
+    RadioPath,
+    RadioPathHandler,
     RadioManager,
     RadioReceiver,
     RadioReceiverHandler,
@@ -49,7 +49,7 @@ class TransmitFederate(HLAFederate):
         self.radio_receivers: RadioReceiverHandler = RadioReceiverHandler(
             freq_ranges=config.freq_ranges,
         )
-        self.link_datas: LinkDataHandler = LinkDataHandler(freq_ranges=config.freq_ranges)
+        self.radio_paths: RadioPathHandler = RadioPathHandler(freq_ranges=config.freq_ranges)
         self.pending_radio_emissions: Deque[RadioEmission] = deque()
 
         self.querier = AsterGDEMQuerier()
@@ -59,13 +59,13 @@ class TransmitFederate(HLAFederate):
             unit_datas=self.unit_datas.uid_map,
             radio_transmitters=self.radio_transmitters,
             radio_receivers=self.radio_receivers,
-            link_datas=self.link_datas,
+            radio_paths=self.radio_paths,
         )
 
         self.barrier = barrier
         self.terminated = False
 
-    def manages(self, data: Union[int, UnitData, LinkData]) -> bool:
+    def manages(self, data: Union[int, UnitData, RadioPath]) -> bool:
         if isinstance(data, int): uid = data
         elif isinstance(data, UnitData): uid = data.uid
         else: uid = data.from_uid
@@ -107,10 +107,10 @@ class TransmitFederate(HLAFederate):
         self.bind_remove_instance(RadioReceiver, self.radio_receivers.on_remove)
         self.bind_reflect_attributes(RadioReceiver, self.radio_receivers.on_reflect)
 
-        self.register_class(LinkData, publish=None, subscribe="*")
-        self.bind_discover_instance(LinkData, self.link_datas.on_discover)
-        self.bind_remove_instance(LinkData, self.link_datas.on_remove)
-        self.bind_reflect_attributes(LinkData, self.link_datas.on_reflect)
+        self.register_class(RadioPath, publish=None, subscribe="*")
+        self.bind_discover_instance(RadioPath, self.radio_paths.on_discover)
+        self.bind_remove_instance(RadioPath, self.radio_paths.on_remove)
+        self.bind_reflect_attributes(RadioPath, self.radio_paths.on_reflect)
 
         self.register_interaction(RadioEmission, publish=False, subscribe=True)
         self.bind_receive_interaction(RadioEmission, RadioEmission.on_receive)
