@@ -2,6 +2,7 @@ from rti1516e import ObjectInstanceHandle, AttributeHandle
 import logging
 from collections import defaultdict
 from collections.abc import Iterator as MappingIterator, MutableMapping
+from functools import cached_property
 from pydantic import Field
 from typing import TYPE_CHECKING, Annotated, Callable, Dict, Iterable, List, Optional, Set, Tuple, Union
 
@@ -143,6 +144,19 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
     def get_key(link_data: LinkData) -> LinkKey:
         return link_data.key
 
+    @cached_property
+    def _index_attr_handles(self) -> frozenset[AttributeHandle]:
+        return frozenset({
+            LinkData._attrs_to_handles["from_uid"],
+            LinkData._attrs_to_handles["to_uid"],
+            LinkData._attrs_to_handles["from_rxid"],
+            LinkData._attrs_to_handles["to_rxid"],
+            LinkData._attrs_to_handles["freq_band"],
+        })
+
+    def _index_attrs_changed(self, attr_values: Dict[AttributeHandle, bytes]) -> bool:
+        return any(handle in attr_values for handle in self._index_attr_handles)
+
     def _index_rx_endpoint(self, rxid: Optional[int], peer_uid: int, link_data: LinkData) -> None:
         if rxid is None:
             return
@@ -283,9 +297,12 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
                 self.after_add(instance)
         else:
             instance = self[handle]
-            self._unindex_link(instance)
-            instance.decode(attr_values)
-            self._index_link(instance)
+            if self._index_attrs_changed(attr_values):
+                self._unindex_link(instance)
+                instance.decode(attr_values)
+                self._index_link(instance)
+            else:
+                instance.decode(attr_values)
             self._updated_lru.set_used(handle)
         if self.after_reflect:
             self.after_reflect(instance)

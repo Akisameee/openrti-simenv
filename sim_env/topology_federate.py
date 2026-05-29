@@ -2,7 +2,7 @@ from rti1516e import AttributeHandle
 import logging
 import multiprocessing
 import threading
-from typing import TYPE_CHECKING, Dict, Iterable, Optional, Union
+from typing import TYPE_CHECKING, Dict, Iterable, Optional, Set, Tuple, Union
 
 from hla import HLAFederate
 
@@ -60,7 +60,6 @@ class TopologyFederate(HLAFederate):
         self.barrier = barrier
         self.terminated: bool = False
         self.unit_updates: int = 0
-        self.links_dirty: bool = True
         self.querier = AsterGDEMQuerier()
         self.radio_manager = RadioManager(self.querier, config)
 
@@ -144,120 +143,202 @@ class TopologyFederate(HLAFederate):
         distance = from_unit.pose.distance(to_unit.pose)
         return distance < self.config.max_comm_range, distance
 
-    def _build_desired_links(self) -> Dict[LinkKey, dict[str, object]]:
-        desired: Dict[LinkKey, dict[str, object]] = {}
-        distance_cache: Dict[tuple[int, int], float] = {}
+    def _build_link_info(
+        self,
+        transmitter: RadioTransmitter,
+        receiver: RadioReceiver,
+        distance_cache: Optional[Dict[tuple[int, int], float]] = None,
+    ) -> Optional[Tuple[LinkKey, dict[str, object], int]]:
+        if receiver.host_uid == transmitter.host_uid:
+            return None
+        tx_unit = self.unit_datas.uid_map.get(transmitter.host_uid)
+        rx_unit = self.unit_datas.uid_map.get(receiver.host_uid)
+        if tx_unit is None or rx_unit is None:
+            return None
+        from_uid, to_uid = sorted((receiver.host_uid, transmitter.host_uid))
+        if not self.manages(from_uid):
+            return None
+        if distance_cache is None:
+            distance_cache = {}
+        edge = (from_uid, to_uid)
+        distance = distance_cache.get(edge)
+        if distance is None:
+            can_cache, distance = self._units_can_cache_path(
+                self.unit_datas.uid_map[from_uid],
+                self.unit_datas.uid_map[to_uid],
+            )
+            if not can_cache:
+                return None
+            distance_cache[edge] = distance
 
-        for transmitter in self._active_transmitters():
+        link_info: dict[str, object] = {
+            "from_uid": from_uid,
+            "to_uid": to_uid,
+            "freq_band": receiver.freq_band,
+            "from_rxid": None,
+            "to_rxid": None,
+            "distance": distance,
+        }
+        if receiver.host_uid == from_uid:
+            link_info["from_rxid"] = receiver.id
+        else:
+            link_info["to_rxid"] = receiver.id
+        key: LinkKey = (from_uid, to_uid, receiver.freq_band.__tuple__())
+        return key, link_info, receiver.id
+
+    def _iter_link_infos_for_transmitter(
+        self,
+        transmitter: RadioTransmitter,
+        distance_cache: Optional[Dict[tuple[int, int], float]] = None,
+    ) -> Iterable[Tuple[LinkKey, dict[str, object], int]]:
+        tx_unit = self.unit_datas.uid_map.get(transmitter.host_uid)
+        if tx_unit is None or not tx_unit.alive:
+            return
+        for receiver in self.radio_receivers.iter_overlapping(transmitter.freq_band):
+            rx_unit = self.unit_datas.uid_map.get(receiver.host_uid)
+            if rx_unit is None or not rx_unit.alive:
+                continue
+            link_info = self._build_link_info(transmitter, receiver, distance_cache)
+            if link_info is not None:
+                yield link_info
+
+    def _iter_link_infos_for_receiver(
+        self,
+        receiver: RadioReceiver,
+        distance_cache: Optional[Dict[tuple[int, int], float]] = None,
+    ) -> Iterable[Tuple[int, LinkKey, dict[str, object], int]]:
+        rx_unit = self.unit_datas.uid_map.get(receiver.host_uid)
+        if rx_unit is None or not rx_unit.alive:
+            return
+        for transmitter in self.radio_transmitters.iter_overlapping(receiver.freq_band):
             tx_unit = self.unit_datas.uid_map.get(transmitter.host_uid)
             if tx_unit is None or not tx_unit.alive:
                 continue
-            for receiver in self.radio_receivers.iter_overlapping(transmitter.freq_band):
-                if receiver.host_uid == transmitter.host_uid:
-                    continue
-                rx_unit = self.unit_datas.uid_map.get(receiver.host_uid)
-                if rx_unit is None or not rx_unit.alive:
-                    continue
-                from_uid, to_uid = sorted((receiver.host_uid, transmitter.host_uid))
-                if not self.manages(from_uid):
-                    continue
+            link_info = self._build_link_info(transmitter, receiver, distance_cache)
+            if link_info is not None:
+                key, info, rxid = link_info
+                yield transmitter.id, key, info, rxid
 
-                edge = (from_uid, to_uid)
-                distance = distance_cache.get(edge)
-                if distance is None:
-                    can_cache, distance = self._units_can_cache_path(
-                        self.unit_datas.uid_map[from_uid],
-                        self.unit_datas.uid_map[to_uid],
-                    )
-                    if not can_cache:
-                        continue
-                    distance_cache[edge] = distance
+    def _merge_link_info(
+        self,
+        desired: Dict[LinkKey, dict[str, object]],
+        key: LinkKey,
+        link_info: dict[str, object],
+    ) -> None:
+        merged = desired.setdefault(key, dict(link_info))
+        for attr in ("from_rxid", "to_rxid"):
+            value = link_info[attr]
+            if value is not None:
+                merged[attr] = value
 
-                key: LinkKey = (from_uid, to_uid, receiver.freq_band.__tuple__())
-                link_info = desired.setdefault(
-                    key,
-                    {
-                        "from_uid": from_uid,
-                        "to_uid": to_uid,
-                        "freq_band": receiver.freq_band,
-                        "from_rxid": None,
-                        "to_rxid": None,
-                        "distance": distance,
-                    },
-                )
-                if receiver.host_uid == from_uid:
-                    link_info["from_rxid"] = receiver.id
-                else:
-                    link_info["to_rxid"] = receiver.id
-        return desired
+    def _upsert_link_info(self, key: LinkKey, link_info: dict[str, object]) -> bool:
+        link_data = self.link_datas.key_map.get(key)
+        if link_data is None:
+            link_data = self.build_link_data(**link_info)
+            if link_data is None:
+                return False
+            self.add_link(link_data)
+            return True
+
+        changed_attrs: Set[str] = set()
+        self.link_datas._unindex_link(link_data)
+        for attr in ("from_rxid", "to_rxid"):
+            value = link_info[attr]
+            if value is None or getattr(link_data, attr, None) == value:
+                continue
+            setattr(link_data, attr, value)
+            changed_attrs.add(attr)
+        self.link_datas._index_link(link_data)
+        if changed_attrs:
+            link_data.sync_attrs(self.ambassador, changed_attrs)
+        return True
+
+    def _sync_transmitter_links(
+        self,
+        transmitter: RadioTransmitter,
+        distance_cache: Optional[Dict[tuple[int, int], float]] = None,
+    ) -> None:
+        for key, link_info, rxid in self._iter_link_infos_for_transmitter(transmitter, distance_cache):
+            self._upsert_link_info(key, link_info)
+
+    def _sync_receiver_links(
+        self,
+        receiver: RadioReceiver,
+        distance_cache: Optional[Dict[tuple[int, int], float]] = None,
+    ) -> None:
+        for txid, key, link_info, rxid in self._iter_link_infos_for_receiver(receiver, distance_cache):
+            self._upsert_link_info(key, link_info)
+
+    def _sync_exact_link_info(self, key: LinkKey, link_info: dict[str, object]) -> None:
+        link_data = self.link_datas.key_map.get(key)
+        if link_data is None:
+            link_data = self.build_link_data(**link_info)
+            if link_data is not None:
+                self.add_link(link_data)
+            return
+        if (
+            link_data.from_rxid == link_info["from_rxid"]
+            and link_data.to_rxid == link_info["to_rxid"]
+        ):
+            return
+        self.remove_link(link_data)
+        new_link_data = self.build_link_data(**link_info)
+        if new_link_data is not None:
+            self.add_link(new_link_data)
 
     def reconcile_links(self) -> None:
-        desired = self._build_desired_links()
+        desired: Dict[LinkKey, dict[str, object]] = {}
+        distance_cache: Dict[tuple[int, int], float] = {}
+        for transmitter in self._active_transmitters():
+            for key, link_info, rxid in self._iter_link_infos_for_transmitter(transmitter, distance_cache):
+                self._merge_link_info(desired, key, link_info)
 
         for key, link_data in list(self.link_datas.key_map.items()):
             if key not in desired:
                 self.remove_link(link_data)
 
         for key, link_info in desired.items():
-            link_data = self.link_datas.key_map.get(key)
-            if link_data is None:
-                link_data = self.build_link_data(**link_info)
-                if link_data is not None:
-                    self.add_link(link_data)
-                continue
+            self._sync_exact_link_info(key, link_info)
 
-            if any(
-                getattr(link_data, attr, None) is not None and link_info[attr] is None
-                for attr in ("from_rxid", "to_rxid")
-            ):
-                self.remove_link(link_data)
-                link_data = self.build_link_data(**link_info)
-                if link_data is not None:
-                    self.add_link(link_data)
-                continue
-
-            changed_attrs: set[str] = set()
-            for attr in ("from_rxid", "to_rxid"):
-                value = link_info[attr]
-                if getattr(link_data, attr, None) != value:
-                    setattr(link_data, attr, value)
-                    changed_attrs.add(attr)
-            if changed_attrs:
-                link_data.sync_attrs(self.ambassador, changed_attrs)
-                self.link_datas[link_data._instance_handle] = link_data
-
-        self.links_dirty = False
-
-    def _radio_freq_attrs_changed(
+    def _radio_index_attrs_changed(
         self,
         radio_cls: type,
         attr_values: Dict[AttributeHandle, bytes],
     ) -> bool:
-        return radio_cls._attrs_to_handles["freq_band"] in attr_values
+        return bool({
+            radio_cls._attrs_to_handles["id"],
+            radio_cls._attrs_to_handles["host_uid"],
+            radio_cls._attrs_to_handles["freq_band"],
+        } & set(attr_values))
 
     def after_radio_add(self, radio: RadioTransmitter | RadioReceiver) -> None:
-        self.links_dirty = True
+        if isinstance(radio, RadioTransmitter) and radio.active:
+            self._sync_transmitter_links(radio)
+        elif isinstance(radio, RadioReceiver) and radio.active:
+            self._sync_receiver_links(radio)
 
     def after_radio_remove(self, radio: RadioTransmitter | RadioReceiver) -> None:
-        self.links_dirty = True
+        return
 
     def after_transmitter_reflect(
         self,
-        old_active_key: Optional[tuple[int, tuple[int, int]]],
         transmitter: RadioTransmitter,
         attr_values: Dict[AttributeHandle, bytes],
     ) -> None:
-        if self._radio_freq_attrs_changed(RadioTransmitter, attr_values):
-            self.links_dirty = True
+        if not self._radio_index_attrs_changed(RadioTransmitter, attr_values):
+            return
+        if transmitter.active:
+            self._sync_transmitter_links(transmitter)
 
     def after_receiver_reflect(
         self,
-        old_active_key: Optional[tuple[int, tuple[int, int]]],
         receiver: RadioReceiver,
         attr_values: Dict[AttributeHandle, bytes],
     ) -> None:
-        if self._radio_freq_attrs_changed(RadioReceiver, attr_values):
-            self.links_dirty = True
+        if not self._radio_index_attrs_changed(RadioReceiver, attr_values):
+            return
+        if receiver.active:
+            self._sync_receiver_links(receiver)
 
     def after_unit_reflect(self, unit_data: UnitData, attr_values: Dict[AttributeHandle, bytes]) -> None:
         self.unit_updates += 1
@@ -303,9 +384,6 @@ class TopologyFederate(HLAFederate):
 
         while not self.terminated:
             self.evoke_all_callbacks()
-            if self.links_dirty:
-                self.reconcile_links()
-
             target_time = self.time + self.config.topology_update_interval
             if target_time > self.config.max_run_time:
                 break

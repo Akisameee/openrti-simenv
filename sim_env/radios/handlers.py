@@ -1,6 +1,7 @@
 from collections import defaultdict, deque
 import logging
 from collections.abc import Iterator as MappingIterator, MutableMapping
+from functools import cached_property
 from typing import (
     TYPE_CHECKING,
     Callable,
@@ -11,7 +12,6 @@ from typing import (
     List,
     Optional,
     Set,
-    Tuple,
     Type,
     TypeVar,
     Union,
@@ -29,7 +29,6 @@ if TYPE_CHECKING:
     from .receiver import RadioReceiver
     from .transmitter import RadioTransmitter
 
-RadioActiveKey = Tuple[int, Tuple[int, int]]
 RadioT = TypeVar("RadioT", bound=EmbeddedRadioDevice)
 
 
@@ -40,7 +39,7 @@ class RadioDeviceHandler(MutableMapping[ObjectInstanceHandle, Optional[RadioT]],
         radios: Iterable[RadioT] = (),
         after_discover: Optional[Callable[[ObjectInstanceHandle], None]] = None,
         after_add: Optional[Callable[[RadioT], None]] = None,
-        after_reflect: Optional[Callable[[Optional[RadioActiveKey], RadioT, Dict[AttributeHandle, bytes]], None]] = None,
+        after_reflect: Optional[Callable[[RadioT, Dict[AttributeHandle, bytes]], None]] = None,
         after_remove: Optional[Callable[[RadioT], None]] = None,
         freq_ranges: Iterable["FrequencyRange"] = (),
     ) -> None:
@@ -87,10 +86,16 @@ class RadioDeviceHandler(MutableMapping[ObjectInstanceHandle, Optional[RadioT]],
     def __len__(self) -> int:
         return len(self._data)
 
-    def _active_key(self, radio: RadioT) -> Optional[RadioActiveKey]:
-        if not radio.active:
-            return None
-        return radio.id, radio.freq_band.__tuple__()
+    @cached_property
+    def _index_attr_handles(self) -> frozenset[AttributeHandle]:
+        return frozenset({
+            self.radio_cls._attrs_to_handles["id"],
+            self.radio_cls._attrs_to_handles["host_uid"],
+            self.radio_cls._attrs_to_handles["freq_band"],
+        })
+
+    def _index_attrs_changed(self, attr_values: Dict[AttributeHandle, bytes]) -> bool:
+        return any(handle in attr_values for handle in self._index_attr_handles)
 
     def _index_radio(self, radio: RadioT) -> None:
         existing = self.id_map.get(radio.id)
@@ -169,12 +174,14 @@ class RadioDeviceHandler(MutableMapping[ObjectInstanceHandle, Optional[RadioT]],
             return
 
         instance = self[handle]
-        old_active_key = self._active_key(instance)
-        self._unindex_radio(instance)
-        instance.decode(attr_values)
-        self._index_radio(instance)
+        if self._index_attrs_changed(attr_values):
+            self._unindex_radio(instance)
+            instance.decode(attr_values)
+            self._index_radio(instance)
+        else:
+            instance.decode(attr_values)
         if self.after_reflect:
-            self.after_reflect(old_active_key, instance, attr_values)
+            self.after_reflect(instance, attr_values)
 
     def on_provide(
         self,

@@ -156,35 +156,35 @@ class RadioManager:
             interf_power_factors=np.array(interf_power_factors),
         )
         
-        interf_str = ""
-        for (u, interf_transmitter, interf_emission), tx_p, rx_g, pl in zip(
-            used_interf_transmitters,
-            interf_tx_powers_dbm,
-            interf_rx_gains_db,
-            interf_path_losses_db,
-        ):
-            overlap_ratio = interf_emission.freq_band.overlap_ratio(signal.freq_band)
-            interf_str += (
-                f"[INTERF {u.name}] "
-                f"txid: {interf_transmitter.id}, "
-                f"tx_power: {tx_p:.3f}(dBm), "
-                f"rx_gain: {rx_g:.3f}(dB), "
-                f"path_loss: {pl:.3f}(dB), "
-                f"overlap_ratio: {overlap_ratio:.3f}\n"
-            )
-        logging.info(
-            "[%s->%s]\n%s"
-            "[SIGNAL] distance: %.3f(m), tx_power: %.3f(dBm), "
-            "rx_gain: %.3f(dB), path_loss: %.3f(dB), sinr: %s",
-            from_unit.name,
-            to_unit.name,
-            interf_str,
-            from_unit.pose.distance(to_unit.pose),
-            signal_tx_power_dbm,
-            signal_rx_gain_db,
-            signal_path_loss_db,
-            sinr,
-        )
+        # interf_str = ""
+        # for (u, interf_transmitter, interf_emission), tx_p, rx_g, pl in zip(
+        #     used_interf_transmitters,
+        #     interf_tx_powers_dbm,
+        #     interf_rx_gains_db,
+        #     interf_path_losses_db,
+        # ):
+        #     overlap_ratio = interf_emission.freq_band.overlap_ratio(signal.freq_band)
+        #     interf_str += (
+        #         f"[INTERF {u.name}] "
+        #         f"txid: {interf_transmitter.id}, "
+        #         f"tx_power: {tx_p:.3f}(dBm), "
+        #         f"rx_gain: {rx_g:.3f}(dB), "
+        #         f"path_loss: {pl:.3f}(dB), "
+        #         f"overlap_ratio: {overlap_ratio:.3f}\n"
+        #     )
+        # logging.info(
+        #     "[%s->%s]\n%s"
+        #     "[SIGNAL] distance: %.3f(m), tx_power: %.3f(dBm), "
+        #     "rx_gain: %.3f(dB), path_loss: %.3f(dB), sinr: %s",
+        #     from_unit.name,
+        #     to_unit.name,
+        #     interf_str,
+        #     from_unit.pose.distance(to_unit.pose),
+        #     signal_tx_power_dbm,
+        #     signal_rx_gain_db,
+        #     signal_path_loss_db,
+        #     sinr,
+        # )
         return sinr
 
     def transmit(self, emission: "RadioEmission") -> List["ReceiveTransmitRequest"]:
