@@ -522,6 +522,13 @@ class PygameVisualizer(MonitorFederate):
         
     def render(self) -> None:
         """渲染一帧"""
+        current_window_params = self.window_params
+        if current_window_params != self.last_window_params:
+            if current_window_params[2] != self.last_window_params[2]:
+                self.zoom_dirty = True
+            else:
+                self.drag_dirty = True
+
         if not self.dirty and not self.has_active_path_flash():
             return
         
@@ -559,7 +566,7 @@ class PygameVisualizer(MonitorFederate):
         
         # 更新显示
         self.dirty = False
-        self.last_window_params = self.window_params
+        self.last_window_params = current_window_params
         pygame.display.update()
     
     def draw_termination_message(self) -> None:
