@@ -75,6 +75,10 @@ class TopologyFederate(HLAFederate):
         self.link_datas: LinkDataHandler = LinkDataHandler()
         # 记录正在建立的链路，键为 (host_uid, target_uid, freq_band)，值为该端收发机状态
         self.building_links: Dict[PendingLinkKey, PendingRadioEndpoint] = {}
+        self.networking_freq_bands = {
+            team: config.networking_freq_band
+            for team, config in self.config.team_configs.items()
+        }
 
         self.barrier = barrier
         self.terminated: bool = False
@@ -149,9 +153,6 @@ class TopologyFederate(HLAFederate):
         )
         link_data.sync_attrs(self.ambassador, {"distance", "path_loss"})
 
-    def get_networking_freq_band(self, team: Team) -> FrequencyBand:
-        return self.config.team_configs[team].networking_freq_band
-
     # --- 组网链路更新 ---
     def build_available_edges(self, team: Team) -> Dict[Tuple[int, int], float]:
         available_edges: Dict[Tuple[int, int], float] = {}
@@ -170,8 +171,6 @@ class TopologyFederate(HLAFederate):
     def update_networking_links(self) -> None:
         for team in Team:
             available_edges = self.build_available_edges(team)
-            networking_freq_band = self.get_networking_freq_band(team)
-
             network_links = self.link_datas.get_type_links(LinkType.NETWORKING)
             for link_data in network_links:
                 from_unit = self.unit_datas.get(link_data.from_uid)
@@ -204,17 +203,14 @@ class TopologyFederate(HLAFederate):
                     from_unit.rxids[0],
                     to_unit.txids[0],
                     to_unit.rxids[0],
-                    networking_freq_band,
+                    self.networking_freq_bands[team],
                     LinkType.NETWORKING
                 )
                 if link_data is not None:
                     self.add_link(link_data)
 
     # --- 传输链路更新 ---
-    def check_radio(
-        self,
-        radio: EmbeddedRadioDevice,
-    ) -> Optional[PendingLinkKey]:
+    def check_radio_device(self, radio: EmbeddedRadioDevice) -> Optional[PendingLinkKey]:
         if not radio.networking:
             return None
         return (radio.host_uid, radio.target_uid, radio.freq_band.__tuple__())
@@ -303,7 +299,7 @@ class TopologyFederate(HLAFederate):
             self.add_link(link_data)
 
     def _activate_radio(self, radio: EmbeddedRadioDevice) -> None:
-        key = self.check_radio(radio)
+        key = self.check_radio_device(radio)
         if key is None:
             return
         from_uid, _ = sorted((radio.host_uid, radio.target_uid))
@@ -320,7 +316,7 @@ class TopologyFederate(HLAFederate):
         self._refresh_pending_endpoint(peer_key)
 
     def _deactivate_radio(self, radio: EmbeddedRadioDevice) -> None:
-        key = self.check_radio(radio)
+        key = self.check_radio_device(radio)
         if key is None:
             return
         self._deactivate_radio_key(key, radio)
