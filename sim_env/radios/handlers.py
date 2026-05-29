@@ -4,7 +4,6 @@ from collections.abc import Iterator as MappingIterator, MutableMapping
 from typing import (
     TYPE_CHECKING,
     Callable,
-    DefaultDict,
     Dict,
     Generic,
     Iterable,
@@ -21,6 +20,7 @@ from rti1516e import AttributeHandle, ObjectInstanceHandle
 
 from hla import HLAFederate
 from .base import EmbeddedRadioDevice
+from .frequency_index import FrequencyTileIndex
 
 if TYPE_CHECKING:
     from ..interactions import RadioEmission
@@ -29,8 +29,7 @@ if TYPE_CHECKING:
     from .receiver import RadioReceiver
     from .transmitter import RadioTransmitter
 
-TileKey = Tuple[int, int]
-RadioTargetKey = Tuple[int, int, Tuple[int, int]]
+RadioActiveKey = Tuple[int, Tuple[int, int]]
 RadioT = TypeVar("RadioT", bound=EmbeddedRadioDevice)
 
 
@@ -41,15 +40,16 @@ class RadioDeviceHandler(MutableMapping[ObjectInstanceHandle, Optional[RadioT]],
         radios: Iterable[RadioT] = (),
         after_discover: Optional[Callable[[ObjectInstanceHandle], None]] = None,
         after_add: Optional[Callable[[RadioT], None]] = None,
-        after_reflect: Optional[Callable[[Optional[RadioTargetKey], RadioT, Dict[AttributeHandle, bytes]], None]] = None,
+        after_reflect: Optional[Callable[[Optional[RadioActiveKey], RadioT, Dict[AttributeHandle, bytes]], None]] = None,
         after_remove: Optional[Callable[[RadioT], None]] = None,
+        freq_ranges: Iterable["FrequencyRange"] = (),
     ) -> None:
         super().__init__()
         self.radio_cls = radio_cls
         self._data: Dict[ObjectInstanceHandle, Optional[RadioT]] = {}
         self.id_map: Dict[int, RadioT] = {}
         self.host_map: Dict[int, List[RadioT]] = defaultdict(list)
-        self.target_map: Dict[RadioTargetKey, RadioT] = {}
+        self.freq_index: FrequencyTileIndex[RadioT] = FrequencyTileIndex(freq_ranges=freq_ranges)
         self.after_discover = after_discover
         self.after_add = after_add
         self.after_reflect = after_reflect
@@ -87,10 +87,10 @@ class RadioDeviceHandler(MutableMapping[ObjectInstanceHandle, Optional[RadioT]],
     def __len__(self) -> int:
         return len(self._data)
 
-    def _target_key(self, radio: RadioT) -> Optional[RadioTargetKey]:
-        if not radio.networking:
+    def _active_key(self, radio: RadioT) -> Optional[RadioActiveKey]:
+        if not radio.active:
             return None
-        return radio.host_uid, radio.target_uid, radio.freq_band.__tuple__()
+        return radio.id, radio.freq_band.__tuple__()
 
     def _index_radio(self, radio: RadioT) -> None:
         existing = self.id_map.get(radio.id)
@@ -98,21 +98,19 @@ class RadioDeviceHandler(MutableMapping[ObjectInstanceHandle, Optional[RadioT]],
             raise ValueError(f"Duplicate radio id: {radio.id}")
         self.id_map[radio.id] = radio
         self.host_map[radio.host_uid].append(radio)
-        target_key = self._target_key(radio)
-        if target_key is not None:
-            self.target_map[target_key] = radio
+        if radio.active:
+            self.freq_index.add(radio, radio.freq_band)
 
     def _unindex_radio(self, radio: RadioT) -> None:
         if self.id_map.get(radio.id) is radio:
             self.id_map.pop(radio.id, None)
+        if radio.active:
+            self.freq_index.remove(radio, radio.freq_band)
         host_radios = self.host_map.get(radio.host_uid)
         if host_radios and radio in host_radios:
             host_radios.remove(radio)
             if not host_radios:
                 self.host_map.pop(radio.host_uid, None)
-        target_key = self._target_key(radio)
-        if target_key is not None and self.target_map.get(target_key) is radio:
-            self.target_map.pop(target_key, None)
 
     def get_radio(self, radio_id: int) -> Optional[RadioT]:
         return self.id_map.get(radio_id)
@@ -120,13 +118,11 @@ class RadioDeviceHandler(MutableMapping[ObjectInstanceHandle, Optional[RadioT]],
     def get_host_radios(self, host_uid: int) -> List[RadioT]:
         return list(self.host_map.get(host_uid, ()))
 
-    def get_target_radio(
-        self,
-        host_uid: int,
-        target_uid: int,
-        freq_band: "FrequencyBand",
-    ) -> Optional[RadioT]:
-        return self.target_map.get((host_uid, target_uid, freq_band.__tuple__()))
+    def iter_overlapping(self, freq_band: "FrequencyBand") -> Iterator[RadioT]:
+        return (
+            radio for radio in self.freq_index.iter_candidates(freq_band)
+            if radio.freq_band.check_overlap(freq_band)
+        )
 
     def on_discover(
         self,
@@ -173,12 +169,12 @@ class RadioDeviceHandler(MutableMapping[ObjectInstanceHandle, Optional[RadioT]],
             return
 
         instance = self[handle]
-        old_target_key = self._target_key(instance)
+        old_active_key = self._active_key(instance)
         self._unindex_radio(instance)
         instance.decode(attr_values)
         self._index_radio(instance)
         if self.after_reflect:
-            self.after_reflect(old_target_key, instance, attr_values)
+            self.after_reflect(old_active_key, instance, attr_values)
 
     def on_provide(
         self,
@@ -213,58 +209,18 @@ class RadioEmissionHandler(deque):
         super().__init__()
         if tile_width_hz <= 0:
             raise ValueError("tile_width_hz must be positive")
-        self.tile_width_hz = tile_width_hz
-        self.freq_ranges: List["FrequencyRange"] = list(freq_ranges)
-        self.tile_map: DefaultDict[TileKey, deque["RadioEmission"]] = defaultdict(deque)
+        self.freq_index: FrequencyTileIndex["RadioEmission"] = FrequencyTileIndex(
+            tile_width_hz=tile_width_hz,
+            freq_ranges=freq_ranges,
+        )
         for emission in emissions:
             self.append(emission)
 
-    def _fallback_tile_range(self, freq_band: "FrequencyBand") -> Iterator[TileKey]:
-        start = freq_band.freq_min // self.tile_width_hz
-        stop = (freq_band.freq_max - 1) // self.tile_width_hz + 1
-        for tile in range(start, stop):
-            yield (-1, tile)
-
-    def _range_tile_range(self, range_idx: int, freq_band: "FrequencyBand") -> Iterator[TileKey]:
-        freq_range = self.freq_ranges[range_idx]
-        freq_min = int(freq_range.freq_min)
-        freq_max = int(freq_range.freq_max)
-        interval = int(freq_range.split_interval)
-        if interval <= 0:
-            return
-        start_freq = max(freq_band.freq_min, freq_min)
-        stop_freq = min(freq_band.freq_max, freq_max)
-        if stop_freq <= start_freq:
-            return
-        start = (start_freq - freq_min) // interval
-        stop = (stop_freq - 1 - freq_min) // interval + 1
-        for tile in range(start, stop):
-            yield (range_idx, tile)
-
-    def _tile_keys(self, freq_band: "FrequencyBand") -> List[TileKey]:
-        if freq_band.freq_max <= freq_band.freq_min:
-            return []
-        keys: List[TileKey] = []
-        for range_idx in range(len(self.freq_ranges)):
-            keys.extend(self._range_tile_range(range_idx, freq_band))
-        if not keys:
-            keys.extend(self._fallback_tile_range(freq_band))
-        return keys
-
     def _index_emission(self, emission: "RadioEmission") -> None:
-        for tile in self._tile_keys(emission.freq_band):
-            self.tile_map[tile].append(emission)
+        self.freq_index.add(emission, emission.freq_band)
 
     def _unindex_emission(self, emission: "RadioEmission") -> None:
-        for tile in self._tile_keys(emission.freq_band):
-            bucket = self.tile_map.get(tile)
-            if not bucket:
-                continue
-            if bucket[0] is not emission:
-                raise ValueError("Radio emission tile queue is out of sync")
-            bucket.popleft()
-            if not bucket:
-                self.tile_map.pop(tile, None)
+        self.freq_index.remove(emission, emission.freq_band)
 
     def append(self, emission: "RadioEmission") -> None:
         if self and emission.start_time < self[-1].start_time:
@@ -285,17 +241,8 @@ class RadioEmissionHandler(deque):
             self.popleft()
 
     def iter_overlapping(self, signal: "RadioEmission") -> Iterator["RadioEmission"]:
-        seen: set[int] = set()
-        for tile in self._tile_keys(signal.freq_band):
-            bucket = self.tile_map.get(tile)
-            if not bucket:
+        for emission in self.freq_index.iter_candidates(signal.freq_band):
+            if emission.start_time >= signal.end_time:
                 continue
-            for emission in bucket:
-                if emission.start_time >= signal.end_time:
-                    break
-                emission_id = id(emission)
-                if emission_id in seen:
-                    continue
-                seen.add(emission_id)
-                if emission.freq_band.check_overlap(signal.freq_band):
-                    yield emission
+            if emission.freq_band.check_overlap(signal.freq_band):
+                yield emission

@@ -26,6 +26,11 @@ from .manager import (
     RadioManager
 )
 
+from .link import (
+    LinkData,
+    LinkDataHandler,
+)
+
 from .handlers import (
     RadioEmissionHandler,
     RadioReceiverHandler,
@@ -41,10 +46,11 @@ from .frequency import (
 )
 
 def numba_warm_up() -> None:
+    from ..configs import SimulationConfig
     from ..geos import AsterGDEMQuerier
     from ..mobility import Position
     querier = AsterGDEMQuerier()
-    radio_manager = RadioManager(querier)
+    radio_manager = RadioManager(querier, SimulationConfig())
     radio_manager.get_path_loss(
         Position(118.5, 25.5, querier.query_point(118.5, 25.5)),
         Position(118.6, 25.6, querier.query_point(118.6, 25.6)),
@@ -64,6 +70,8 @@ __all__ = [
     "ReferenceSystemEnum8",
     "SphericalHarmonicAntennaStruct",
     "FreqHopTableType",
+    "LinkData",
+    "LinkDataHandler",
     "RadioManager",
     "RadioEmissionHandler",
     "RadioReceiverHandler",

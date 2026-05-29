@@ -6,7 +6,6 @@ from typing import *
 
 from sim_env.base import *
 from sim_env.units import *
-from sim_env.links import *
 from sim_env.mobility import *
 from sim_env.radios import *
 from sim_env.radios import FrequencyBand, FrequencyRange
@@ -29,11 +28,16 @@ FREQ_RANGES = [
     ),
 ]
 
+NETWORKING_FREQ_BANDS = {
+    Team.RED: FrequencyBand.from_midpoint(29_700_000, 100_000),
+    Team.BLUE: FrequencyBand.from_midpoint(29_850_000, 100_000),
+}
+
 class TeamConfig(BaseModel):
     link_update_interval: float = Field(10.0, description="链路更新间隔")
     heartbeat_interval: float = Field(5.0, description="心跳间隔")
     networking_freq_band: FrequencyBand = Field(
-        default_factory=lambda: FrequencyBand.from_midpoint(3e7, 1e5),
+        default_factory=lambda: NETWORKING_FREQ_BANDS[Team.RED].model_copy(),
         description="组网系统工作频段"
     )
     freq_ranges: List[FrequencyRange] = Field(default_factory=lambda: [
@@ -81,9 +85,13 @@ class SimulationConfig(BaseModel):
     log_level: int = Field(logging.INFO, description="日志等级")
     random_seed: Optional[int] = Field(None, description="随机种子")
     
-    team_configs: Dict[Team, TeamConfig] = Field({
-        Team.RED: TeamConfig(), Team.BLUE: TeamConfig()
-    }, description="队伍配置")
+    team_configs: Dict[Team, TeamConfig] = Field(
+        default_factory=lambda: {
+            team: TeamConfig(networking_freq_band=freq_band.model_copy())
+            for team, freq_band in NETWORKING_FREQ_BANDS.items()
+        },
+        description="队伍配置",
+    )
     unit_datas: List[UnitData] = Field(default_factory=list, description="节点数据")
     radio_transmitters: List[RadioTransmitter] = Field(default_factory=list, description="发射机数据")
     radio_receivers: List[RadioReceiver] = Field(default_factory=list, description="接收机数据")

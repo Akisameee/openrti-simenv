@@ -7,8 +7,6 @@ from pydantic import BaseModel, PrivateAttr
 from typing import *
 if TYPE_CHECKING:
     from ..unit_federate import UnitFederate
-    from ..links import Link
-    from ..links import LinkData
 
 from sim_env.mobility import *
 from sim_env.base import *
@@ -16,9 +14,10 @@ from sim_env.messages import *
 from sim_env.radios import *
 from sim_env.topology.base import BaseTopologyManager
 from sim_env.topology.manager import SimpleTopologyManager
+from sim_env.topology.router import TopologyRouter
 from sim_env.utils import *
 from .base import *
-from ..interactions import TransmitRequest, ReceiveTransmitRequest
+from ..interactions import ReceiveTransmitRequest
 
 class BaseUnit:
     """基础单元类"""
@@ -54,6 +53,7 @@ class BaseUnit:
         self.set_state(self.data.state)
         self._alley_uids = None
         self.topology_manager: BaseTopologyManager = SimpleTopologyManager(self)
+        self.router = TopologyRouter(self)
         self.active_incident_edges: Set[Tuple[int, int]] = set()
         self.radio_map: Dict[Tuple[int, int], Tuple[int, int]] = {}
         self.transceiver_ids: List[Tuple[int, int]] = list(zip(
@@ -325,41 +325,49 @@ class BaseUnit:
             alt=self.data.pose.alt,
         )
         self.topology_manager.on_receive_heartbeat(heartbeat_message)
-        transmit_request = TransmitRequest.model_construct_fast(
-            time=start_time,
-            from_uid=self.data.uid,
-            from_txid=self.topology_manager.networking_txid,
-            to_uids=[],
-            cast_type=CastType.BROADCAST,
-            next_hops=[],
-            modulation_type=ModulationType.QPSK,
-            message_type=MessageType.HEARTBEAT,
-            payload=json.dumps(heartbeat_message.model_dump(mode="json")).encode()
-        )
-        self.federate.send(
-            transmit_request,
-            target_time=start_time
+        self.router.send_on_txid(
+            self.topology_manager.networking_txid,
+            json.dumps({
+                "message_type": MessageType.HEARTBEAT.name,
+                "payload": heartbeat_message.model_dump(mode="json"),
+            }).encode(),
+            ModulationType.QPSK,
+            start_time,
         )
 
     def on_receive_heartbeat(self, packet: ReceiveTransmitRequest) -> None:
+        payload = json.loads(packet.payload.decode())
+        if "payload" in payload:
+            payload = payload["payload"]
         sender = self.federate.unit_datas.uid_map[packet.from_uid]
         protocol_type = sender.protocol_type if sender is not None else self.data.protocol_type
         heartbeat_message = self.topology_manager.heartbeat_message_cls.from_payload(
             protocol_type,
             "",
-            json.loads(packet.payload.decode())
+            payload
         )
         self.topology_manager.on_receive_heartbeat(heartbeat_message)
         logging.debug("接收到心跳: %s", packet)
 
     def on_receive_packet(self, packet: ReceiveTransmitRequest) -> None:
-        if packet.message_type == MessageType.TOPOLOGY:
-            sender = self.federate.unit_datas.uid_map[packet.from_uid]
-            protocol_type = sender.protocol_type if sender is not None else self.data.protocol_type
+        payload = json.loads(packet.payload.decode())
+        message_type = MessageType[payload["message_type"]]
+        sender = self.federate.unit_datas.uid_map[packet.from_uid]
+        protocol_type = sender.protocol_type if sender is not None else self.data.protocol_type
+        if message_type == MessageType.HEARTBEAT:
+            heartbeat_message = self.topology_manager.heartbeat_message_cls.from_payload(
+                protocol_type,
+                "",
+                payload["payload"]
+            )
+            self.topology_manager.on_receive_heartbeat(heartbeat_message)
+        elif message_type == MessageType.TOPOLOGY:
+            if sender is not None and sender.team != self.data.team:
+                return
             topology_message = self.topology_manager.topology_message_cls.from_payload(
                 protocol_type,
                 "",
-                json.loads(packet.payload.decode())
+                payload["payload"]
             )
             self.topology_manager.on_receive_topology(topology_message)
         logging.debug("接收到数据: %s", packet)
@@ -416,11 +424,9 @@ class BaseUnit:
                 raise ValueError(f"接收机 {rxid} 不属于节点 {self.data.uid}")
             if (
                 transmitter.freq_band != freq_band
-                or transmitter.target_uid != to_uid
                 or receiver.freq_band != freq_band
-                or receiver.target_uid != to_uid
             ):
-                self.topology_manager.set_radio_channel(txid, rxid, freq_band, to_uid)
+                self.topology_manager.set_radio_channel(txid, rxid, freq_band)
                 changed = True
 
             peer_unit = self.federate.unit_datas.uid_map[to_uid]

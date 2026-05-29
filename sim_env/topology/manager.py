@@ -7,8 +7,7 @@ from typing import Dict, Iterable, Iterator, List, Optional, Tuple
 import networkx as nx
 from networkx.utils import UnionFind
 
-from ..base import CastType, ModulationType, ProtocolType
-from ..interactions import TransmitRequest
+from ..base import ModulationType, ProtocolType
 from ..messages import HeartbeatMessage, MessageType, TopologyLink, TopologyMessage
 from ..mobility import Pose
 from ..radios import FrequencyBand
@@ -220,21 +219,15 @@ class SimpleTopologyManager(BaseTopologyManager):
         topology_message = self.topology_message_cls(topology=topology)
         self.topology_message = topology_message
         _, payload_dict = topology_message.to_payload(self.unit.data.protocol_type)
-        payload = json.dumps(payload_dict).encode()
         start_time = self.unit.federate.time + self.unit.config.lookahead + self.unit.data.uid / 1000
-        self.unit.federate.send(
-            TransmitRequest.model_construct_fast(
-                time=start_time,
-                from_uid=self.unit.data.uid,
-                from_txid=self.networking_txid,
-                to_uids=[],
-                cast_type=CastType.BROADCAST,
-                next_hops=[],
-                modulation_type=ModulationType.QPSK,
-                message_type=MessageType.TOPOLOGY,
-                payload=payload,
-            ),
-            target_time=start_time,
+        self.unit.router.send_on_txid(
+            self.networking_txid,
+            json.dumps({
+                "message_type": MessageType.TOPOLOGY.name,
+                "payload": payload_dict,
+            }).encode(),
+            ModulationType.QPSK,
+            start_time,
         )
         logging.info(
             "%s 广播拓扑消息, nodes=%d edges=%d",

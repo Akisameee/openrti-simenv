@@ -2,19 +2,17 @@ import logging
 import multiprocessing
 import threading
 from collections import deque
-from typing import TYPE_CHECKING, Dict, Optional, Tuple, Union, Deque
+from typing import TYPE_CHECKING, Deque, Optional, Union
 
-from rti1516e import FederateHandle
+from rti1516e import FederateHandle, InvalidLogicalTime
 
 from hla import HLAFederate
 
 from .geos import AsterGDEMQuerier
-from .interactions import RadioEmission, ReceiveTransmitRequest, TransmitRequest
-from .links.base import LinkData
-from .links.handlers import LinkDataHandler, LinkHandler
-from .links.link import Link
-from .messages import MessageType
+from .interactions import RadioEmission, ReceiveTransmitRequest
 from .radios import (
+    LinkData,
+    LinkDataHandler,
     RadioManager,
     RadioReceiver,
     RadioReceiverHandler,
@@ -45,21 +43,23 @@ class TransmitFederate(HLAFederate):
         self.handle: Optional[FederateHandle] = None
 
         self.unit_datas: UnitDataHandler = UnitDataHandler()
-        self.radio_transmitters: RadioTransmitterHandler = RadioTransmitterHandler()
-        self.radio_receivers: RadioReceiverHandler = RadioReceiverHandler()
-        self.link_datas: LinkDataHandler = LinkDataHandler(
-            after_add=self.after_link_add,
-            after_remove=self.after_link_remove
+        self.radio_transmitters: RadioTransmitterHandler = RadioTransmitterHandler(
+            freq_ranges=config.freq_ranges,
         )
-        self.links: LinkHandler = LinkHandler()
-        self.pending_transmit_requests: Deque[TransmitRequest] = deque()
+        self.radio_receivers: RadioReceiverHandler = RadioReceiverHandler(
+            freq_ranges=config.freq_ranges,
+        )
+        self.link_datas: LinkDataHandler = LinkDataHandler(freq_ranges=config.freq_ranges)
+        self.pending_radio_emissions: Deque[RadioEmission] = deque()
 
         self.querier = AsterGDEMQuerier()
         self.radio_manager = RadioManager(
             self.querier,
-            config.radio_propagation_speed_mps,
-            config.radio_noise_figure_db,
-            config.freq_ranges,
+            config,
+            unit_datas=self.unit_datas.uid_map,
+            radio_transmitters=self.radio_transmitters,
+            radio_receivers=self.radio_receivers,
+            link_datas=self.link_datas,
         )
 
         self.barrier = barrier
@@ -70,54 +70,27 @@ class TransmitFederate(HLAFederate):
         elif isinstance(data, UnitData): uid = data.uid
         else: uid = data.from_uid
         return uid % self.config.n_transmit_federate == self.fid
-    
-    def after_link_add(self, link_data: LinkData) -> None:
-        if self.manages(link_data.from_uid) or self.manages(link_data.to_uid):
-            self.links[link_data.endpoint_pair] = Link(self, link_data)
-
-    def after_link_remove(self, link_data: LinkData) -> None:
-        if self.manages(link_data.from_uid) or self.manages(link_data.to_uid):
-            del self.links[link_data.endpoint_pair]
-
-    def queue_transmit_request(self, request: TransmitRequest) -> None:
-        if not self.manages(request.from_uid):
-            return
-        self.pending_transmit_requests.append(request)
 
     def queue_radio_emission(self, emission: RadioEmission) -> None:
         self.radio_manager.add_active_emission(emission)
+        if not self.manages(emission.from_uid):
+            return
+        self.pending_radio_emissions.append(emission)
 
-    def _process_pending_transmit_requests(self) -> None:
-        while self.pending_transmit_requests:
-            request = self.pending_transmit_requests.popleft()
-            emissions: Dict[int, RadioEmission] = {}
-
-            links = self.links.get_endpoint_links(request.from_txid)
-            if request.message_type in {MessageType.HEARTBEAT, MessageType.TOPOLOGY}:
-                for link in links:
-                    if link.data.from_uid == request.from_uid:
-                        link.transmit(request, link.get_emission(request, emissions, False), False)
-                    elif link.data.to_uid == request.from_uid:
-                        link.transmit(request, link.get_emission(request, emissions, True), True)
-                continue
-
-            for link in links:
-                if link.data.to_uid in request.next_hops and link.data.from_uid == request.from_uid:
-                    link.transmit(request, link.get_emission(request, emissions, False), False)
-                if link.data.from_uid in request.next_hops and link.data.to_uid == request.from_uid:
-                    link.transmit(request, link.get_emission(request, emissions, True), True)
-
-    def add_link(self, link_data: LinkData) -> None:
-        self.register_instance(link_data)
-        logging.debug(
-            "注册收发链路实例: (%s, %s, %s)",
-            link_data.from_uid,
-            link_data.to_uid,
-            link_data.freq_band,
-        )
-        link_data.sync_attrs(self.ambassador, "*")
-        self.link_datas[link_data._instance_handle] = link_data
-        self.links[link_data.endpoint_pair] = Link(self, link_data)
+    def _process_pending_radio_emissions(self) -> None:
+        while self.pending_radio_emissions:
+            emission = self.pending_radio_emissions.popleft()
+            for receive_request in self.radio_manager.transmit(emission):
+                try:
+                    self.send(
+                        receive_request,
+                        target_time=max(
+                            self.time + self.lookahead,
+                            receive_request.time,
+                        )
+                    )
+                except InvalidLogicalTime as e:
+                    logging.error("%s", e)
 
     def _rti_register(self) -> None:
         self.register_class(UnitData, publish=None, subscribe="*")
@@ -134,14 +107,12 @@ class TransmitFederate(HLAFederate):
         self.bind_remove_instance(RadioReceiver, self.radio_receivers.on_remove)
         self.bind_reflect_attributes(RadioReceiver, self.radio_receivers.on_reflect)
 
-        self.register_class(LinkData, publish="*", subscribe="*")
+        self.register_class(LinkData, publish=None, subscribe="*")
         self.bind_discover_instance(LinkData, self.link_datas.on_discover)
         self.bind_remove_instance(LinkData, self.link_datas.on_remove)
         self.bind_reflect_attributes(LinkData, self.link_datas.on_reflect)
 
-        self.register_interaction(TransmitRequest, publish=False, subscribe=True)
-        self.bind_receive_interaction(TransmitRequest, TransmitRequest.on_receive)
-        self.register_interaction(RadioEmission, publish=True, subscribe=True)
+        self.register_interaction(RadioEmission, publish=False, subscribe=True)
         self.bind_receive_interaction(RadioEmission, RadioEmission.on_receive)
         self.register_interaction(ReceiveTransmitRequest, publish=True, subscribe=False)
 
@@ -169,13 +140,13 @@ class TransmitFederate(HLAFederate):
 
         while not self.terminated:
             self.evoke_all_callbacks()
-            self._process_pending_transmit_requests()
+            self._process_pending_radio_emissions()
             target_time = self.time + self.config.update_interval
             if target_time > self.config.max_run_time:
                 break
 
             self.next_message_advance(target_time)
-            self._process_pending_transmit_requests()
+            self._process_pending_radio_emissions()
             logging.debug("已推进到 %.4fs", self.time)
 
     @classmethod

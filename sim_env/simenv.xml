@@ -332,17 +332,6 @@
                         <semantics>无线电设备标识</semantics>
                     </attribute>
                     <attribute>
-                        <name>target_uid</name>
-                        <dataType>HLAinteger32BE</dataType>
-                        <updateType>Static</updateType>
-                        <ownership>DivestAcquire</ownership>
-                        <sharing>PublishSubscribe</sharing>
-                        <dimensions>NA</dimensions>
-                        <transportation>HLAreliable</transportation>
-                        <order>Receive</order>
-                        <semantics>当前锁定目标 UID</semantics>
-                    </attribute>
-                    <attribute>
                         <name>freq_band</name>
                         <dataType>FrequencyBand</dataType>
                         <updateType>Static</updateType>
@@ -430,17 +419,6 @@
                     <semantics>目标节点ID</semantics>
                 </attribute>
                 <attribute>
-                    <name>from_txid</name>
-                    <dataType>HLAinteger32BE</dataType>
-                    <updateType>Static</updateType>
-                    <ownership>DivestAcquire</ownership>
-                    <sharing>PublishSubscribe</sharing>
-                    <dimensions>NA</dimensions>
-                    <transportation>HLAreliable</transportation>
-                    <order>Receive</order>
-                    <semantics>起始节点发射机 ID</semantics>
-                </attribute>
-                <attribute>
                     <name>from_rxid</name>
                     <dataType>HLAinteger32BE</dataType>
                     <updateType>Static</updateType>
@@ -452,17 +430,6 @@
                     <semantics>起始节点接收机 ID</semantics>
                 </attribute>
                 <attribute>
-                    <name>to_txid</name>
-                    <dataType>HLAinteger32BE</dataType>
-                    <updateType>Static</updateType>
-                    <ownership>DivestAcquire</ownership>
-                    <sharing>PublishSubscribe</sharing>
-                    <dimensions>NA</dimensions>
-                    <transportation>HLAreliable</transportation>
-                    <order>Receive</order>
-                    <semantics>目标节点发射机 ID</semantics>
-                </attribute>
-                <attribute>
                     <name>to_rxid</name>
                     <dataType>HLAinteger32BE</dataType>
                     <updateType>Static</updateType>
@@ -472,28 +439,6 @@
                     <transportation>HLAreliable</transportation>
                     <order>Receive</order>
                     <semantics>目标节点接收机 ID</semantics>
-                </attribute>
-                <attribute>
-                    <name>type</name>
-                    <dataType>LinkType</dataType>
-                    <updateType>Static</updateType>
-                    <ownership>DivestAcquire</ownership>
-                    <sharing>PublishSubscribe</sharing>
-                    <dimensions>NA</dimensions>
-                    <transportation>HLAreliable</transportation>
-                    <order>Receive</order>
-                    <semantics>链路类型</semantics>
-                </attribute>
-                <attribute>
-                    <name>protocol_type</name>
-                    <dataType>ProtocolType</dataType>
-                    <updateType>Static</updateType>
-                    <ownership>DivestAcquire</ownership>
-                    <sharing>PublishSubscribe</sharing>
-                    <dimensions>NA</dimensions>
-                    <transportation>HLAreliable</transportation>
-                    <order>Receive</order>
-                    <semantics>链路协议类型</semantics>
                 </attribute>
                 <attribute>
                     <name>distance</name>
@@ -579,48 +524,6 @@
                 </parameter>
             </interactionClass>
             <interactionClass>
-                <name>TransmitRequest</name>
-                <sharing>PublishSubscribe</sharing>
-                <transportation>HLAreliable</transportation>
-                <order>TimeStamp</order>
-                <parameter>
-                    <name>time</name>
-                    <dataType>HLAfloat64BE</dataType>
-                </parameter>
-                <parameter>
-                    <name>from_uid</name>
-                    <dataType>HLAinteger32BE</dataType>
-                </parameter>
-                <parameter>
-                    <name>from_txid</name>
-                    <dataType>HLAinteger32BE</dataType>
-                </parameter>
-                <parameter>
-                    <name>to_uids</name>
-                    <dataType>HLAinteger32BEArray</dataType>
-                </parameter>
-                <parameter>
-                    <name>cast_type</name>
-                    <dataType>CastType</dataType>
-                </parameter>
-                <parameter>
-                    <name>next_hops</name>
-                    <dataType>HLAinteger32BEArray</dataType>
-                </parameter>
-                <parameter>
-                    <name>modulation_type</name>
-                    <dataType>ModulationType</dataType>
-                </parameter>
-                <parameter>
-                    <name>message_type</name>
-                    <dataType>MessageType</dataType>
-                </parameter>
-                <parameter>
-                    <name>payload</name>
-                    <dataType>HLAbyte</dataType>
-                </parameter>
-            </interactionClass>
-            <interactionClass>
                 <name>RadioEmission</name>
                 <sharing>PublishSubscribe</sharing>
                 <transportation>HLAreliable</transportation>
@@ -645,6 +548,14 @@
                     <name>freq_band</name>
                     <dataType>FrequencyBand</dataType>
                 </parameter>
+                <parameter>
+                    <name>modulation_type</name>
+                    <dataType>ModulationType</dataType>
+                </parameter>
+                <parameter>
+                    <name>payload</name>
+                    <dataType>HLAbyte</dataType>
+                </parameter>
             </interactionClass>
             <interactionClass>
                 <name>ReceiveTransmitRequest</name>
@@ -660,24 +571,12 @@
                     <dataType>HLAinteger32BE</dataType>
                 </parameter>
                 <parameter>
-                    <name>to_uids</name>
-                    <dataType>HLAinteger32BEArray</dataType>
-                </parameter>
-                <parameter>
                     <name>receive_uid</name>
                     <dataType>HLAinteger32BE</dataType>
                 </parameter>
                 <parameter>
-                    <name>cast_type</name>
-                    <dataType>CastType</dataType>
-                </parameter>
-                <parameter>
                     <name>freq</name>
                     <dataType>HLAinteger32BE</dataType>
-                </parameter>
-                <parameter>
-                    <name>message_type</name>
-                    <dataType>MessageType</dataType>
                 </parameter>
                 <parameter>
                     <name>payload</name>
@@ -898,18 +797,6 @@
                 <enumerator>
                     <name>EntityCoordinates</name>
                     <value>2</value>
-                </enumerator>
-            </enumeratedData>
-            <enumeratedData>
-                <name>LinkType</name>
-                <representation>HLAinteger32BE</representation>
-                <enumerator>
-                    <name>NETWORKING</name>
-                    <value>0</value>
-                </enumerator>
-                <enumerator>
-                    <name>TRANSMIT</name>
-                    <value>1</value>
                 </enumerator>
             </enumeratedData>
         </enumeratedDataTypes>

@@ -11,8 +11,7 @@ from sim_env.base import *
 from sim_env.interactions import RadioEmission
 from sim_env.mobility import *
 from sim_env.units import *
-from sim_env.links import *
-from sim_env.radios import RadioEmissionHandler
+from sim_env.radios import LinkData, LinkDataHandler, RadioEmissionHandler
 from sim_env.configs import SimulationConfig
 from visualization.base import *
 from visualization.unit_shape import *
@@ -66,10 +65,11 @@ class PygameVisualizer(MonitorFederate):
             config.link_datas,
             after_add=self.after_link_data_reflect_init,
             after_remove=self.after_link_data_remove,
+            freq_ranges=config.freq_ranges,
         )
-        self.link_shapes: Dict[Tuple[int, int, int, int], LinkShape] = {}
+        self.link_shapes: Dict[Tuple[int, int, Tuple[int, int]], LinkShape] = {}
         self.radio_emissions = RadioEmissionHandler(freq_ranges=config.freq_ranges)
-        self.link_flash_until: Dict[Tuple[int, int, int, int], float] = {}
+        self.link_flash_until: Dict[Tuple[int, int, Tuple[int, int]], float] = {}
         self.link_flash_duration = 0.25
 
         # 网格和等高线显示
@@ -112,13 +112,11 @@ class PygameVisualizer(MonitorFederate):
         self.unit_shapes.pop(unit_data.uid, None)
 
     def after_link_data_reflect_init(self, link_data: LinkData) -> None:
-        # if link_data.type == LinkType.NETWORKING: return
-        self.link_shapes[link_data.endpoint_pair] = LinkShape(self, link_data)
+        self.link_shapes[link_data.key] = LinkShape(self, link_data)
 
     def after_link_data_remove(self, link_data: LinkData) -> None:
-        # if link_data.type == LinkType.NETWORKING: return
-        self.link_shapes.pop(link_data.endpoint_pair, None)
-        self.link_flash_until.pop(link_data.endpoint_pair, None)
+        self.link_shapes.pop(link_data.key, None)
+        self.link_flash_until.pop(link_data.key, None)
 
     @property
     def dirty(self) -> bool:
@@ -485,19 +483,20 @@ class PygameVisualizer(MonitorFederate):
 
         flash_until = time.monotonic() + self.link_flash_duration
         for link_data in self.link_datas.get_endpoint_links(
-            emission.from_txid,
+            emission.from_uid,
+            emission.freq_band,
         ):
-            self.link_flash_until[link_data.endpoint_pair] = flash_until
+            self.link_flash_until[link_data.key] = flash_until
         self.dirty = True
 
     def get_link_activity(self, link_data: LinkData) -> float:
         now = time.monotonic()
-        flash_until = self.link_flash_until.get(link_data.endpoint_pair)
+        flash_until = self.link_flash_until.get(link_data.key)
         if flash_until is None:
             return 0.0
         activity = (flash_until - now) / self.link_flash_duration
         if activity <= 0:
-            self.link_flash_until.pop(link_data.endpoint_pair, None)
+            self.link_flash_until.pop(link_data.key, None)
             return 0.0
         pulse = 0.45 + 0.55 * (0.5 + 0.5 * math.sin(now * 40.0))
         return min(1.0, activity * pulse)
@@ -587,7 +586,7 @@ class PygameVisualizer(MonitorFederate):
 
     def add_link(self, data: LinkData):
         super().add_link(data)
-        self.link_shapes[data.endpoint_pair] = LinkShape(self, data)
+        self.link_shapes[data.key] = LinkShape(self, data)
         self.dirty = True
 
     def _rti_register(self) -> None:

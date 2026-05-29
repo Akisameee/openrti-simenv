@@ -19,7 +19,6 @@ if TYPE_CHECKING:
 
 from hla import HLAFederate
 from .units import UnitData, UnitDataHandler, BaseUnit
-from .links import LinkData, LinkDataHandler
 from .radios import (
     RadioReceiver,
     RadioReceiverHandler,
@@ -31,7 +30,7 @@ from .interactions import (
     SetWaypointRequest,
     AddWaypointRequest,
     ArrivedTarget,
-    TransmitRequest,
+    RadioEmission,
     ReceiveTransmitRequest
 )
 from .geos import AsterGDEMQuerier
@@ -65,9 +64,11 @@ class UnitFederate(HLAFederate):
         )
         self.radio_transmitters: RadioTransmitterHandler = RadioTransmitterHandler(
             after_add=self.after_transmitter_add,
+            freq_ranges=config.freq_ranges,
         )
         self.radio_receivers: RadioReceiverHandler = RadioReceiverHandler(
             after_add=self.after_receiver_add,
+            freq_ranges=config.freq_ranges,
         )
         self.units: Dict[int, BaseUnit] = {}
         
@@ -97,7 +98,7 @@ class UnitFederate(HLAFederate):
         if self.manages(transmitter.host_uid):
             self.aquire_attr_ownership(
                 transmitter,
-                {"target_uid", "freq_band", "attitude"},
+                {"freq_band", "attitude"},
                 "request"
             )
 
@@ -105,7 +106,7 @@ class UnitFederate(HLAFederate):
         if self.manages(receiver.host_uid):
             self.aquire_attr_ownership(
                 receiver,
-                {"target_uid", "freq_band", "attitude"},
+                {"freq_band", "attitude"},
                 "request"
             )
     
@@ -142,7 +143,7 @@ class UnitFederate(HLAFederate):
         self.register_interaction(ArrivedTarget, publish=False, subscribe=True)
         self.bind_receive_interaction(ArrivedTarget, ArrivedTarget.on_receive)
 
-        self.register_interaction(TransmitRequest, publish=True, subscribe=False)
+        self.register_interaction(RadioEmission, publish=True, subscribe=False)
         self.register_interaction(ReceiveTransmitRequest, publish=False, subscribe=True)
         self.bind_receive_interaction(ReceiveTransmitRequest, ReceiveTransmitRequest.on_receive)
 

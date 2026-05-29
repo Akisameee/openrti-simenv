@@ -1,12 +1,13 @@
 import logging
 from functools import lru_cache
-from typing import TYPE_CHECKING, Dict, Iterable, List, Optional, Tuple
+from typing import TYPE_CHECKING, Dict, List, Optional, Tuple
 if TYPE_CHECKING:
+    from ..configs import SimulationConfig
     from ..units.base import UnitData
-    from ..interactions import RadioEmission, TransmitRequest
+    from ..interactions import RadioEmission, ReceiveTransmitRequest
     from .base import FrequencyBand
-    from .frequency import FrequencyRange
-    from .handlers import RadioTransmitterHandler
+    from .handlers import RadioReceiverHandler, RadioTransmitterHandler
+    from .link import LinkDataHandler
     from .receiver import RadioReceiver
     from .transmitter import RadioTransmitter
 
@@ -21,28 +22,40 @@ class RadioManager:
     def __init__(
         self,
         querier: AsterGDEMQuerier,
-        radio_propagation_speed_mps: float = 299792458.0,
-        radio_noise_figure_db: float = 0.0,
-        freq_ranges: Iterable["FrequencyRange"] = (),
+        config: "SimulationConfig",
+        unit_datas: Optional[Dict[int, "UnitData"]] = None,
+        radio_transmitters: Optional["RadioTransmitterHandler"] = None,
+        radio_receivers: Optional["RadioReceiverHandler"] = None,
+        link_datas: Optional["LinkDataHandler"] = None,
     ):
         self.querier = querier
-        self.radio_propagation_speed_mps = radio_propagation_speed_mps
-        self.radio_noise_figure_db = radio_noise_figure_db
+        self.config = config
+        self.radio_propagation_speed_mps = config.radio_propagation_speed_mps
+        self.radio_noise_figure_db = config.radio_noise_figure_db
         self.active_emissions: RadioEmissionHandler = RadioEmissionHandler(
-            freq_ranges=freq_ranges,
+            freq_ranges=config.freq_ranges,
         )
+        self.unit_datas = unit_datas
+        self.radio_transmitters = radio_transmitters
+        self.radio_receivers = radio_receivers
+        self.link_datas = link_datas
 
     def add_active_emission(self, emission: "RadioEmission") -> None:
         self.active_emissions.append(emission)
 
-    def get_radio_bitrate(self, freq_band: "FrequencyBand", packet: "TransmitRequest") -> float:
-        bitrate = freq_band.bandwidth * packet.modulation_type.spectral_efficiency
+    def get_radio_bitrate(self, freq_band: "FrequencyBand", modulation_type: ModulationType) -> float:
+        bitrate = freq_band.bandwidth * modulation_type.spectral_efficiency
         if bitrate <= 0:
             raise ValueError("radio bitrate must be positive")
         return bitrate
 
-    def get_transmit_duration(self, packet: "TransmitRequest", freq_band: "FrequencyBand") -> float:
-        return len(packet.payload) * 8 / self.get_radio_bitrate(freq_band, packet)
+    def get_transmit_duration(
+        self,
+        payload: bytes,
+        freq_band: "FrequencyBand",
+        modulation_type: ModulationType,
+    ) -> float:
+        return len(payload) * 8 / self.get_radio_bitrate(freq_band, modulation_type)
         
     @lru_cache(maxsize=512)
     def get_noise_power(self, freq_band: "FrequencyBand") -> float:
@@ -92,29 +105,43 @@ class RadioManager:
         signal: Optional["RadioEmission"] = None,
         unit_datas: Optional[Dict[int, "UnitData"]] = None,
         radio_transmitters: Optional["RadioTransmitterHandler"] = None,
+        link_datas: Optional["LinkDataHandler"] = None,
     ) -> float:
         """计算 SINR"""
-        if signal is None or unit_datas is None or radio_transmitters is None:
-            raise ValueError("signal, unit_datas and radio_transmitters are required for SINR calculation")
-        signal_freq = signal.freq_band.midpoint
+        if signal is None:
+            raise ValueError("signal is required for SINR calculation")
+        unit_datas = unit_datas or self.unit_datas
+        radio_transmitters = radio_transmitters or self.radio_transmitters
+        link_datas = link_datas or self.link_datas
+        if unit_datas is None or radio_transmitters is None or link_datas is None:
+            raise ValueError("unit_datas, radio_transmitters and link_datas are required for SINR calculation")
         signal_tx_power_dbm = transmitter.get_tx_power(from_unit.pose, to_unit.pose)
         signal_rx_gain_db = receiver.get_rx_gain(from_unit.pose, to_unit.pose)
         if signal_path_loss_db is None:
-            signal_path_loss_db = self.get_path_loss(from_unit.pose, to_unit.pose, signal_freq)
+            signal_path_loss_db = self.get_path_loss(from_unit.pose, to_unit.pose, signal.freq_band.midpoint)
 
         # 获取干扰单元
         interf_transmitters = self.get_interference_transmitters(signal, unit_datas, radio_transmitters)
+        used_interf_transmitters = []
         interf_tx_powers_dbm, interf_path_losses_db, interf_rx_gains_db, interf_power_factors = [], [], [], []
         for interf_unit, interf_transmitter, interf_emission in interf_transmitters:
-            interf_freq = interf_emission.freq_band.midpoint
             overlap_ratio = interf_emission.freq_band.overlap_ratio(signal.freq_band)
             if overlap_ratio <= 0.0:
                 continue
+            interf_link = link_datas.find_rx_path(
+                interf_unit.uid,
+                to_unit.uid,
+                receiver.id,
+                interf_emission.freq_band,
+            )
+            if interf_link is None or interf_link.path_loss is None:
+                continue
             interf_tx_power_dbm = interf_transmitter.get_tx_power(interf_unit.pose, to_unit.pose)
-            interf_tx_powers_dbm.append(interf_tx_power_dbm)
             interf_rx_gain_db = receiver.get_rx_gain(interf_unit.pose, to_unit.pose)
+            interf_path_loss_db = interf_link.path_loss
+            used_interf_transmitters.append((interf_unit, interf_transmitter, interf_emission))
+            interf_tx_powers_dbm.append(interf_tx_power_dbm)
             interf_rx_gains_db.append(interf_rx_gain_db)
-            interf_path_loss_db = self.get_path_loss(interf_unit.pose, to_unit.pose, interf_freq)
             interf_path_losses_db.append(interf_path_loss_db)
             interf_power_factors.append(overlap_ratio)
 
@@ -131,7 +158,7 @@ class RadioManager:
         
         interf_str = ""
         for (u, interf_transmitter, interf_emission), tx_p, rx_g, pl in zip(
-            interf_transmitters,
+            used_interf_transmitters,
             interf_tx_powers_dbm,
             interf_rx_gains_db,
             interf_path_losses_db,
@@ -159,6 +186,79 @@ class RadioManager:
             sinr,
         )
         return sinr
+
+    def transmit(self, emission: "RadioEmission") -> List["ReceiveTransmitRequest"]:
+        from ..interactions import ReceiveTransmitRequest
+
+        if (
+            self.unit_datas is None
+            or self.radio_transmitters is None
+            or self.radio_receivers is None
+            or self.link_datas is None
+        ):
+            raise ValueError("RadioManager state is not bound")
+
+        from_unit = self.unit_datas.get(emission.from_uid)
+        transmitter = self.radio_transmitters.get_radio(emission.from_txid)
+        if from_unit is None or transmitter is None:
+            return []
+        if transmitter.host_uid != emission.from_uid:
+            raise ValueError(
+                f"transmitter {emission.from_txid} does not belong to unit {emission.from_uid}"
+            )
+
+        receive_requests: List[ReceiveTransmitRequest] = []
+        seen_rxids: set[int] = set()
+        for link_data in self.link_datas.get_endpoint_links(emission.from_uid, emission.freq_band):
+            if link_data.from_uid == emission.from_uid:
+                receive_uid = link_data.to_uid
+                rxid = getattr(link_data, "to_rxid", None)
+            elif link_data.to_uid == emission.from_uid:
+                receive_uid = link_data.from_uid
+                rxid = getattr(link_data, "from_rxid", None)
+            else:
+                continue
+            if rxid is None or rxid in seen_rxids:
+                continue
+
+            to_unit = self.unit_datas.get(receive_uid)
+            receiver = self.radio_receivers.get_radio(rxid)
+            if to_unit is None or receiver is None:
+                continue
+            if receiver.host_uid != receive_uid:
+                raise ValueError(f"receiver {rxid} does not belong to unit {receive_uid}")
+            if not receiver.freq_band.contains(emission.freq_band):
+                continue
+
+            sinr = self.get_sinr(
+                from_unit,
+                to_unit,
+                transmitter,
+                receiver,
+                link_data.path_loss,
+                emission,
+                self.unit_datas,
+                self.radio_transmitters,
+                self.link_datas,
+            )
+            if sinr <= -20:
+                continue
+
+            receive_time = emission.end_time + self.get_propagation_delay(
+                from_unit.pose,
+                to_unit.pose,
+            )
+            receive_requests.append(
+                ReceiveTransmitRequest.model_construct_fast(
+                    time=receive_time,
+                    from_uid=emission.from_uid,
+                    receive_uid=receive_uid,
+                    freq=int(emission.freq_band.midpoint),
+                    payload=emission.payload,
+                )
+            )
+            seen_rxids.add(rxid)
+        return receive_requests
 
     def sample_points(
         self,

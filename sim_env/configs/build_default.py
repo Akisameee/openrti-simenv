@@ -70,7 +70,6 @@ def get_radio_dicts(
         transmitters.append({
             "host_uid": host_uid,
             "id": radio_id,
-            "target_uid": -1,
             "freq_band": (
                 networking_freq_band if is_networking else FrequencyBand.empty()
             ).model_dump(mode="json"),
@@ -83,7 +82,6 @@ def get_radio_dicts(
         receivers.append({
             "host_uid": host_uid,
             "id": radio_id,
-            "target_uid": -1,
             "freq_band": (
                 networking_freq_band if is_networking else FrequencyBand.empty()
             ).model_dump(mode="json"),
@@ -110,7 +108,7 @@ def generate_init_env(
     next_txid = 0
     next_rxid = 0
     for team in [Team.RED, Team.BLUE]:
-        networking_freq_band = FrequencyBand.from_midpoint(3e7, 1e5)
+        networking_freq_band = NETWORKING_FREQ_BANDS[team].model_copy()
         team_config = {
             "freq_ranges": [freq_range.model_dump(mode="json") for freq_range in freq_ranges],
             "networking_freq_band": networking_freq_band.model_dump(mode="json"),

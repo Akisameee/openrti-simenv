@@ -24,6 +24,8 @@ from .mobility import Pose
 from .configs import SimulationConfig
 from .units import UnitData, UnitType, UnitDataHandler
 from .radios import (
+    LinkData,
+    LinkDataHandler,
     RadioReceiver,
     RadioReceiverHandler,
     RadioTransmitter,
@@ -31,7 +33,6 @@ from .radios import (
 )
 from .unit_federate import UnitFederate
 from .mobility_federate import MobilityFederate
-from .links import LinkData, LinkDataHandler
 from .transmit_federate import TransmitFederate
 from .topology_federate import TopologyFederate
 
@@ -68,12 +69,17 @@ class MonitorFederate(HLAFederate):
         self.federates: Dict[str, HLAFederateInstance] = {}
         self.unit_datas: UnitDataHandler = UnitDataHandler(config.unit_datas)
         self.radio_transmitters: RadioTransmitterHandler = RadioTransmitterHandler(
-            config.radio_transmitters
+            config.radio_transmitters,
+            freq_ranges=config.freq_ranges,
         )
         self.radio_receivers: RadioReceiverHandler = RadioReceiverHandler(
-            config.radio_receivers
+            config.radio_receivers,
+            freq_ranges=config.freq_ranges,
         )
-        self.link_datas: LinkDataHandler = LinkDataHandler(config.link_datas)
+        self.link_datas: LinkDataHandler = LinkDataHandler(
+            config.link_datas,
+            freq_ranges=config.freq_ranges,
+        )
 
         self.paused: bool = True
         self.terminated: bool = False

@@ -3,8 +3,8 @@ import pygame
 from typing import TYPE_CHECKING, Tuple, List
 if TYPE_CHECKING:
     from visualization.visualizer import PygameVisualizer
-    
-from sim_env.links import LinkData, LinkType
+
+from sim_env.radios import LinkData
 from visualization.base import *
 
 class LinkShape:
@@ -15,12 +15,16 @@ class LinkShape:
         self.to_unit = visualizer.unit_datas.uid_map[link.to_uid]
         self.color = TEAM_COLORS[self.from_unit.team]
         self.arrow = LineArrow(7, 30, 2, Color.BLACK)
+        self.is_networking_link = (
+            self.link.freq_band ==
+            self.visualizer.config.team_configs[self.from_unit.team].networking_freq_band
+        )
 
     def draw(self):
         screen_pos_from = self.visualizer.position_to_screen(self.from_unit.pose)
         screen_pos_to = self.visualizer.position_to_screen(self.to_unit.pose)
         activity = self.visualizer.get_link_activity(self.link)
-        if self.link.type == LinkType.NETWORKING:
+        if self.is_networking_link:
             alpha = 0.05 + 0.2 * activity
             pygame.draw.line(
                 self.visualizer.screen, Color.BLACK.alpha(alpha),

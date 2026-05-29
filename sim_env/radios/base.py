@@ -72,6 +72,9 @@ class FrequencyBand(HLAFixedRecord, meta_field=HLARecordAnnotation()):
     def check_overlap(self, other: "FrequencyBand") -> bool:
         return self.freq_min < other.freq_max and self.freq_max > other.freq_min
 
+    def contains(self, other: "FrequencyBand") -> bool:
+        return self.freq_min <= other.freq_min and self.freq_max >= other.freq_max
+
     def overlap(self, other: "FrequencyBand") -> float:
         return float(max(0, min(self.freq_max, other.freq_max) - max(self.freq_min, other.freq_min)))
 
@@ -94,11 +97,6 @@ class EmbeddedRadioDevice(
         order="Receive",
         semantics="无线电设备标识"
     )]
-    target_uid: Annotated[int, HLAAttributeAnnotation(
-        HLAinteger32BE,
-        order="Receive",
-        semantics="当前锁定目标 UID"
-    )] = Field(-1)
     freq_band: Annotated[FrequencyBand, HLAAttributeAnnotation(
         FrequencyBand,
         order="Receive",
@@ -136,8 +134,8 @@ class EmbeddedRadioDevice(
         )
 
     @property
-    def networking(self) -> bool:
-        return self.target_uid != -1 and self.freq_band.bandwidth > 0
+    def active(self) -> bool:
+        return self.freq_band.bandwidth > 0
 
 
 class FreqHopTableType(NamedEnumMixin, IntEnum):
