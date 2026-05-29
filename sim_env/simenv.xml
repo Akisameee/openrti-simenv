@@ -62,18 +62,6 @@
             </field>
         </fixedRecord>
         <fixedRecord>
-            <name>FrequencyBand</name>
-            <encoding>HLAfixedRecord</encoding>
-            <field>
-                <name>freq_min</name>
-                <dataType>HLAinteger32BE</dataType>
-            </field>
-            <field>
-                <name>freq_max</name>
-                <dataType>HLAinteger32BE</dataType>
-            </field>
-        </fixedRecord>
-        <fixedRecord>
             <name>OmniAntennaStruct</name>
             <encoding>HLAfixedRecord</encoding>
             <field>
@@ -159,6 +147,18 @@
                 <name>padding</name>
                 <dataType>OctetArray3</dataType>
                 <semantics>32 bit 对齐填充</semantics>
+            </field>
+        </fixedRecord>
+        <fixedRecord>
+            <name>FrequencyBand</name>
+            <encoding>HLAfixedRecord</encoding>
+            <field>
+                <name>freq_min</name>
+                <dataType>HLAinteger32BE</dataType>
+            </field>
+            <field>
+                <name>freq_max</name>
+                <dataType>HLAinteger32BE</dataType>
             </field>
         </fixedRecord>
     </fixedRecordDataTypes>
@@ -319,9 +319,9 @@
                     <semantics>宿主平台 UID</semantics>
                 </attribute>
                 <objectClass>
-                    <name>RadioReceiver</name>
+                    <name>EmbeddedRadioDevice</name>
                     <attribute>
-                        <name>rxid</name>
+                        <name>id</name>
                         <dataType>HLAinteger32BE</dataType>
                         <updateType>Static</updateType>
                         <ownership>DivestAcquire</ownership>
@@ -329,7 +329,7 @@
                         <dimensions>NA</dimensions>
                         <transportation>HLAreliable</transportation>
                         <order>Receive</order>
-                        <semantics>接收机标识</semantics>
+                        <semantics>无线电设备标识</semantics>
                     </attribute>
                     <attribute>
                         <name>target_uid</name>
@@ -362,7 +362,7 @@
                         <dimensions>NA</dimensions>
                         <transportation>HLAreliable</transportation>
                         <order>Receive</order>
-                        <semantics>接收机姿态</semantics>
+                        <semantics>无线电设备姿态</semantics>
                     </attribute>
                     <attribute>
                         <name>antenna_pattern</name>
@@ -375,75 +375,23 @@
                         <order>Receive</order>
                         <semantics>天线方向图数据</semantics>
                     </attribute>
-                </objectClass>
-                <objectClass>
-                    <name>RadioTransmitter</name>
-                    <attribute>
-                        <name>txid</name>
-                        <dataType>HLAinteger32BE</dataType>
-                        <updateType>Static</updateType>
-                        <ownership>DivestAcquire</ownership>
-                        <sharing>PublishSubscribe</sharing>
-                        <dimensions>NA</dimensions>
-                        <transportation>HLAreliable</transportation>
-                        <order>Receive</order>
-                        <semantics>发射机标识</semantics>
-                    </attribute>
-                    <attribute>
-                        <name>target_uid</name>
-                        <dataType>HLAinteger32BE</dataType>
-                        <updateType>Static</updateType>
-                        <ownership>DivestAcquire</ownership>
-                        <sharing>PublishSubscribe</sharing>
-                        <dimensions>NA</dimensions>
-                        <transportation>HLAreliable</transportation>
-                        <order>Receive</order>
-                        <semantics>当前锁定目标 UID</semantics>
-                    </attribute>
-                    <attribute>
-                        <name>freq_band</name>
-                        <dataType>FrequencyBand</dataType>
-                        <updateType>Static</updateType>
-                        <ownership>DivestAcquire</ownership>
-                        <sharing>PublishSubscribe</sharing>
-                        <dimensions>NA</dimensions>
-                        <transportation>HLAreliable</transportation>
-                        <order>Receive</order>
-                        <semantics>工作频段</semantics>
-                    </attribute>
-                    <attribute>
-                        <name>transmitted_power</name>
-                        <dataType>HLAfloat64BE</dataType>
-                        <updateType>Static</updateType>
-                        <ownership>DivestAcquire</ownership>
-                        <sharing>PublishSubscribe</sharing>
-                        <dimensions>NA</dimensions>
-                        <transportation>HLAreliable</transportation>
-                        <order>Receive</order>
-                        <semantics>平均发射功率 (dBm)</semantics>
-                    </attribute>
-                    <attribute>
-                        <name>attitude</name>
-                        <dataType>Attitude</dataType>
-                        <updateType>Static</updateType>
-                        <ownership>DivestAcquire</ownership>
-                        <sharing>PublishSubscribe</sharing>
-                        <dimensions>NA</dimensions>
-                        <transportation>HLAreliable</transportation>
-                        <order>Receive</order>
-                        <semantics>发射机姿态</semantics>
-                    </attribute>
-                    <attribute>
-                        <name>antenna_pattern</name>
-                        <dataType>AntennaPatternVariantStruct</dataType>
-                        <updateType>Static</updateType>
-                        <ownership>DivestAcquire</ownership>
-                        <sharing>PublishSubscribe</sharing>
-                        <dimensions>NA</dimensions>
-                        <transportation>HLAreliable</transportation>
-                        <order>Receive</order>
-                        <semantics>天线方向图数据</semantics>
-                    </attribute>
+                    <objectClass>
+                        <name>RadioReceiver</name>
+                    </objectClass>
+                    <objectClass>
+                        <name>RadioTransmitter</name>
+                        <attribute>
+                            <name>transmitted_power</name>
+                            <dataType>HLAfloat64BE</dataType>
+                            <updateType>Static</updateType>
+                            <ownership>DivestAcquire</ownership>
+                            <sharing>PublishSubscribe</sharing>
+                            <dimensions>NA</dimensions>
+                            <transportation>HLAreliable</transportation>
+                            <order>Receive</order>
+                            <semantics>平均发射功率 (dBm)</semantics>
+                        </attribute>
+                    </objectClass>
                 </objectClass>
             </objectClass>
             <objectClass>
@@ -559,17 +507,6 @@
                     <semantics>距离</semantics>
                 </attribute>
                 <attribute>
-                    <name>active</name>
-                    <dataType>HLAboolean</dataType>
-                    <updateType>Static</updateType>
-                    <ownership>DivestAcquire</ownership>
-                    <sharing>PublishSubscribe</sharing>
-                    <dimensions>NA</dimensions>
-                    <transportation>HLAreliable</transportation>
-                    <order>Receive</order>
-                    <semantics>是否被当前拓扑激活</semantics>
-                </attribute>
-                <attribute>
                     <name>freq_band</name>
                     <dataType>FrequencyBand</dataType>
                     <updateType>Static</updateType>
@@ -590,17 +527,6 @@
                     <transportation>HLAreliable</transportation>
                     <order>Receive</order>
                     <semantics>路损</semantics>
-                </attribute>
-                <attribute>
-                    <name>sinr</name>
-                    <dataType>HLAfloat64BE</dataType>
-                    <updateType>Static</updateType>
-                    <ownership>DivestAcquire</ownership>
-                    <sharing>PublishSubscribe</sharing>
-                    <dimensions>NA</dimensions>
-                    <transportation>HLAreliable</transportation>
-                    <order>Receive</order>
-                    <semantics>信噪比</semantics>
                 </attribute>
             </objectClass>
         </objectClass>

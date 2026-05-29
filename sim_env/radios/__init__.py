@@ -1,4 +1,5 @@
 from .base import (
+    EmbeddedRadioDevice,
     EmbeddedSystem,
     FrequencyBand,
     FreqHopTableType,
@@ -53,6 +54,7 @@ def numba_warm_up() -> None:
 
 __all__ = [
     "EmbeddedSystem",
+    "EmbeddedRadioDevice",
     "AntennaPatternTypeEnum32",
     "AntennaPatternVariantStruct",
     "BeamAntennaStruct",

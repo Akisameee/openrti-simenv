@@ -20,7 +20,7 @@ from typing import (
 from rti1516e import AttributeHandle, ObjectInstanceHandle
 
 from hla import HLAFederate
-from .base import EmbeddedSystem
+from .base import EmbeddedRadioDevice
 
 if TYPE_CHECKING:
     from ..interactions import RadioEmission
@@ -31,14 +31,13 @@ if TYPE_CHECKING:
 
 TileKey = Tuple[int, int]
 RadioTargetKey = Tuple[int, int, Tuple[int, int]]
-RadioT = TypeVar("RadioT", bound=EmbeddedSystem)
+RadioT = TypeVar("RadioT", bound=EmbeddedRadioDevice)
 
 
 class RadioDeviceHandler(MutableMapping[ObjectInstanceHandle, Optional[RadioT]], Generic[RadioT]):
     def __init__(
         self,
         radio_cls: Type[RadioT],
-        id_attr: str,
         radios: Iterable[RadioT] = (),
         after_discover: Optional[Callable[[ObjectInstanceHandle], None]] = None,
         after_add: Optional[Callable[[RadioT], None]] = None,
@@ -47,7 +46,6 @@ class RadioDeviceHandler(MutableMapping[ObjectInstanceHandle, Optional[RadioT]],
     ) -> None:
         super().__init__()
         self.radio_cls = radio_cls
-        self.id_attr = id_attr
         self._data: Dict[ObjectInstanceHandle, Optional[RadioT]] = {}
         self.id_map: Dict[int, RadioT] = {}
         self.host_map: Dict[int, List[RadioT]] = defaultdict(list)
@@ -89,31 +87,24 @@ class RadioDeviceHandler(MutableMapping[ObjectInstanceHandle, Optional[RadioT]],
     def __len__(self) -> int:
         return len(self._data)
 
-    def _radio_id(self, radio: RadioT) -> int:
-        return getattr(radio, self.id_attr)
-
     def _target_key(self, radio: RadioT) -> Optional[RadioTargetKey]:
-        target_uid = getattr(radio, "target_uid", -1)
-        freq_band = getattr(radio, "freq_band", None)
-        if target_uid == -1 or freq_band is None or freq_band.bandwidth <= 0:
+        if not radio.networking:
             return None
-        return radio.host_uid, target_uid, freq_band.__tuple__()
+        return radio.host_uid, radio.target_uid, radio.freq_band.__tuple__()
 
     def _index_radio(self, radio: RadioT) -> None:
-        radio_id = self._radio_id(radio)
-        existing = self.id_map.get(radio_id)
+        existing = self.id_map.get(radio.id)
         if existing is not None and existing is not radio:
-            raise ValueError(f"Duplicate {self.id_attr}: {radio_id}")
-        self.id_map[radio_id] = radio
+            raise ValueError(f"Duplicate radio id: {radio.id}")
+        self.id_map[radio.id] = radio
         self.host_map[radio.host_uid].append(radio)
         target_key = self._target_key(radio)
         if target_key is not None:
             self.target_map[target_key] = radio
 
     def _unindex_radio(self, radio: RadioT) -> None:
-        radio_id = self._radio_id(radio)
-        if self.id_map.get(radio_id) is radio:
-            self.id_map.pop(radio_id, None)
+        if self.id_map.get(radio.id) is radio:
+            self.id_map.pop(radio.id, None)
         host_radios = self.host_map.get(radio.host_uid)
         if host_radios and radio in host_radios:
             host_radios.remove(radio)
@@ -175,7 +166,7 @@ class RadioDeviceHandler(MutableMapping[ObjectInstanceHandle, Optional[RadioT]],
                 "已创建%s实例: %s:%s",
                 self.radio_cls.__name__,
                 instance.host_uid,
-                self._radio_id(instance),
+                instance.id,
             )
             if self.after_add:
                 self.after_add(instance)
@@ -203,15 +194,13 @@ class RadioDeviceHandler(MutableMapping[ObjectInstanceHandle, Optional[RadioT]],
 class RadioTransmitterHandler(RadioDeviceHandler["RadioTransmitter"]):
     def __init__(self, radios: Iterable["RadioTransmitter"] = (), **kwargs) -> None:
         from .transmitter import RadioTransmitter
-
-        super().__init__(RadioTransmitter, "txid", radios, **kwargs)
+        super().__init__(RadioTransmitter, radios, **kwargs)
 
 
 class RadioReceiverHandler(RadioDeviceHandler["RadioReceiver"]):
     def __init__(self, radios: Iterable["RadioReceiver"] = (), **kwargs) -> None:
         from .receiver import RadioReceiver
-
-        super().__init__(RadioReceiver, "rxid", radios, **kwargs)
+        super().__init__(RadioReceiver, radios, **kwargs)
 
 
 class RadioEmissionHandler(deque):

@@ -44,8 +44,6 @@ class Link:
         return (self.data.from_uid, self.data.to_uid)
     
     def update(self) -> None:
-        if self.config.n_topology_federate > 0 and not self.data.active:
-            return
         self.data.distance = self.from_unit.pose.distance(self.to_unit.pose)
         self.data.path_loss = self.radio_manager.get_path_loss(
             self.from_unit.pose, self.to_unit.pose, self.data.freq_band.midpoint
@@ -125,8 +123,6 @@ class Link:
         emission: "RadioEmission",
         reverse: bool = False,
     ) -> None:
-        if self.config.n_topology_federate > 0 and not self.data.active:
-            return
         # from_unit = self.from_unit if not reverse else self.to_unit
         to_unit = self.to_unit if not reverse else self.from_unit
         

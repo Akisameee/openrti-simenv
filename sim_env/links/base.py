@@ -9,7 +9,6 @@ from hla import (
     HLAAttributeAnnotation,
     HLAinteger32BE,
     HLAfloat64BE,
-    HLAboolean,
     HLAunicodeString,
     HLAIntEnumDataType,
     HLAvariableArray
@@ -52,17 +51,11 @@ class LinkData(HLAObject, meta_field=HLAObjectClassAnnotation()):
     distance: Annotated[Optional[float], HLAAttributeAnnotation(
         HLAfloat64BE, order="Receive", semantics="距离"
     )] = Field(None)
-    active: Annotated[bool, HLAAttributeAnnotation(
-        HLAboolean, order="Receive", semantics="是否被当前拓扑激活"
-    )] = False
     freq_band: Annotated[FrequencyBand, HLAAttributeAnnotation(
         FrequencyBand, order="Receive", semantics="工作频段"
     )]
     path_loss: Annotated[Optional[float], HLAAttributeAnnotation(
         HLAfloat64BE, order="Receive", semantics="路损"
-    )] = Field(None)
-    sinr: Annotated[Optional[float], HLAAttributeAnnotation(
-        HLAfloat64BE, order="Receive", semantics="信噪比"
     )] = Field(None)
 
     @property

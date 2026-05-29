@@ -69,7 +69,7 @@ def get_radio_dicts(
         is_networking = index == 0
         transmitters.append({
             "host_uid": host_uid,
-            "txid": radio_id,
+            "id": radio_id,
             "target_uid": -1,
             "freq_band": (
                 networking_freq_band if is_networking else FrequencyBand.empty()
@@ -82,7 +82,7 @@ def get_radio_dicts(
         is_networking = index == 0
         receivers.append({
             "host_uid": host_uid,
-            "rxid": radio_id,
+            "id": radio_id,
             "target_uid": -1,
             "freq_band": (
                 networking_freq_band if is_networking else FrequencyBand.empty()

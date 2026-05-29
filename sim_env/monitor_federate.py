@@ -128,14 +128,14 @@ class MonitorFederate(HLAFederate):
 
     def add_transmitter(self, data: RadioTransmitter) -> None:
         self.register_instance(data)
-        logging.debug("注册发射机实例: %s:%s (%s)", data.host_uid, data.txid, data._instance_handle)
+        logging.debug("注册发射机实例: %s:%s (%s)", data.host_uid, data.id, data._instance_handle)
         data.sync_attrs(self.ambassador, "*")
         self.divest_attr_ownership(data, "*", "if-wanted")
         self.radio_transmitters[data._instance_handle] = data
 
     def add_receiver(self, data: RadioReceiver) -> None:
         self.register_instance(data)
-        logging.debug("注册接收机实例: %s:%s (%s)", data.host_uid, data.rxid, data._instance_handle)
+        logging.debug("注册接收机实例: %s:%s (%s)", data.host_uid, data.id, data._instance_handle)
         data.sync_attrs(self.ambassador, "*")
         self.divest_attr_ownership(data, "*", "if-wanted")
         self.radio_receivers[data._instance_handle] = data

@@ -139,7 +139,7 @@ class RadioManager:
             overlap_ratio = interf_emission.freq_band.overlap_ratio(signal.freq_band)
             interf_str += (
                 f"[INTERF {u.name}] "
-                f"txid: {interf_transmitter.txid}, "
+                f"txid: {interf_transmitter.id}, "
                 f"tx_power: {tx_p:.3f}(dBm), "
                 f"rx_gain: {rx_g:.3f}(dB), "
                 f"path_loss: {pl:.3f}(dB), "

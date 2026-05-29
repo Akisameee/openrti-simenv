@@ -14,6 +14,7 @@ from .base import Team
 from .geos import AsterGDEMQuerier
 from .links import LinkData, LinkDataHandler, LinkType
 from .radios import (
+    EmbeddedRadioDevice,
     RadioManager,
     FrequencyBand,
     RadioReceiver,
@@ -114,7 +115,6 @@ class TopologyFederate(HLAFederate):
             type=type,
             protocol_type=from_unit.protocol_type,
             distance=from_unit.pose.distance(to_unit.pose),
-            active=True,
             freq_band=freq_band,
             path_loss=self.radio_manager.get_path_loss(
                 from_unit.pose,
@@ -213,9 +213,9 @@ class TopologyFederate(HLAFederate):
     # --- 传输链路更新 ---
     def check_radio(
         self,
-        radio: Union[RadioTransmitter, RadioReceiver],
+        radio: EmbeddedRadioDevice,
     ) -> Optional[PendingLinkKey]:
-        if not radio.working:
+        if not radio.networking:
             return None
         return (radio.host_uid, radio.target_uid, radio.freq_band.__tuple__())
 
@@ -235,8 +235,8 @@ class TopologyFederate(HLAFederate):
             host_uid=host_uid,
             target_uid=target_uid,
             freq_band=freq_band,
-            txid=transmitter.txid if transmitter is not None else None,
-            rxid=receiver.rxid if receiver is not None else None,
+            txid=transmitter.id if transmitter is not None else None,
+            rxid=receiver.id if receiver is not None else None,
         )
         self.building_links[key] = endpoint
         return endpoint
@@ -302,7 +302,7 @@ class TopologyFederate(HLAFederate):
             self.building_links.pop(peer_key, None)
             self.add_link(link_data)
 
-    def _activate_radio(self, radio: Union[RadioTransmitter, RadioReceiver]) -> None:
+    def _activate_radio(self, radio: EmbeddedRadioDevice) -> None:
         key = self.check_radio(radio)
         if key is None:
             return
@@ -319,7 +319,7 @@ class TopologyFederate(HLAFederate):
             peer_key = (link_data.from_uid, link_data.to_uid, link_data.freq_band.__tuple__())
         self._refresh_pending_endpoint(peer_key)
 
-    def _deactivate_radio(self, radio: Union[RadioTransmitter, RadioReceiver]) -> None:
+    def _deactivate_radio(self, radio: EmbeddedRadioDevice) -> None:
         key = self.check_radio(radio)
         if key is None:
             return
@@ -328,18 +328,18 @@ class TopologyFederate(HLAFederate):
     def _deactivate_radio_key(
         self,
         key: PendingLinkKey,
-        radio: Union[RadioTransmitter, RadioReceiver],
+        radio: EmbeddedRadioDevice,
     ) -> None:
         host_uid, target_uid, _ = key
 
         if isinstance(radio, RadioTransmitter):
             link_data = self.link_datas.get_tx_endpoint_peer(
-                radio.txid,
+                radio.id,
                 target_uid,
             )
         else:
             link_data = self.link_datas.get_rx_endpoint_peer(
-                radio.rxid,
+                radio.id,
                 target_uid,
             )
 
