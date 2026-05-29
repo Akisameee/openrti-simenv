@@ -62,6 +62,18 @@
             </field>
         </fixedRecord>
         <fixedRecord>
+            <name>FrequencyBand</name>
+            <encoding>HLAfixedRecord</encoding>
+            <field>
+                <name>freq_min</name>
+                <dataType>HLAinteger32BE</dataType>
+            </field>
+            <field>
+                <name>freq_max</name>
+                <dataType>HLAinteger32BE</dataType>
+            </field>
+        </fixedRecord>
+        <fixedRecord>
             <name>OmniAntennaStruct</name>
             <encoding>HLAfixedRecord</encoding>
             <field>
@@ -147,18 +159,6 @@
                 <name>padding</name>
                 <dataType>OctetArray3</dataType>
                 <semantics>32 bit 对齐填充</semantics>
-            </field>
-        </fixedRecord>
-        <fixedRecord>
-            <name>FrequencyBand</name>
-            <encoding>HLAfixedRecord</encoding>
-            <field>
-                <name>freq_min</name>
-                <dataType>HLAinteger32BE</dataType>
-            </field>
-            <field>
-                <name>freq_max</name>
-                <dataType>HLAinteger32BE</dataType>
             </field>
         </fixedRecord>
     </fixedRecordDataTypes>

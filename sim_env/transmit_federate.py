@@ -80,7 +80,7 @@ class TransmitFederate(HLAFederate):
     def _process_pending_radio_emissions(self) -> None:
         while self.pending_radio_emissions:
             emission = self.pending_radio_emissions.popleft()
-            for receive_request in self.radio_manager.transmit(emission):
+            for receive_request in self.radio_manager.emit(emission):
                 try:
                     self.send(
                         receive_request,

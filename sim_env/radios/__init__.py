@@ -1,8 +1,16 @@
 from .base import (
-    EmbeddedRadioDevice,
-    EmbeddedSystem,
     FrequencyBand,
     FreqHopTableType,
+)
+
+from .devices import (
+    EmbeddedRadioDevice,
+    EmbeddedSystem,
+    RadioDeviceHandler,
+    RadioReceiver,
+    RadioReceiverHandler,
+    RadioTransmitter,
+    RadioTransmitterHandler,
 )
 
 from .patterns import (
@@ -14,27 +22,17 @@ from .patterns import (
     SphericalHarmonicAntennaStruct,
 )
 
-from .receiver import (
-    RadioReceiver,
-)
-
-from .transmitter import (
-    RadioTransmitter,
-)
-
 from .manager import (
     RadioManager
 )
 
-from .link import (
+from .path import (
     LinkData,
     LinkDataHandler,
 )
 
 from .handlers import (
     RadioEmissionHandler,
-    RadioReceiverHandler,
-    RadioTransmitterHandler,
 )
 
 from .frequency import (
@@ -66,6 +64,7 @@ __all__ = [
     "BeamAntennaStruct",
     "OmniAntennaStruct",
     "RadioReceiver",
+    "RadioDeviceHandler",
     "RadioTransmitter",
     "ReferenceSystemEnum8",
     "SphericalHarmonicAntennaStruct",

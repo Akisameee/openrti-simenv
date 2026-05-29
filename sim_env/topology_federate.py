@@ -1,5 +1,4 @@
 from rti1516e import AttributeHandle
-from functools import cached_property
 import logging
 import multiprocessing
 import threading
@@ -19,7 +18,7 @@ from .radios import (
     RadioTransmitter,
     RadioTransmitterHandler,
 )
-from .radios.link import LinkKey
+from .radios.path import LinkKey
 from .units import UnitData, UnitDataHandler
 
 if TYPE_CHECKING:

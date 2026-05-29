@@ -6,10 +6,8 @@ if TYPE_CHECKING:
     from ..units.base import UnitData
     from ..interactions import RadioEmission, ReceiveTransmitRequest
     from .base import FrequencyBand
-    from .handlers import RadioReceiverHandler, RadioTransmitterHandler
-    from .link import LinkDataHandler
-    from .receiver import RadioReceiver
-    from .transmitter import RadioTransmitter
+    from .devices import RadioReceiver, RadioReceiverHandler, RadioTransmitter, RadioTransmitterHandler
+    from .path import LinkDataHandler
 
 from ..base import *
 from ..geos import AsterGDEMQuerier, geod
@@ -71,8 +69,6 @@ class RadioManager:
     def get_interference_transmitters(
         self,
         signal: "RadioEmission",
-        unit_datas: Dict[int, "UnitData"],
-        radio_transmitters: "RadioTransmitterHandler",
     ) -> List[Tuple["UnitData", "RadioTransmitter", "RadioEmission"]]:
         self.active_emissions.prune_before(signal.start_time)
         transmitters: List[Tuple["UnitData", "RadioTransmitter", "RadioEmission"]] = []
@@ -84,10 +80,10 @@ class RadioManager:
                 continue
             if emission.end_time <= signal.start_time:
                 continue
-            unit_data = unit_datas.get(emission.from_uid)
+            unit_data = self.unit_datas.get(emission.from_uid)
             if unit_data is None:
                 continue
-            transmitter = radio_transmitters.get_radio(emission.from_txid)
+            transmitter = self.radio_transmitters.get_radio(emission.from_txid)
             if transmitter is None:
                 continue
             if transmitter.host_uid != emission.from_uid:
@@ -101,45 +97,35 @@ class RadioManager:
         to_unit: 'UnitData',
         transmitter: "RadioTransmitter",
         receiver: "RadioReceiver",
-        signal_path_loss_db: Optional[float] = None,
-        signal: Optional["RadioEmission"] = None,
-        unit_datas: Optional[Dict[int, "UnitData"]] = None,
-        radio_transmitters: Optional["RadioTransmitterHandler"] = None,
-        link_datas: Optional["LinkDataHandler"] = None,
+        signal: "RadioEmission",
     ) -> float:
         """计算 SINR"""
-        if signal is None:
-            raise ValueError("signal is required for SINR calculation")
-        unit_datas = unit_datas or self.unit_datas
-        radio_transmitters = radio_transmitters or self.radio_transmitters
-        link_datas = link_datas or self.link_datas
-        if unit_datas is None or radio_transmitters is None or link_datas is None:
-            raise ValueError("unit_datas, radio_transmitters and link_datas are required for SINR calculation")
+        signal_link = self.link_datas.find_rx_path(
+            from_unit.uid, to_unit.uid,
+            receiver.id, signal.freq_band,
+        )
+        if signal_link is None or signal_link.path_loss is None:
+            return float("-inf")
+        signal_path_loss_db = signal_link.path_loss
         signal_tx_power_dbm = transmitter.get_tx_power(from_unit.pose, to_unit.pose)
         signal_rx_gain_db = receiver.get_rx_gain(from_unit.pose, to_unit.pose)
-        if signal_path_loss_db is None:
-            signal_path_loss_db = self.get_path_loss(from_unit.pose, to_unit.pose, signal.freq_band.midpoint)
 
         # 获取干扰单元
-        interf_transmitters = self.get_interference_transmitters(signal, unit_datas, radio_transmitters)
-        used_interf_transmitters = []
+        interf_transmitters = self.get_interference_transmitters(signal)
         interf_tx_powers_dbm, interf_path_losses_db, interf_rx_gains_db, interf_power_factors = [], [], [], []
         for interf_unit, interf_transmitter, interf_emission in interf_transmitters:
             overlap_ratio = interf_emission.freq_band.overlap_ratio(signal.freq_band)
             if overlap_ratio <= 0.0:
                 continue
-            interf_link = link_datas.find_rx_path(
-                interf_unit.uid,
-                to_unit.uid,
-                receiver.id,
-                interf_emission.freq_band,
+            interf_link = self.link_datas.find_rx_path(
+                interf_unit.uid, to_unit.uid,
+                receiver.id, interf_emission.freq_band,
             )
             if interf_link is None or interf_link.path_loss is None:
                 continue
             interf_tx_power_dbm = interf_transmitter.get_tx_power(interf_unit.pose, to_unit.pose)
             interf_rx_gain_db = receiver.get_rx_gain(interf_unit.pose, to_unit.pose)
             interf_path_loss_db = interf_link.path_loss
-            used_interf_transmitters.append((interf_unit, interf_transmitter, interf_emission))
             interf_tx_powers_dbm.append(interf_tx_power_dbm)
             interf_rx_gains_db.append(interf_rx_gain_db)
             interf_path_losses_db.append(interf_path_loss_db)
@@ -187,7 +173,7 @@ class RadioManager:
         # )
         return sinr
 
-    def transmit(self, emission: "RadioEmission") -> List["ReceiveTransmitRequest"]:
+    def emit(self, emission: "RadioEmission") -> List["ReceiveTransmitRequest"]:
         from ..interactions import ReceiveTransmitRequest
 
         if (
@@ -235,11 +221,7 @@ class RadioManager:
                 to_unit,
                 transmitter,
                 receiver,
-                link_data.path_loss,
                 emission,
-                self.unit_datas,
-                self.radio_transmitters,
-                self.link_datas,
             )
             if sinr <= -20:
                 continue

@@ -3,72 +3,18 @@ import logging
 from collections import defaultdict
 from collections.abc import Iterator as MappingIterator, MutableMapping
 from functools import cached_property
-from pydantic import Field
-from typing import TYPE_CHECKING, Annotated, Callable, Dict, Iterable, List, Optional, Set, Tuple, Union
+from typing import TYPE_CHECKING, Callable, Dict, Iterable, List, Optional, Set, Union
 
-from hla import (
-    HLAObject,
-    HLAObjectClassAnnotation,
-    HLAAttributeAnnotation,
-    HLAinteger32BE,
-    HLAfloat64BE,
-    HLAunicodeString,
-    HLAFederate,
-)
+from hla import HLAFederate
 
-from .base import FrequencyBand
-from .frequency_index import FrequencyTileIndex
-from ..utils import LRUContainer
+from .base import LinkData, LinkKey, RxPathKey
+from ..base import FrequencyBand
+from ..frequency_index import FrequencyTileIndex
+from ...utils import LRUContainer
 
 if TYPE_CHECKING:
-    from ..transmit_federate import TransmitFederate
-    from .frequency import FrequencyRange
-
-BandKey = Tuple[int, int]
-LinkKey = Tuple[int, int, BandKey]
-
-
-class LinkData(HLAObject, meta_field=HLAObjectClassAnnotation()):
-    name: Annotated[Optional[str], HLAAttributeAnnotation(
-        HLAunicodeString, order="Receive", semantics="链路名称"
-    )] = Field(None)
-    from_uid: Annotated[int, HLAAttributeAnnotation(
-        HLAinteger32BE, order="Receive", semantics="起始节点ID"
-    )]
-    to_uid: Annotated[int, HLAAttributeAnnotation(
-        HLAinteger32BE, order="Receive", semantics="目标节点ID"
-    )]
-    from_rxid: Annotated[Optional[int], HLAAttributeAnnotation(
-        HLAinteger32BE, order="Receive", semantics="起始节点接收机 ID"
-    )] = Field(None)
-    to_rxid: Annotated[Optional[int], HLAAttributeAnnotation(
-        HLAinteger32BE, order="Receive", semantics="目标节点接收机 ID"
-    )] = Field(None)
-    distance: Annotated[Optional[float], HLAAttributeAnnotation(
-        HLAfloat64BE, order="Receive", semantics="距离"
-    )] = Field(None)
-    freq_band: Annotated[FrequencyBand, HLAAttributeAnnotation(
-        FrequencyBand, order="Receive", semantics="工作频段"
-    )]
-    path_loss: Annotated[Optional[float], HLAAttributeAnnotation(
-        HLAfloat64BE, order="Receive", semantics="路损"
-    )] = Field(None)
-
-    @property
-    def edge(self) -> Tuple[int, int]:
-        return (self.from_uid, self.to_uid)
-
-    @property
-    def key(self) -> LinkKey:
-        return (
-            self.from_uid,
-            self.to_uid,
-            self.freq_band.__tuple__(),
-        )
-
-    @property
-    def freq(self) -> int:
-        return int(self.freq_band.midpoint)
+    from ...transmit_federate import TransmitFederate
+    from ..frequency import FrequencyRange
 
 
 class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
@@ -86,6 +32,7 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
         self.key_map: Dict[LinkKey, LinkData] = {}
         self.freq_index: FrequencyTileIndex[LinkData] = FrequencyTileIndex(freq_ranges=freq_ranges)
         self.rx_endpoint_map: Dict[int, Dict[int, List[LinkData]]] = defaultdict(lambda: defaultdict(list))
+        self.rx_path_map: Dict[RxPathKey, LinkData] = {}
         self._updated_lru: LRUContainer[ObjectInstanceHandle] = LRUContainer()
         self.after_discover = after_discover
         self.after_add = after_add
@@ -163,10 +110,14 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
         links = self.rx_endpoint_map[rxid][peer_uid]
         if link_data not in links:
             links.append(link_data)
+        self.rx_path_map[(rxid, peer_uid, link_data.freq_band.__tuple__())] = link_data
 
     def _unindex_rx_endpoint(self, rxid: Optional[int], peer_uid: int, link_data: LinkData) -> None:
         if rxid is None:
             return
+        path_key = (rxid, peer_uid, link_data.freq_band.__tuple__())
+        if self.rx_path_map.get(path_key) is link_data:
+            self.rx_path_map.pop(path_key, None)
         peer_links = self.rx_endpoint_map.get(rxid)
         if not peer_links:
             return
@@ -241,22 +192,7 @@ class LinkDataHandler(MutableMapping[ObjectInstanceHandle, Optional[LinkData]]):
         rxid: int,
         freq_band: FrequencyBand,
     ) -> Optional[LinkData]:
-        rx_host_uid = to_uid
-        edge_from_uid, edge_to_uid = sorted((from_uid, to_uid))
-        for link_data in self.iter_overlapping(freq_band):
-            if link_data.from_uid != edge_from_uid or link_data.to_uid != edge_to_uid:
-                continue
-            if (
-                link_data.from_uid == rx_host_uid
-                and getattr(link_data, "from_rxid", None) == rxid
-            ):
-                return link_data
-            if (
-                link_data.to_uid == rx_host_uid
-                and getattr(link_data, "to_rxid", None) == rxid
-            ):
-                return link_data
-        return None
+        return self.rx_path_map.get((rxid, from_uid, freq_band.__tuple__()))
 
     def on_discover(
         self,
