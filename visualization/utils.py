@@ -1,6 +1,24 @@
 import pygame
 from typing import Tuple, Optional
 
+def blit_midleft(
+    target: pygame.Surface,
+    source: pygame.Surface,
+    x: int,
+    center_y: int,
+) -> None:
+    rect = source.get_rect(midleft=(x, center_y))
+    target.blit(source, rect)
+
+def blit_topright(
+    target: pygame.Surface,
+    source: pygame.Surface,
+    right: int,
+    y: int,
+) -> None:
+    rect = source.get_rect(topright=(right, y))
+    target.blit(source, rect)
+
 def scroll_surface(
     surface: pygame.Surface,
     dx: int,

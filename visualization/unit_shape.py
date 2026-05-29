@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Tuple, List
+from typing import TYPE_CHECKING, Tuple
 if TYPE_CHECKING:
     from visualization.visualizer import PygameVisualizer
 
@@ -10,9 +10,9 @@ class UnitShape:
     def __init__(self, visualizer: 'PygameVisualizer', unit_data: UnitData = None):
         self.visualizer = visualizer
         self.unit_data = unit_data
-        self.shape = UNIT_SHAPES[unit_data.type] if unit_data else ShapeType.CIRCLE
         self.size = 6
-        self.points: List[Tuple[int, int]] = []
+        shape_cls = UNIT_SHAPES[unit_data.type] if unit_data else CircleShape
+        self.shape = shape_cls(self.size, self.color)
 
         self.range_shape = None
         if hasattr(self.unit_data, "range") and self.unit_data.range > 0:
@@ -51,78 +51,8 @@ class UnitShape:
         surface: pygame.Surface,
         screen_pos: Tuple[int, int]
     ):
-        # 绘制单位形状
-        screen_x, screen_y = screen_pos
-        if self.shape == ShapeType.CIRCLE:
-            pygame.draw.circle(
-                surface, self.color.value,
-                (screen_x, screen_y), self.size
-            )
-        elif self.shape == ShapeType.SQUARE:
-            size = self.size / np.sqrt(2)
-            pygame.draw.rect(
-                surface, self.color.value,
-                (screen_x - size, screen_y - size, size * 2, size * 2)
-            )
-        elif self.shape == ShapeType.TRIANGLE_UP:
-            if not self.points:
-                size = self.size
-                self.points = [
-                    (0, -size),
-                    (-int(size / 2 * np.sqrt(3)), size // 2),
-                    (int(size / 2 * np.sqrt(3)), size // 2)
-                ]
-            pygame.draw.polygon(
-                surface, self.color.value,
-                [(screen_x + point[0], screen_y + point[1]) for point in self.points]
-            )
-        elif self.shape == ShapeType.TRIANGLE_DOWN:
-            if not self.points:
-                size = self.size
-                self.points = [
-                    (0, size),
-                    (-int(size / 2 * np.sqrt(3)), -size // 2),
-                    (int(size / 2 * np.sqrt(3)), -size // 2)
-                ]
-            pygame.draw.polygon(
-                surface, self.color.value,
-                [(screen_x + point[0], screen_y + point[1]) for point in self.points]
-            )
-        elif self.shape == ShapeType.DIAMOND:
-            if not self.points:
-                size = self.size
-                self.points = [
-                    (0, -size),
-                    (size, 0),
-                    (0, size),
-                    (-size, 0)
-                ]
-            pygame.draw.polygon(
-                surface, self.color.value,
-                [(screen_x + point[0], screen_y + point[1]) for point in self.points]
-            )
-        elif self.shape == ShapeType.STAR:
-            if not self.points:
-                outer_radius = self.size
-                inner_radius = self.size * 0.4
-                for i in range(10):
-                    angle = math.pi / 2 - i * math.pi / 5
-                    if i % 2 == 0:
-                        # 外顶点
-                        x = outer_radius * math.cos(angle)
-                        y = -outer_radius * math.sin(angle)
-                    else:
-                        # 内顶点
-                        x = inner_radius * math.cos(angle)
-                        y = -inner_radius * math.sin(angle)
-                    self.points.append((x, y))
-            
-            pygame.draw.polygon(
-                surface, self.color.value,
-                [(screen_x + point[0], screen_y + point[1]) for point in self.points]
-            )
-        else:
-            raise ValueError("Invalid shape")
+        self.shape.set_color(self.color)
+        self.shape.draw(surface, screen_pos)
         
     def draw_yaw(
         self,

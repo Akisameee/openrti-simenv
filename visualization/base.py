@@ -42,73 +42,137 @@ TEAM_COLORS = {
     Team.BLUE: Color.BLUE,
 }
 
-class ShapeType(Enum):
-    CIRCLE = "circle"
-    SQUARE = "square"
-    TRIANGLE_UP = "triangle_up"
-    TRIANGLE_DOWN = "triangle_down"
-    DIAMOND = "diamond"
-    STAR = "star"
-
-UNIT_SHAPES = {
-    UnitType.BASE: ShapeType.CIRCLE,
-    UnitType.COMMAND: ShapeType.STAR,
-    UnitType.RECON: ShapeType.DIAMOND,
-    UnitType.JAM: ShapeType.TRIANGLE_UP,
-    UnitType.STRIKE: ShapeType.TRIANGLE_DOWN,
-    UnitType.COMM: ShapeType.SQUARE,
-}
-
 class Shape:
     """形状类"""
-    def __init__(
-        self,
-        color: Color = Color.BLACK,
-        alpha: float = 1.0
-    ):
-        self.color: Tuple[int, int, int, int] = color.with_opacity(alpha)
+    def __init__(self, size: float = 1.0, color: Color = Color.BLACK, opacity: float = 1.0):
+        self.size = size
+        self.opacity = opacity
+        self.set_color(color)
+
+    def set_color(self, color: Color | Tuple[int, int, int, int]) -> None:
+        if isinstance(color, Color):
+            self.color = color.with_opacity(1.0)
+        else:
+            self.color: Tuple[int, int, int, int] = color
     
-    def draw(
-        self,
-        surface: pygame.Surface,
-        **kwargs
-    ) -> None:
+    def draw(self, surface: pygame.Surface, **kwargs) -> None:
         raise NotImplementedError
+
+class CircleShape(Shape):
+    def draw(self, surface: pygame.Surface, screen_pos: Tuple[int, int], **kwargs) -> None:
+        pygame.draw.circle(surface, self.color, screen_pos, self.size)
+
+class SquareShape(Shape):
+    def draw(self, surface: pygame.Surface, screen_pos: Tuple[int, int], **kwargs) -> None:
+        screen_x, screen_y = screen_pos
+        size = self.size / math.sqrt(2)
+        pygame.draw.rect(
+            surface, self.color,
+            (screen_x - size, screen_y - size, size * 2, size * 2)
+        )
+
+class TriangleUpShape(Shape):
+    def __init__(self, size: float = 1.0, color: Color = Color.BLACK, opacity: float = 1.0):
+        super().__init__(size, color, opacity)
+        self.points = [
+            (0, -size),
+            (-int(size / 2 * math.sqrt(3)), size // 2),
+            (int(size / 2 * math.sqrt(3)), size // 2),
+        ]
+
+    def draw(self, surface: pygame.Surface, screen_pos: Tuple[int, int], **kwargs) -> None:
+        screen_x, screen_y = screen_pos
+        pygame.draw.polygon(
+            surface, self.color,
+            [(screen_x + point[0], screen_y + point[1]) for point in self.points]
+        )
+
+class TriangleDownShape(Shape):
+    def __init__(self, size: float = 1.0, color: Color = Color.BLACK, opacity: float = 1.0):
+        super().__init__(size, color, opacity)
+        self.points = [
+            (0, size),
+            (-int(size / 2 * math.sqrt(3)), -size // 2),
+            (int(size / 2 * math.sqrt(3)), -size // 2),
+        ]
+
+    def draw(self, surface: pygame.Surface, screen_pos: Tuple[int, int], **kwargs) -> None:
+        screen_x, screen_y = screen_pos
+        pygame.draw.polygon(
+            surface, self.color,
+            [(screen_x + point[0], screen_y + point[1]) for point in self.points]
+        )
+
+class DiamondShape(Shape):
+    def __init__(self, size: float = 1.0, color: Color = Color.BLACK, opacity: float = 1.0):
+        super().__init__(size, color, opacity)
+        self.points = [
+            (0, -size),
+            (size, 0),
+            (0, size),
+            (-size, 0),
+        ]
+
+    def draw(self, surface: pygame.Surface, screen_pos: Tuple[int, int], **kwargs) -> None:
+        screen_x, screen_y = screen_pos
+        pygame.draw.polygon(
+            surface, self.color,
+            [(screen_x + point[0], screen_y + point[1]) for point in self.points]
+        )
+
+class StarShape(Shape):
+    def __init__(self, size: float = 1.0, color: Color = Color.BLACK, opacity: float = 1.0):
+        super().__init__(size, color, opacity)
+        outer_radius = size
+        inner_radius = size * 0.4
+        self.points = []
+        for i in range(10):
+            angle = math.pi / 2 - i * math.pi / 5
+            if i % 2 == 0:
+                x = outer_radius * math.cos(angle)
+                y = -outer_radius * math.sin(angle)
+            else:
+                x = inner_radius * math.cos(angle)
+                y = -inner_radius * math.sin(angle)
+            self.points.append((x, y))
+
+    def draw(self, surface: pygame.Surface, screen_pos: Tuple[int, int], **kwargs) -> None:
+        screen_x, screen_y = screen_pos
+        pygame.draw.polygon(
+            surface, self.color,
+            [(screen_x + point[0], screen_y + point[1]) for point in self.points]
+        )
+
+UNIT_SHAPES = {
+    UnitType.BASE: CircleShape,
+    UnitType.COMMAND: StarShape,
+    UnitType.RECON: DiamondShape,
+    UnitType.JAM: TriangleUpShape,
+    UnitType.STRIKE: TriangleDownShape,
+    UnitType.COMM: SquareShape,
+}
     
 class RangeCircle(Shape):
     """圆形范围"""
-    def __init__(
-        self,
-        width: int = 2,
-        color: Color = Color.BLACK,
-        alpha: float = 1.0
-    ):
-        super().__init__(color, alpha)
-        self.width = width
+    def __init__(self, size: int = 2, color: Color = Color.BLACK, opacity: float = 1.0):
+        super().__init__(size, color, opacity)
 
-    def draw(
-        self,
-        surface: pygame.Surface,
-        screen_pos: Tuple[int, int],
-        radius: float,
-        **kwargs
-    ) -> None:
-        pygame.draw.circle(surface, self.color, screen_pos, radius, self.width)
+    def draw(self, surface: pygame.Surface, screen_pos: Tuple[int, int], radius: float, **kwargs) -> None:
+        pygame.draw.circle(surface, self.color, screen_pos, radius, self.size)
     
 class LineArrow(Shape):
     """箭头类"""
     def __init__(
         self,
-        length: int = 7,
+        size: int = 7,
         angle: float = 30.0,
-        width: int = 2,
+        line_width: int = 2,
         color: Color = Color.BLACK,
-        alpha: float = 1.0
+        opacity: float = 1.0
     ):
-        super().__init__(color, alpha)
-        self.length = length  # 固定箭头长度
+        super().__init__(size, color, opacity)
         self.angle = math.radians(angle)  # 固定分叉角度（30度）
-        self.width = width
+        self.line_width = line_width
         
         # 预计算三角函数值（固定角度，无需重复计算）
         self.cos_theta = math.cos(self.angle)  # cos(30°)
@@ -124,7 +188,7 @@ class LineArrow(Shape):
         **kwargs
     ) -> None:
         # 绘制主线段
-        pygame.draw.line(surface, self.color, start_pos, end_pos, self.width)
+        pygame.draw.line(surface, self.color, start_pos, end_pos, self.line_width)
         
         # 计算起点到终点的向量
         dx = end_pos[0] - start_pos[0]
@@ -141,18 +205,18 @@ class LineArrow(Shape):
         
         # 计算箭头头的两个侧点（使用预计算的三角函数值）
         # 左侧点：方向向量旋转+arrow_angle
-        left_x = end_pos[0] - self.length * (
+        left_x = end_pos[0] - self.size * (
             dx_normalized * self.cos_theta - dy_normalized * self.sin_theta
         )
-        left_y = end_pos[1] - self.length * (
+        left_y = end_pos[1] - self.size * (
             dx_normalized * self.sin_theta + dy_normalized * self.cos_theta
         )
         
         # 右侧点：方向向量旋转-arrow_angle
-        right_x = end_pos[0] - self.length * (
+        right_x = end_pos[0] - self.size * (
             dx_normalized * self.cos_neg_theta - dy_normalized * self.sin_neg_theta
         )
-        right_y = end_pos[1] - self.length * (
+        right_y = end_pos[1] - self.size * (
             dx_normalized * self.sin_neg_theta + dy_normalized * self.cos_neg_theta
         )
         
@@ -165,12 +229,11 @@ class LineArrow(Shape):
 class RangeFan(Shape):
     def __init__(
         self,
-        width: int = 2,
+        size: int = 2,
         color: Color = Color.BLACK,
-        alpha: float = 1.0
+        opacity: float = 1.0
     ):
-        super().__init__(color, alpha)
-        self.width = width
+        super().__init__(size, color, opacity)
 
     def draw(
         self,
@@ -203,7 +266,7 @@ class RangeFan(Shape):
         # 3. 绘制弧线
         pygame.draw.arc(
             surface, self.color, arc_rect,
-            -end_angle, -start_angle, self.width
+            -end_angle, -start_angle, self.size
         )
 
         # 4. 绘制扇形的两条半径线
@@ -217,11 +280,11 @@ class RangeFan(Shape):
         # 绘制半径线
         pygame.draw.line(
             surface, self.color,
-            (screen_x, screen_y), (start_x, start_y), self.width
+            (screen_x, screen_y), (start_x, start_y), self.size
         )
         pygame.draw.line(
             surface, self.color,
-            (screen_x, screen_y), (end_x, end_y), self.width
+            (screen_x, screen_y), (end_x, end_y), self.size
         )
 
 def draw_dashed_line(
@@ -272,3 +335,37 @@ def draw_dashed_line(
     if remaining_dist > 0:
         end_segment = current_pos + direction * min(dash_length, remaining_dist)
         pygame.draw.line(surface, color, current_pos, end_segment, width)
+
+def draw_transparent_rect(
+    surface: pygame.Surface,
+    rect: pygame.Rect,
+    color: Tuple[int, int, int, int],
+) -> None:
+    if rect.width <= 0 or rect.height <= 0:
+        return
+    overlay = pygame.Surface(rect.size, pygame.SRCALPHA)
+    overlay.fill(color)
+    surface.blit(overlay, rect.topleft)
+
+def draw_play_triangle(
+    surface: pygame.Surface,
+    center: Tuple[int, int],
+    size: int = 96,
+    color: Tuple[int, int, int, int] = (0, 0, 0, 180),
+    shadow_color: Tuple[int, int, int, int] = (0, 0, 0, 100),
+    shadow_offset: Tuple[int, int] = (2, 3),
+) -> None:
+    icon = pygame.Surface((size, size), pygame.SRCALPHA)
+    points = [
+        (size * 0.35, size * 0.24),
+        (size * 0.35, size * 0.76),
+        (size * 0.75, size * 0.50),
+    ]
+    shadow_points = [
+        (x + shadow_offset[0], y + shadow_offset[1])
+        for x, y in points
+    ]
+    pygame.draw.polygon(icon, shadow_color, shadow_points)
+    pygame.draw.polygon(icon, color, points)
+    rect = icon.get_rect(center=center)
+    surface.blit(icon, rect)
