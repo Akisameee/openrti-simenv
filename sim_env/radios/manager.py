@@ -295,6 +295,8 @@ class RadioManager:
         if distance < 1.0:
             return 0.0
         GHz = freq / 1e9
+        if GHz <= 0.0:
+            return 0.0
         # 如果两者距离小于1km,使用自由空间路径损耗
         if distance < 1000 or distance < abs(from_pos.alt - to_pos.alt):
             return tl_free_space(GHz, distance / 1000)

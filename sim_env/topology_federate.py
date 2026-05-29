@@ -1,8 +1,9 @@
 from rti1516e import AttributeHandle
+from functools import cached_property
 import logging
 import multiprocessing
 import threading
-from typing import TYPE_CHECKING, Dict, Iterable, Optional, Set, Tuple, Union
+from typing import TYPE_CHECKING, Dict, Iterable, Optional, Set, Tuple, Type, Union
 
 from hla import HLAFederate
 
@@ -12,6 +13,7 @@ from .radios import (
     LinkDataHandler,
     RadioManager,
     FrequencyBand,
+    EmbeddedRadioDevice,
     RadioReceiver,
     RadioReceiverHandler,
     RadioTransmitter,
@@ -91,6 +93,7 @@ class TopologyFederate(HLAFederate):
             return None
         if distance is None:
             distance = from_unit.pose.distance(to_unit.pose)
+        freq_band = freq_band.model_copy()
         return LinkData.model_construct_fast(
             name=f"{from_unit.name}<->{to_unit.name}",
             from_uid=from_uid,
@@ -148,7 +151,7 @@ class TopologyFederate(HLAFederate):
         transmitter: RadioTransmitter,
         receiver: RadioReceiver,
         distance_cache: Optional[Dict[tuple[int, int], float]] = None,
-    ) -> Optional[Tuple[LinkKey, dict[str, object], int]]:
+    ) -> Optional[Tuple[LinkKey, dict[str, object]]]:
         if receiver.host_uid == transmitter.host_uid:
             return None
         tx_unit = self.unit_datas.uid_map.get(transmitter.host_uid)
@@ -171,10 +174,11 @@ class TopologyFederate(HLAFederate):
                 return None
             distance_cache[edge] = distance
 
+        freq_band = receiver.freq_band.model_copy()
         link_info: dict[str, object] = {
             "from_uid": from_uid,
             "to_uid": to_uid,
-            "freq_band": receiver.freq_band,
+            "freq_band": freq_band,
             "from_rxid": None,
             "to_rxid": None,
             "distance": distance,
@@ -183,14 +187,14 @@ class TopologyFederate(HLAFederate):
             link_info["from_rxid"] = receiver.id
         else:
             link_info["to_rxid"] = receiver.id
-        key: LinkKey = (from_uid, to_uid, receiver.freq_band.__tuple__())
-        return key, link_info, receiver.id
+        key: LinkKey = (from_uid, to_uid, freq_band.__tuple__())
+        return key, link_info
 
     def _iter_link_infos_for_transmitter(
         self,
         transmitter: RadioTransmitter,
         distance_cache: Optional[Dict[tuple[int, int], float]] = None,
-    ) -> Iterable[Tuple[LinkKey, dict[str, object], int]]:
+    ) -> Iterable[Tuple[LinkKey, dict[str, object]]]:
         tx_unit = self.unit_datas.uid_map.get(transmitter.host_uid)
         if tx_unit is None or not tx_unit.alive:
             return
@@ -206,7 +210,7 @@ class TopologyFederate(HLAFederate):
         self,
         receiver: RadioReceiver,
         distance_cache: Optional[Dict[tuple[int, int], float]] = None,
-    ) -> Iterable[Tuple[int, LinkKey, dict[str, object], int]]:
+    ) -> Iterable[Tuple[LinkKey, dict[str, object]]]:
         rx_unit = self.unit_datas.uid_map.get(receiver.host_uid)
         if rx_unit is None or not rx_unit.alive:
             return
@@ -216,8 +220,7 @@ class TopologyFederate(HLAFederate):
                 continue
             link_info = self._build_link_info(transmitter, receiver, distance_cache)
             if link_info is not None:
-                key, info, rxid = link_info
-                yield transmitter.id, key, info, rxid
+                yield link_info
 
     def _merge_link_info(
         self,
@@ -258,7 +261,7 @@ class TopologyFederate(HLAFederate):
         transmitter: RadioTransmitter,
         distance_cache: Optional[Dict[tuple[int, int], float]] = None,
     ) -> None:
-        for key, link_info, rxid in self._iter_link_infos_for_transmitter(transmitter, distance_cache):
+        for key, link_info in self._iter_link_infos_for_transmitter(transmitter, distance_cache):
             self._upsert_link_info(key, link_info)
 
     def _sync_receiver_links(
@@ -266,7 +269,7 @@ class TopologyFederate(HLAFederate):
         receiver: RadioReceiver,
         distance_cache: Optional[Dict[tuple[int, int], float]] = None,
     ) -> None:
-        for txid, key, link_info, rxid in self._iter_link_infos_for_receiver(receiver, distance_cache):
+        for key, link_info in self._iter_link_infos_for_receiver(receiver, distance_cache):
             self._upsert_link_info(key, link_info)
 
     def _sync_exact_link_info(self, key: LinkKey, link_info: dict[str, object]) -> None:
@@ -290,7 +293,7 @@ class TopologyFederate(HLAFederate):
         desired: Dict[LinkKey, dict[str, object]] = {}
         distance_cache: Dict[tuple[int, int], float] = {}
         for transmitter in self._active_transmitters():
-            for key, link_info, rxid in self._iter_link_infos_for_transmitter(transmitter, distance_cache):
+            for key, link_info in self._iter_link_infos_for_transmitter(transmitter, distance_cache):
                 self._merge_link_info(desired, key, link_info)
 
         for key, link_data in list(self.link_datas.key_map.items()):
@@ -302,14 +305,14 @@ class TopologyFederate(HLAFederate):
 
     def _radio_index_attrs_changed(
         self,
-        radio_cls: type,
+        radio_type: Type[EmbeddedRadioDevice],
         attr_values: Dict[AttributeHandle, bytes],
     ) -> bool:
-        return bool({
-            radio_cls._attrs_to_handles["id"],
-            radio_cls._attrs_to_handles["host_uid"],
-            radio_cls._attrs_to_handles["freq_band"],
-        } & set(attr_values))
+        if radio_type == RadioTransmitter:
+            return self.radio_transmitters._index_attrs_changed(attr_values)
+        elif radio_type == RadioReceiver:
+            return self.radio_receivers._index_attrs_changed(attr_values)
+        return False
 
     def after_radio_add(self, radio: RadioTransmitter | RadioReceiver) -> None:
         if isinstance(radio, RadioTransmitter) and radio.active:

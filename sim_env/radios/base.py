@@ -1,5 +1,4 @@
 from enum import IntEnum
-from functools import cached_property
 from typing import Annotated
 
 from pydantic import Field
@@ -45,14 +44,10 @@ class FrequencyBand(HLAFixedRecord, meta_field=HLARecordAnnotation()):
 
     @classmethod
     def from_midpoint(cls, midpoint: float, bandwidth: float) -> "FrequencyBand":
-        midpoint = int(midpoint)
-        bandwidth = int(bandwidth)
-        if bandwidth <= 0:
-            return cls.empty()
-        half_bandwidth = bandwidth // 2
+        if bandwidth <= 0: return cls.empty()
         return cls.model_construct_fast(
-            freq_min=midpoint - half_bandwidth,
-            freq_max=midpoint + bandwidth - half_bandwidth,
+            freq_min=int(midpoint - bandwidth / 2),
+            freq_max=int(midpoint + bandwidth / 2),
         )
 
     def __tuple__(self) -> tuple[int, int]:
@@ -61,11 +56,11 @@ class FrequencyBand(HLAFixedRecord, meta_field=HLARecordAnnotation()):
     def __str__(self) -> str:
         return str(self.__tuple__())
     
-    @cached_property
+    @property
     def bandwidth(self) -> float:
         return float(max(0, self.freq_max - self.freq_min))
 
-    @cached_property
+    @property
     def midpoint(self) -> float:
         return (self.freq_min + self.freq_max) / 2.0
 
