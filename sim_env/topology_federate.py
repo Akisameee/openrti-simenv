@@ -2,7 +2,7 @@ from rti1516e import AttributeHandle
 import logging
 import multiprocessing
 import threading
-from typing import TYPE_CHECKING, Dict, Iterable, Optional, Set, Tuple, Type, Union
+from typing import TYPE_CHECKING, Dict, Iterable, Optional, Set, Type, Union
 
 from hla import HLAFederate
 
@@ -45,15 +45,13 @@ class TopologyFederate(HLAFederate):
             after_reflect=self.after_unit_reflect
         )
         self.radio_transmitters: RadioTransmitterHandler = RadioTransmitterHandler(
-            after_add=self.after_radio_add,
+            after_add=self.after_transmitter_add,
             after_reflect=self.after_transmitter_reflect,
-            after_remove=self.after_radio_remove,
             freq_ranges=config.freq_ranges,
         )
         self.radio_receivers: RadioReceiverHandler = RadioReceiverHandler(
-            after_add=self.after_radio_add,
+            after_add=self.after_receiver_add,
             after_reflect=self.after_receiver_reflect,
-            after_remove=self.after_radio_remove,
             freq_ranges=config.freq_ranges,
         )
         self.radio_paths: RadioPathHandler = RadioPathHandler(freq_ranges=config.freq_ranges)
@@ -110,13 +108,13 @@ class TopologyFederate(HLAFederate):
 
     def add_radio_path(self, radio_path: RadioPath) -> None:
         self.register_instance(radio_path)
-        logging.debug("注册链路实例: %s", radio_path.name)
+        logging.debug("注册传播路径实例: %s", radio_path.name)
         radio_path.sync_attrs(self.ambassador, "*")
         self.radio_paths[radio_path._instance_handle] = radio_path
 
     def remove_radio_path(self, radio_path: RadioPath) -> None:
         self.delete_instance(radio_path)
-        logging.debug("删除链路实例: %s", radio_path.name)
+        logging.debug("删除传播路径实例: %s", radio_path.name)
         del self.radio_paths[radio_path._instance_handle]
 
     def update_radio_path(self, radio_path: RadioPath) -> None:
@@ -145,202 +143,143 @@ class TopologyFederate(HLAFederate):
         distance = from_unit.pose.distance(to_unit.pose)
         return distance < self.config.max_comm_range, distance
 
-    def _build_link_info(
+    def _get_cacheable_distance(
+        self,
+        from_uid: int,
+        to_uid: int,
+        distance_cache: Optional[Dict[tuple[int, int], float]] = None,
+    ) -> Optional[float]:
+        edge = (from_uid, to_uid)
+        if distance_cache is not None:
+            distance = distance_cache.get(edge)
+            if distance is not None:
+                return distance
+        from_unit = self.unit_datas.uid_map.get(from_uid)
+        to_unit = self.unit_datas.uid_map.get(to_uid)
+        if from_unit is None or to_unit is None:
+            return None
+        can_cache, distance = self._units_can_cache_path(from_unit, to_unit)
+        if not can_cache:
+            return None
+        if distance_cache is not None:
+            distance_cache[edge] = distance
+        return distance
+
+    def _sync_radio_pair(
         self,
         transmitter: RadioTransmitter,
         receiver: RadioReceiver,
         distance_cache: Optional[Dict[tuple[int, int], float]] = None,
-    ) -> Optional[Tuple[RadioPathKey, dict[str, object]]]:
-        if receiver.host_uid == transmitter.host_uid:
+        desired_keys: Optional[Set[RadioPathKey]] = None,
+    ) -> Optional[RadioPathKey]:
+        if (
+            not transmitter.active
+            or not receiver.active
+            or receiver.host_uid == transmitter.host_uid
+        ):
             return None
         tx_unit = self.unit_datas.uid_map.get(transmitter.host_uid)
         rx_unit = self.unit_datas.uid_map.get(receiver.host_uid)
-        if tx_unit is None or rx_unit is None:
+        if tx_unit is None or rx_unit is None or not tx_unit.alive or not rx_unit.alive:
             return None
         from_uid, to_uid = sorted((receiver.host_uid, transmitter.host_uid))
         if not self.manages(from_uid):
             return None
-        if distance_cache is None:
-            distance_cache = {}
-        edge = (from_uid, to_uid)
-        distance = distance_cache.get(edge)
-        if distance is None:
-            can_cache, distance = self._units_can_cache_path(
-                self.unit_datas.uid_map[from_uid],
-                self.unit_datas.uid_map[to_uid],
-            )
-            if not can_cache:
-                return None
-            distance_cache[edge] = distance
 
-        freq_band = receiver.freq_band.model_copy()
-        link_info: dict[str, object] = {
-            "from_uid": from_uid,
-            "to_uid": to_uid,
-            "freq_band": freq_band,
-            "from_rxid": None,
-            "to_rxid": None,
-            "distance": distance,
-        }
-        if receiver.host_uid == from_uid:
-            link_info["from_rxid"] = receiver.id
-        else:
-            link_info["to_rxid"] = receiver.id
+        freq_band = receiver.freq_band
         key: RadioPathKey = (from_uid, to_uid, freq_band.__tuple__())
-        return key, link_info
-
-    def _iter_link_infos_for_transmitter(
-        self,
-        transmitter: RadioTransmitter,
-        distance_cache: Optional[Dict[tuple[int, int], float]] = None,
-    ) -> Iterable[Tuple[RadioPathKey, dict[str, object]]]:
-        tx_unit = self.unit_datas.uid_map.get(transmitter.host_uid)
-        if tx_unit is None or not tx_unit.alive:
-            return
-        for receiver in self.radio_receivers.iter_overlapping(transmitter.freq_band):
-            rx_unit = self.unit_datas.uid_map.get(receiver.host_uid)
-            if rx_unit is None or not rx_unit.alive:
-                continue
-            link_info = self._build_link_info(transmitter, receiver, distance_cache)
-            if link_info is not None:
-                yield link_info
-
-    def _iter_link_infos_for_receiver(
-        self,
-        receiver: RadioReceiver,
-        distance_cache: Optional[Dict[tuple[int, int], float]] = None,
-    ) -> Iterable[Tuple[RadioPathKey, dict[str, object]]]:
-        rx_unit = self.unit_datas.uid_map.get(receiver.host_uid)
-        if rx_unit is None or not rx_unit.alive:
-            return
-        for transmitter in self.radio_transmitters.iter_overlapping(receiver.freq_band):
-            tx_unit = self.unit_datas.uid_map.get(transmitter.host_uid)
-            if tx_unit is None or not tx_unit.alive:
-                continue
-            link_info = self._build_link_info(transmitter, receiver, distance_cache)
-            if link_info is not None:
-                yield link_info
-
-    def _merge_link_info(
-        self,
-        desired: Dict[RadioPathKey, dict[str, object]],
-        key: RadioPathKey,
-        link_info: dict[str, object],
-    ) -> None:
-        merged = desired.setdefault(key, dict(link_info))
-        for attr in ("from_rxid", "to_rxid"):
-            value = link_info[attr]
-            if value is not None:
-                merged[attr] = value
-
-    def _upsert_link_info(self, key: RadioPathKey, link_info: dict[str, object]) -> bool:
         radio_path = self.radio_paths.key_map.get(key)
+        distance = self._get_cacheable_distance(from_uid, to_uid, distance_cache)
+        if distance is None:
+            return None
+
+        reset_rxids = False
+        if desired_keys is not None:
+            reset_rxids = key not in desired_keys
+            desired_keys.add(key)
+
+        from_rxid: Optional[int] = None
+        to_rxid: Optional[int] = None
+        if receiver.host_uid == from_uid:
+            from_rxid = receiver.id
+        else:
+            to_rxid = receiver.id
+
         if radio_path is None:
-            radio_path = self.build_radio_path(**link_info)
+            radio_path = self.build_radio_path(
+                from_uid=from_uid,
+                to_uid=to_uid,
+                freq_band=freq_band,
+                from_rxid=from_rxid,
+                to_rxid=to_rxid,
+                distance=distance,
+            )
             if radio_path is None:
-                return False
+                return None
             self.add_radio_path(radio_path)
-            return True
+            return key
+
+        new_from_rxid = None if reset_rxids else radio_path.from_rxid
+        new_to_rxid = None if reset_rxids else radio_path.to_rxid
+        if from_rxid is not None:
+            new_from_rxid = from_rxid
+        if to_rxid is not None:
+            new_to_rxid = to_rxid
 
         changed_attrs: Set[str] = set()
-        self.radio_paths._unindex_link(radio_path)
-        for attr in ("from_rxid", "to_rxid"):
-            value = link_info[attr]
-            if value is None or getattr(radio_path, attr, None) == value:
-                continue
-            setattr(radio_path, attr, value)
-            changed_attrs.add(attr)
-        self.radio_paths._index_link(radio_path)
+        if radio_path.from_rxid != new_from_rxid:
+            changed_attrs.add("from_rxid")
+        if radio_path.to_rxid != new_to_rxid:
+            changed_attrs.add("to_rxid")
         if changed_attrs:
+            self.radio_paths._unindex_link(radio_path)
+            radio_path.from_rxid = new_from_rxid
+            radio_path.to_rxid = new_to_rxid
+            self.radio_paths._index_link(radio_path)
             radio_path.sync_attrs(self.ambassador, changed_attrs)
-        return True
-
-    def _sync_transmitter_links(
-        self,
-        transmitter: RadioTransmitter,
-        distance_cache: Optional[Dict[tuple[int, int], float]] = None,
-    ) -> None:
-        for key, link_info in self._iter_link_infos_for_transmitter(transmitter, distance_cache):
-            self._upsert_link_info(key, link_info)
-
-    def _sync_receiver_links(
-        self,
-        receiver: RadioReceiver,
-        distance_cache: Optional[Dict[tuple[int, int], float]] = None,
-    ) -> None:
-        for key, link_info in self._iter_link_infos_for_receiver(receiver, distance_cache):
-            self._upsert_link_info(key, link_info)
-
-    def _sync_exact_link_info(self, key: RadioPathKey, link_info: dict[str, object]) -> None:
-        radio_path = self.radio_paths.key_map.get(key)
-        if radio_path is None:
-            radio_path = self.build_radio_path(**link_info)
-            if radio_path is not None:
-                self.add_radio_path(radio_path)
-            return
-        if (
-            radio_path.from_rxid == link_info["from_rxid"]
-            and radio_path.to_rxid == link_info["to_rxid"]
-        ):
-            return
-        self.remove_radio_path(radio_path)
-        new_radio_path = self.build_radio_path(**link_info)
-        if new_radio_path is not None:
-            self.add_radio_path(new_radio_path)
-
-    def reconcile_links(self) -> None:
-        desired: Dict[RadioPathKey, dict[str, object]] = {}
+        return key
+        
+    def reconcile_paths(self) -> None:
+        desired_keys: Set[RadioPathKey] = set()
         distance_cache: Dict[tuple[int, int], float] = {}
         for transmitter in self._active_transmitters():
-            for key, link_info in self._iter_link_infos_for_transmitter(transmitter, distance_cache):
-                self._merge_link_info(desired, key, link_info)
+            for receiver in self.radio_receivers.iter_overlapping(transmitter.freq_band):
+                self._sync_radio_pair(
+                    transmitter,
+                    receiver,
+                    distance_cache,
+                    desired_keys=desired_keys,
+                )
 
         for key, radio_path in list(self.radio_paths.key_map.items()):
-            if key not in desired:
+            if key not in desired_keys:
                 self.remove_radio_path(radio_path)
 
-        for key, link_info in desired.items():
-            self._sync_exact_link_info(key, link_info)
+    def after_transmitter_add(self, transmitter: RadioTransmitter) -> None:
+        if transmitter.active:
+            for receiver in self.radio_receivers.iter_overlapping(transmitter.freq_band):
+                self._sync_radio_pair(transmitter, receiver)
 
-    def _radio_index_attrs_changed(
-        self,
-        radio_type: Type[EmbeddedRadioDevice],
-        attr_values: Dict[AttributeHandle, bytes],
-    ) -> bool:
-        if radio_type == RadioTransmitter:
-            return self.radio_transmitters._index_attrs_changed(attr_values)
-        elif radio_type == RadioReceiver:
-            return self.radio_receivers._index_attrs_changed(attr_values)
-        return False
-
-    def after_radio_add(self, radio: RadioTransmitter | RadioReceiver) -> None:
-        if isinstance(radio, RadioTransmitter) and radio.active:
-            self._sync_transmitter_links(radio)
-        elif isinstance(radio, RadioReceiver) and radio.active:
-            self._sync_receiver_links(radio)
-
-    def after_radio_remove(self, radio: RadioTransmitter | RadioReceiver) -> None:
-        return
+    def after_receiver_add(self, receiver: RadioReceiver) -> None:
+        if receiver.active:
+            for transmitter in self.radio_transmitters.iter_overlapping(receiver.freq_band):
+                self._sync_radio_pair(transmitter, receiver)
 
     def after_transmitter_reflect(
         self,
         transmitter: RadioTransmitter,
         attr_values: Dict[AttributeHandle, bytes],
     ) -> None:
-        if not self._radio_index_attrs_changed(RadioTransmitter, attr_values):
-            return
-        if transmitter.active:
-            self._sync_transmitter_links(transmitter)
+        if self.radio_transmitters._index_attrs_changed(attr_values):
+            self.after_transmitter_add(transmitter)
 
     def after_receiver_reflect(
         self,
         receiver: RadioReceiver,
         attr_values: Dict[AttributeHandle, bytes],
     ) -> None:
-        if not self._radio_index_attrs_changed(RadioReceiver, attr_values):
-            return
-        if receiver.active:
-            self._sync_receiver_links(receiver)
+        if self.radio_receivers._index_attrs_changed(attr_values):
+            self.after_receiver_add(receiver)
 
     def after_unit_reflect(self, unit_data: UnitData, attr_values: Dict[AttributeHandle, bytes]) -> None:
         self.unit_updates += 1
@@ -389,9 +328,9 @@ class TopologyFederate(HLAFederate):
             target_time = self.time + self.config.topology_update_interval
             if target_time > self.config.max_run_time:
                 break
-
-            self.reconcile_links()
+            
             self.time_advance(target_time, wait=False)
+            self.reconcile_paths()
 
             n_radio_path_updates, max_radio_path_updates, total_radio_path_updates = 0, len(self.radio_paths), 0
             while not self.time_granted:
@@ -410,7 +349,7 @@ class TopologyFederate(HLAFederate):
                     self.evoke_all_callbacks()
             
             logging.info(
-                "已推进到 %.4fs, 更新链路 %d 次, 当前链路 %d 条",
+                "已推进到 %.4fs, 更新传播路径 %d 次, 当前传播路径 %d 条",
                 self.time, total_radio_path_updates, len(self.radio_paths)
             )
 

@@ -384,7 +384,7 @@
                 </objectClass>
             </objectClass>
             <objectClass>
-                <name>LinkData</name>
+                <name>RadioPath</name>
                 <attribute>
                     <name>name</name>
                     <dataType>HLAunicodeString</dataType>
