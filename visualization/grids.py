@@ -93,7 +93,7 @@ class GridShape:
                     )
                 else:
                     pygame.draw.line(
-                        self.surface, self.line_color.alpha(0.8), 
+                        self.surface, self.line_color.with_opacity(0.8), 
                         (screen_x, 0), (screen_x, self.height), 1
                     )
             current_lon += lon_interval
@@ -128,7 +128,7 @@ class GridShape:
                     )
                 else:
                     pygame.draw.line(
-                        self.surface, self.line_color.alpha(0.8), 
+                        self.surface, self.line_color.with_opacity(0.8), 
                         (0, screen_y), (self.width, screen_y), 1
                     )
             current_lat += lat_interval

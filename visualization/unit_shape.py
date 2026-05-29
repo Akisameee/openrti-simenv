@@ -139,17 +139,6 @@ class UnitShape:
             surface, Color.BLACK.value,
             (screen_x, screen_y), (end_x, end_y), 2
         )
-    
-    def draw_name(
-        self,
-        surface: pygame.Surface,
-        screen_pos: Tuple[int, int]
-    ):
-        # 绘制单位ID和名称
-        screen_x, screen_y = screen_pos
-        name_color = Color.GRAY.value
-        name_text = self.visualizer.small_font.render(f"{self.unit_data.name}", True, name_color)
-        surface.blit(name_text, (screen_x + 10, screen_y - 10))
 
     # def draw_range(
     #     self,
@@ -209,28 +198,16 @@ class UnitShape:
         if self.unit_data.alive:
             waypoint_screen_pos = self.position_to_screen(self.unit_data.target)
             pygame.draw.line(
-                surface, self.color.alpha(0.5),
+                surface, self.color.with_opacity(0.5),
                 screen_pos, waypoint_screen_pos, 2
             )
             if self.unit_data.target:
-                # if isinstance(self.unit_data.current_route, BaseRoute):
                 target_screen_pos = self.position_to_screen(self.unit_data.target)
                 if target_screen_pos != waypoint_screen_pos:
                     draw_dashed_line(
-                        surface, self.color.alpha(0.5),
+                        surface, self.color.with_opacity(0.3),
                         screen_pos, target_screen_pos
                     )
-            #     elif isinstance(self.unit_data.current_route, RouteDeque):
-            #         last_target_screen_pos = screen_pos
-            #         for route in self.unit_data.current_route:
-            #             if route.target:
-            #                 target_screen_pos = self.position_to_screen(route.target)
-            #                 if target_screen_pos != waypoint_screen_pos:
-            #                     draw_dashed_line(
-            #                         surface, self.color.alpha(0.5),
-            #                         last_target_screen_pos, target_screen_pos
-            #                     )
-            #                 last_target_screen_pos = target_screen_pos
         
     def draw(self):
         unit_screen_pos = self.position_to_screen(self.unit_data.pose)
@@ -241,4 +218,3 @@ class UnitShape:
             #     self.draw_range(self.visualizer.screen, unit_screen_pos)
             if self.unit_data in self.visualizer.selected_units:
                 self.draw_selected(self.visualizer.screen, unit_screen_pos)
-            # self.draw_records(self.visualizer.screen, unit_screen_pos)

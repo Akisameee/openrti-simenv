@@ -68,6 +68,7 @@ class PygameVisualizer(MonitorFederate):
             freq_ranges=config.freq_ranges,
         )
         self.path_shapes: Dict[Tuple[int, int, Tuple[int, int]], PathShape] = {}
+        self.path_surface = pygame.Surface((width, height), pygame.SRCALPHA)
         self.radio_emissions = RadioEmissionHandler(freq_ranges=config.freq_ranges)
         self.path_flash_until: Dict[Tuple[int, int, Tuple[int, int]], float] = {}
         self.path_flash_duration = 0.25
@@ -183,22 +184,39 @@ class PygameVisualizer(MonitorFederate):
     def create_legend_surface(self) -> None:
         """预渲染图例"""
         # 创建一个透明Surface
-        self.legend_surface = pygame.Surface((150, self.screen.get_height()), pygame.SRCALPHA)
+        self.legend_surface = pygame.Surface((180, self.screen.get_height()), pygame.SRCALPHA)
         
+        row_height = 25
+        icon_size = 20
+        icon_left = 0
+        icon_center_x = icon_left + icon_size // 2
+        text_x = icon_left + icon_size + 8
         y_offset = 10
+
+        def blit_text(text: str, y: int) -> None:
+            text_surface = self.font.render(text, True, Color.BLACK.value)
+            text_rect = text_surface.get_rect(midleft=(text_x, y + icon_size // 2))
+            self.legend_surface.blit(text_surface, text_rect)
+
         for team, color in TEAM_COLORS.items():
             # 绘制颜色方块
-            pygame.draw.rect(self.legend_surface, color.value, (0, y_offset, 20, 20))
+            pygame.draw.rect(
+                self.legend_surface,
+                color.value,
+                (icon_left, y_offset, icon_size, icon_size),
+            )
             # 绘制文本
-            text = self.font.render(team.name, True, Color.BLACK.value)
-            self.legend_surface.blit(text, (25, y_offset))
-            y_offset += 25
+            blit_text(team.name, y_offset)
+            y_offset += row_height
         
         # 绘制存活/死亡图例
-        pygame.draw.rect(self.legend_surface, Color.GRAY.value, (0, y_offset, 20, 20))
-        text = self.font.render("DESTROYED", True, Color.BLACK.value)
-        self.legend_surface.blit(text, (25, y_offset))
-        y_offset += 25
+        pygame.draw.rect(
+            self.legend_surface,
+            Color.GRAY.value,
+            (icon_left, y_offset, icon_size, icon_size),
+        )
+        blit_text("DESTROYED", y_offset)
+        y_offset += row_height
 
         temp_shape = UnitShape(self)
         temp_shape.size = 10
@@ -207,11 +225,10 @@ class PygameVisualizer(MonitorFederate):
             temp_shape.shape = shape_type
             temp_shape.points.clear()
             # 绘制颜色方块
-            temp_shape.draw_shape(self.legend_surface, (9, y_offset + 10))
+            temp_shape.draw_shape(self.legend_surface, (icon_center_x, y_offset + icon_size // 2))
             # 绘制文本
-            text = self.font.render(unit_type.name, True, Color.BLACK.value)
-            self.legend_surface.blit(text, (25, y_offset))
-            y_offset += 25
+            blit_text(unit_type.name, y_offset)
+            y_offset += row_height
 
     def draw_legend(self) -> None:
         """绘制预渲染的图例"""
@@ -220,9 +237,15 @@ class PygameVisualizer(MonitorFederate):
     
     def draw_simulation_info(self) -> None:
         """绘制仿真信息"""
+        right = self.width - 20
+
+        def blit_right(surface: pygame.Surface, y: int) -> None:
+            rect = surface.get_rect(topright=(right, y))
+            self.screen.blit(surface, rect)
+
         # 仿真时间
         time_text = self.font.render(f"Simulation Time: {self.time:.2f}s", True, Color.BLACK.value)
-        self.screen.blit(time_text, (self.width - 200, 20))
+        blit_right(time_text, 20)
         
         # 单位数量统计
         red_alive = len(self.unit_datas.get_units(team=Team.RED, alive=True))
@@ -234,7 +257,7 @@ class PygameVisualizer(MonitorFederate):
             f"Red: {red_alive}/{red_total} Blue: {blue_alive}/{blue_total}",
             True, Color.BLACK.value
         )
-        self.screen.blit(count_text, (self.width - 300, 50))
+        blit_right(count_text, 50)
         
         # 选中单位信息
         if self.selected_units:
@@ -245,7 +268,7 @@ class PygameVisualizer(MonitorFederate):
                     f"Selected: {selected_unit.name}",
                     True, Color.BLACK.value
                 )
-                self.screen.blit(info_text, (self.width - 400, 80))
+                blit_right(info_text, 80)
 
                 lon, lat, alt = selected_unit.pose.lla
                 roll, pitch, yaw = selected_unit.pose.rpy
@@ -254,7 +277,7 @@ class PygameVisualizer(MonitorFederate):
                     f"rpy({roll:.2f}, {pitch:.2f}, {yaw:.2f})",
                     True, Color.BLACK.value
                 )
-                self.screen.blit(unit_info_text, (self.width - 400, 100))
+                blit_right(unit_info_text, 100)
 
                 target_lon, target_lat, target_alt = selected_unit.target.lla
                 target_roll, target_pitch, target_yaw = selected_unit.target.rpy
@@ -263,35 +286,17 @@ class PygameVisualizer(MonitorFederate):
                     f"rpy({target_roll:.2f}, {target_pitch:.2f}, {target_yaw:.2f})",
                     True, Color.BLACK.value
                 )
-                self.screen.blit(unit_info_text, (self.width - 400, 120))
+                blit_right(unit_info_text, 120)
 
                 unit_info_text = self.font.render(
                     f"State: {selected_unit.state.name}",
                     True, Color.BLACK.value
                 )
-                self.screen.blit(unit_info_text, (self.width - 400, 140))
+                blit_right(unit_info_text, 140)
             else:
                 info_text = self.font.render(f"Selected: {selected_count} units", True, Color.BLACK.value)
-                self.screen.blit(info_text, (self.width - 400, 80))
+                blit_right(info_text, 80)
         
-        # 仿真状态
-        if self.terminated:
-            status_color = Color.YELLOW
-            status_text = "Simulation Stopped"
-            if self.winner:
-                winner_color = Color.RED if self.winner.value == "RED" else Color.BLUE
-                winner_text = f"Winner: {self.winner.value}"
-                winner_surface = self.large_font.render(winner_text, True, winner_color.value)
-                # 在屏幕中央显示胜利信息
-                text_rect = winner_surface.get_rect(center=(self.width//2, self.height//2))
-                self.screen.blit(winner_surface, text_rect)
-        else:
-            status_color = Color.GREEN
-            status_text = "Simulation Running"
-        
-        status_surface = self.font.render(status_text, True, status_color.value)
-        self.screen.blit(status_surface, (self.width - 150, 110))
-    
     def handle_events(self) -> bool:
         """处理Pygame事件"""
         for event in pygame.event.get():
@@ -306,9 +311,9 @@ class PygameVisualizer(MonitorFederate):
                     self.selected_units.clear()
                     self.camera_follow = False
                 elif event.key == pygame.K_SPACE:
-                    self.paused = not self.paused
-                    if self.paused: self.pause()
-                    else: self.play()
+                    if self.paused: self.play()
+                    else: self.pause()
+                    self.dirty = True
             
             elif event.type == pygame.MOUSEBUTTONDOWN:
                 if event.button == 1:  # 左键点击
@@ -318,6 +323,8 @@ class PygameVisualizer(MonitorFederate):
                         self.select_unit_at_pos(event.pos, add_to_selection=False)
                     self.selecting = True
                     self.select_start_pos = event.pos
+                    self.select_end_pos = event.pos
+                    self.dirty = True
                 elif event.button == 3:  # 右键点击 - 开始拖拽地图
                     self.dragging_map = True
                     self.drag_map_start_pos = event.pos
@@ -334,6 +341,7 @@ class PygameVisualizer(MonitorFederate):
                         self.box_select_units(self.select_start_pos, self.select_end_pos)
                     self.select_start_pos = None
                     self.select_end_pos = None
+                    self.dirty = True
                 elif event.button == 3:  # 右键释放
                     if self.dragging_map and self.drag_map_start_pos and \
                         not self.check_drag_map(
@@ -349,6 +357,7 @@ class PygameVisualizer(MonitorFederate):
             elif event.type == pygame.MOUSEMOTION:
                 if self.selecting and self.select_start_pos:
                     self.select_end_pos = event.pos
+                    self.dirty = True
                 elif self.dragging_map and self.drag_map_start_pos:
                     # 拖拽地图
                     self.drag_map(event.pos)
@@ -393,7 +402,7 @@ class PygameVisualizer(MonitorFederate):
                 screen_x, screen_y = self.position_to_screen(unit_data.pose)
                 if (left <= screen_x <= right and 
                     top <= screen_y <= bottom and
-                    unit_data.uid not in self.selected_units):
+                    unit_data not in self.selected_units):
                     self.selected_units.append(unit_data)
     
     def set_waypoint_for_selected(self, pos: Tuple[int, int]) -> None:
@@ -468,6 +477,20 @@ class PygameVisualizer(MonitorFederate):
                 (min(x1, x2), min(y1, y2), abs(x2 - x1), abs(y2 - y1)), 2
             )
 
+    def draw_pause_indicator(self) -> None:
+        size = 96
+        surface = pygame.Surface((size, size), pygame.SRCALPHA)
+        points = [
+            (size * 0.35, size * 0.24),
+            (size * 0.35, size * 0.76),
+            (size * 0.75, size * 0.50),
+        ]
+        shadow_points = [(x + 2, y + 2) for x, y in points]
+        pygame.draw.polygon(surface, (0, 0, 0, 100), shadow_points)
+        pygame.draw.polygon(surface, (0, 0, 0, 180), points)
+        rect = surface.get_rect(center=(self.width // 2, self.height // 2))
+        self.screen.blit(surface, rect)
+
     def queue_radio_emission(self, emission: RadioEmission) -> None:
         try:
             self.radio_emissions.append(emission)
@@ -523,9 +546,11 @@ class PygameVisualizer(MonitorFederate):
         self.grid_shape.draw()
 
         # 绘制所有传播路径
+        self.path_surface.fill((0, 0, 0, 0))
         for path_shape in self.path_shapes.values():
             try: path_shape.draw()
             except: pass
+        self.screen.blit(self.path_surface, (0, 0))
         # 绘制所有单位
         for unit_shape in self.unit_shapes.values():
             try: unit_shape.draw()
@@ -541,6 +566,8 @@ class PygameVisualizer(MonitorFederate):
         # 如果仿真已结束，显示结束信息
         if self.terminated:
             self.draw_termination_message()
+        elif self.paused:
+            self.draw_pause_indicator()
         
         # 更新显示
         self.dirty = False

@@ -10,6 +10,7 @@ from visualization.base import *
 class PathShape:
     def __init__(self, visualizer: 'PygameVisualizer', link: RadioPath):
         self.visualizer = visualizer
+        self.surface = self.visualizer.path_surface
         self.link = link
         self.from_unit = visualizer.unit_datas.uid_map[link.from_uid]
         self.to_unit = visualizer.unit_datas.uid_map[link.to_uid]
@@ -25,14 +26,14 @@ class PathShape:
         screen_pos_to = self.visualizer.position_to_screen(self.to_unit.pose)
         activity = self.visualizer.get_path_activity(self.link)
         if self.is_networking_link:
-            alpha = 0.05 + 0.2 * activity
+            opacity = 0.1 + 0.2 * activity
             pygame.draw.line(
-                self.visualizer.screen, Color.BLACK.alpha(alpha),
+                self.surface, Color.BLACK.with_opacity(opacity),
                 screen_pos_from, screen_pos_to, 1
             )
         else:
-            alpha = 0.3 + 0.55 * activity
+            opacity = 0.3 + 0.6 * activity
             pygame.draw.line(
-                self.visualizer.screen, Color.BLACK.alpha(alpha),
+                self.surface, Color.BLACK.with_opacity(opacity),
                 screen_pos_from, screen_pos_to, 2
             )

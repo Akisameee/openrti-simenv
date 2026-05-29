@@ -21,14 +21,20 @@ class Color(Enum):
     DARK_RED = (139, 0, 0)
     DARK_BLUE = (0, 0, 139)
 
-    def alpha(self, alpha: float) -> tuple[int, int, int, int]:
-        """返回带透明度的颜色"""
+    def faded(self, strength: float) -> tuple[int, int, int, int]:
+        """返回偏白的淡色，用于弱化视觉权重。"""
+        strength = max(0.0, min(1.0, strength))
         return (
-            255 - int((255 - self.value[0]) * alpha),
-            255 - int((255 - self.value[1]) * alpha),
-            255 - int((255 - self.value[2]) * alpha),
-            int(alpha * 100)
+            255 - int((255 - self.value[0]) * strength),
+            255 - int((255 - self.value[1]) * strength),
+            255 - int((255 - self.value[2]) * strength),
+            int(strength * 100),
         )
+
+    def with_opacity(self, opacity: float) -> tuple[int, int, int, int]:
+        """返回带真实透明度的颜色。"""
+        opacity = max(0.0, min(1.0, opacity))
+        return (*self.value, int(opacity * 255))
 
 # 队伍类型颜色映射
 TEAM_COLORS = {
@@ -60,7 +66,7 @@ class Shape:
         color: Color = Color.BLACK,
         alpha: float = 1.0
     ):
-        self.color: Tuple[int, int, int] = color.alpha(alpha)
+        self.color: Tuple[int, int, int, int] = color.with_opacity(alpha)
     
     def draw(
         self,
