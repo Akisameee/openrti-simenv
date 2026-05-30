@@ -1,9 +1,8 @@
 import logging
 import multiprocessing
 import threading
-from collections import deque
 from multiprocessing.synchronize import Event as MPEvent
-from typing import TYPE_CHECKING, Deque, Optional, Union
+from typing import TYPE_CHECKING, Optional, Union
 
 from rti1516e import FederateHandle, InvalidLogicalTime
 
@@ -17,6 +16,7 @@ from .radios import (
     RadioManager,
     RadioReceiver,
     RadioReceiverHandler,
+    RadioSignalHandler,
     RadioTransmitter,
     RadioTransmitterHandler,
 )
@@ -44,15 +44,11 @@ class TransmitFederate(HLAFederate):
         )
         self.handle: Optional[FederateHandle] = None
 
-        self.unit_datas: UnitDataHandler = UnitDataHandler()
-        self.radio_transmitters: RadioTransmitterHandler = RadioTransmitterHandler(
-            freq_ranges=config.freq_ranges,
-        )
-        self.radio_receivers: RadioReceiverHandler = RadioReceiverHandler(
-            freq_ranges=config.freq_ranges,
-        )
-        self.radio_paths: RadioPathHandler = RadioPathHandler(freq_ranges=config.freq_ranges)
-        self.pending_radio_signals: Deque[RadioSignal] = deque()
+        self.unit_datas = UnitDataHandler()
+        self.radio_transmitters = RadioTransmitterHandler(freq_ranges=config.freq_ranges)
+        self.radio_receivers = RadioReceiverHandler(freq_ranges=config.freq_ranges)
+        self.radio_paths = RadioPathHandler(freq_ranges=config.freq_ranges)
+        self.radio_signals = RadioSignalHandler(freq_ranges=config.freq_ranges)
 
         self.querier = AsterGDEMQuerier()
         self.radio_manager = RadioManager(
@@ -76,13 +72,13 @@ class TransmitFederate(HLAFederate):
 
     def queue_radio_signal(self, signal: RadioSignal) -> None:
         self.radio_manager.add_active_signal(signal)
-        if not self.manages(signal.from_uid):
-            return
-        self.pending_radio_signals.append(signal)
+        self.radio_signals.append(signal)
 
-    def _process_pending_radio_signals(self) -> None:
-        while self.pending_radio_signals:
-            signal = self.pending_radio_signals.popleft()
+    def _process_ready_radio_signals(self) -> None:
+        ready_signals = self.radio_signals.pop_ready(self.time)
+        for signal in ready_signals:
+            if not self.manages(signal.from_uid):
+                continue
             for receive_request in self.radio_manager.emit(signal):
                 try:
                     self.send(
@@ -94,6 +90,7 @@ class TransmitFederate(HLAFederate):
                     )
                 except InvalidLogicalTime as e:
                     logging.error("%s", e)
+        self.radio_manager.prune_active_signals_before(self.time)
 
     def _rti_register(self) -> None:
         self.register_class(UnitData, publish=None, subscribe="*")
@@ -137,25 +134,24 @@ class TransmitFederate(HLAFederate):
         self.evoke_all_callbacks()
         logging.info("初始化完成")
 
-    def cleanup(self) -> None:
-        from .geos.tiles import AsterGDEMTile
-        AsterGDEMTile.unlink_owned()
-
     def _run(self) -> None:
         self.initialize()
         self.wait_sync_point("InitComplete")
 
         while not self.terminated and not self.should_stop:
             self.evoke_all_callbacks()
-            self._process_pending_radio_signals()
-            target_time = self.time + self.config.update_interval
+            self._process_ready_radio_signals()
+            target_time = min(
+                self.time + self.config.update_interval,
+                self.radio_signals.next_signal_end_time or float("inf"),
+            )
             if target_time > self.config.max_run_time:
                 break
 
             self.next_message_advance(target_time)
             if self.should_stop:
                 break
-            self._process_pending_radio_signals()
+            self._process_ready_radio_signals()
             logging.debug("已推进到 %.4fs", self.time)
 
     @classmethod
@@ -173,3 +169,7 @@ class TransmitFederate(HLAFederate):
             stop_event=stop_event,
             name=f"{config.federation_name}_TransmitFederate_{fid}",
         )
+
+    def cleanup(self) -> None:
+        from .geos.tiles import AsterGDEMTile
+        AsterGDEMTile.unlink_owned()

@@ -41,6 +41,9 @@ class RadioManager:
     def add_active_signal(self, signal: "RadioSignal") -> None:
         self.active_signals.append(signal)
 
+    def prune_active_signals_before(self, time: float) -> None:
+        self.active_signals.prune_before(time)
+
     def get_radio_bitrate(self, freq_band: "FrequencyBand", modulation_type: ModulationType) -> float:
         bitrate = freq_band.bandwidth * modulation_type.spectral_efficiency
         if bitrate <= 0:
@@ -70,7 +73,6 @@ class RadioManager:
         self,
         signal: "RadioSignal",
     ) -> List[Tuple["UnitData", "RadioTransmitter", "RadioSignal"]]:
-        self.active_signals.prune_before(signal.start_time)
         transmitters: List[Tuple["UnitData", "RadioTransmitter", "RadioSignal"]] = []
         for interf_signal in self.active_signals.iter_overlapping(signal):
             if (
@@ -297,36 +299,3 @@ class RadioManager:
             logging.exception("bt_loss error")
             path_loss = tl_free_space(GHz, distance / 1000)
         return max(0.0, path_loss)
-
-    # def get_path_loss(
-    #     self,
-    #     from_unit: 'BaseUnit',
-    #     to_unit: 'BaseUnit',
-    #     freq: float
-    # ) -> float:
-    #     record_key = tuple(sorted((from_unit.uid, to_unit.uid)))
-    #     if record_key in self.path_loss_records:
-    #         record = self.path_loss_records[record_key]
-    #         if freq in record.path_losses:
-    #             return record.path_losses[freq]
-    #         else:
-    #             path_loss = self._get_path_loss(
-    #                 from_unit.pose, to_unit.pose, freq
-    #             )
-    #             record.path_losses[freq] = path_loss
-    #             return path_loss
-    #     path_loss = self._get_path_loss(
-    #         from_unit.pose, to_unit.pose, freq
-    #     )
-    #     if record_key in self.path_loss_records:
-    #         del self.path_loss_records[record_key]
-    #     self.path_loss_records.add(
-    #         record_key,
-    #         PathLossRecord(
-    #             lifetime=from_unit.team_config.link_update_interval - 1e-9,
-    #             from_uid=from_unit.uid,
-    #             to_uid=to_unit.uid,
-    #             path_losses={freq: path_loss}
-    #         )
-    #     )
-    #     return path_loss

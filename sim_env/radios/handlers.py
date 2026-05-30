@@ -32,18 +32,28 @@ class RadioSignalHandler(deque):
         self.freq_index.remove(signal, signal.freq_band)
 
     def append(self, signal: "RadioSignal") -> None:
-        if self and signal.start_time < self[-1].start_time:
-            raise ValueError(
-                f"Radio signals are not monotonic by start_time: "
-                f"new={signal.start_time}, last={self[-1].start_time}"
-            )
-        super().append(signal)
+        insert_idx = len(self)
+        while insert_idx > 0 and signal.end_time < self[insert_idx - 1].end_time:
+            insert_idx -= 1
+        self.insert(insert_idx, signal)
         self._index_signal(signal)
 
     def popleft(self) -> "RadioSignal":
         signal = super().popleft()
         self._unindex_signal(signal)
         return signal
+
+    @property
+    def next_signal_end_time(self) -> float | None:
+        if not self:
+            return None
+        return self[0].end_time
+
+    def pop_ready(self, time: float) -> list["RadioSignal"]:
+        signals = []
+        while self and self[0].end_time <= time:
+            signals.append(self.popleft())
+        return signals
 
     def prune_before(self, time: float) -> None:
         while self and self[0].end_time <= time:
