@@ -13,6 +13,7 @@ import random
 import time
 import threading
 import multiprocessing
+from multiprocessing.synchronize import Event as MPEvent
 from typing import TYPE_CHECKING, Dict, List, Set, Tuple, Optional, Callable
 if TYPE_CHECKING:
     from .configs import SimulationConfig
@@ -38,6 +39,7 @@ class MobilityFederate(HLAFederate):
         fid: int,
         config: "SimulationConfig",
         barrier: Optional[threading.Barrier] = None,
+        stop_event: Optional[MPEvent] = None,
         *args,
         **kwargs
     ) -> None:
@@ -58,6 +60,7 @@ class MobilityFederate(HLAFederate):
         
         self.barrier = barrier
         self.terminated: bool = False
+        self.stop_event = stop_event
 
     def after_reflect_init(self, unit_data: UnitData) -> None:
         if unit_data.uid % self.config.n_mobility_federate == self.fid:
@@ -103,11 +106,15 @@ class MobilityFederate(HLAFederate):
             self.wait_for_ownership(unit_data, "pose")
         logging.info("初始化完成")
 
+    def cleanup(self) -> None:
+        from .geos.tiles import AsterGDEMTile
+        AsterGDEMTile.unlink_owned()
+
     def _run(self) -> None:
         self.initialize()
         self.wait_sync_point("InitComplete")
         
-        while not self.terminated:
+        while not self.terminated and not self.should_stop:
             self.evoke_all_callbacks()
             target_time = self.logical_time + self.config.update_interval
             if target_time > self.config.max_run_time:
@@ -125,6 +132,8 @@ class MobilityFederate(HLAFederate):
                 ))
             
             self.time_advance(target_time)
+            if self.should_stop:
+                break
             logging.debug("已推进到 %.4fs", self.time)
 
     @classmethod
@@ -133,10 +142,12 @@ class MobilityFederate(HLAFederate):
         fid: int,
         config: "SimulationConfig",
         barrier: Optional[threading.Barrier] = None,
+        stop_event: Optional[MPEvent] = None,
     ) -> multiprocessing.Process:
         return super().run(
             fid = fid,
             config = config,
             barrier = barrier,
+            stop_event = stop_event,
             name = f"{config.federation_name}_MobilityFederate_{fid}"
         )

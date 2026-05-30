@@ -612,23 +612,26 @@ class PygameVisualizer(MonitorFederate):
         self.initialize()
         self.wait_sync_point("InitComplete")
 
-        while not self.terminated and any(f.process.is_alive() for f in self.federates.values()):
-            self.evoke_all_callbacks()
-            if self.paused:
-                time.sleep(1.0 / self.fps)
-            else:
-                if self.time_granted:
-                    target_time = self.time + self.config.update_interval
-                    if self.speed_monitor.wait_for_speed_limit(
-                        self.time, target_time,
-                        max_sleep=1.0 / self.fps
-                    ):
-                        self.time_advance(target_time, wait=False)
+        try:
+            while not self.terminated and any(f.process.is_alive() for f in self.federates.values()):
+                self.evoke_all_callbacks()
+                if self.paused:
+                    time.sleep(1.0 / self.fps)
+                else:
+                    if self.time_granted:
+                        target_time = self.time + self.config.update_interval
+                        if self.speed_monitor.wait_for_speed_limit(
+                            self.time, target_time,
+                            max_sleep=1.0 / self.fps
+                        ):
+                            self.time_advance(target_time, wait=False)
 
-            running = self.handle_events()
-            if not running: self.terminate()
+                running = self.handle_events()
+                if not running: self.terminate()
 
-            self.render()
-            self.clock.tick(self.fps)
-        self.contour_shape.shutdown()
-        pygame.quit()
+                self.render()
+                self.clock.tick(self.fps)
+        finally:
+            self.shutdown_federates()
+            self.contour_shape.shutdown()
+            pygame.quit()

@@ -137,6 +137,7 @@ class MonitorFederate(HLAFederate):
         )
         self.barrier = multiprocessing.Barrier(self.n_process + 1)
         self.fom_path = fom_path
+        self.stop_event = multiprocessing.Event()
     
         self.federates: Dict[str, HLAFederateInstance] = {}
         self.unit_datas: UnitDataHandler = UnitDataHandler(config.unit_datas)
@@ -189,6 +190,7 @@ class MonitorFederate(HLAFederate):
     def terminate(self) -> None:
         if not self.terminated:
             self.terminated = True
+            self.stop_event.set()
             logging.info("仿真环境终止运行")
 
     def set_waypoint(self, uids: List[int], waypoint: Pose) -> None:
@@ -264,7 +266,8 @@ class MonitorFederate(HLAFederate):
             process = federate_cls.run(
                 fid=fid,
                 config=self.config,
-                barrier=self.barrier
+                barrier=self.barrier,
+                stop_event=self.stop_event,
             )
             process.start()
             self.federates[federate_name] = HLAFederateInstance(
@@ -272,6 +275,23 @@ class MonitorFederate(HLAFederate):
                 process=process
             )
             logging.info("启动 %s 成功", federate_name)
+
+    def shutdown_federates(self, timeout: float = 2.0) -> None:
+        self.stop_event.set()
+        for federate in self.federates.values():
+            federate.process.join(timeout=timeout)
+            if federate.process.is_alive():
+                logging.warning("强制终止 %s", federate.name)
+                federate.process.terminate()
+                federate.process.join(timeout=0.2)
+        self.cleanup()
+
+    def cleanup(self) -> None:
+        try:
+            from .geos.tiles import AsterGDEMTile
+            AsterGDEMTile.unlink_owned()
+        except Exception:
+            logging.exception("清理共享内存失败")
 
     def initialize(self) -> None:
         self.connect()
@@ -327,11 +347,14 @@ class MonitorFederate(HLAFederate):
         self.initialize()
         self.wait_sync_point("InitComplete")
         
-        while any(f.process.is_alive() for f in self.federates.values()):
-            self.evoke_all_callbacks()
-            if self.paused:
-                time.sleep(0.1)
-                continue
-            target_time = self.time + self.config.update_interval
-            self.speed_monitor.wait_for_speed_limit(self.time, target_time)
-            self.time_advance(target_time)
+        try:
+            while not self.terminated and any(f.process.is_alive() for f in self.federates.values()):
+                self.evoke_all_callbacks()
+                if self.paused:
+                    time.sleep(0.1)
+                    continue
+                target_time = self.time + self.config.update_interval
+                self.speed_monitor.wait_for_speed_limit(self.time, target_time)
+                self.time_advance(target_time)
+        finally:
+            self.shutdown_federates()

@@ -13,6 +13,7 @@ import sys
 import signal
 import logging
 import multiprocessing
+from multiprocessing.synchronize import Event as MPEvent
 from pathlib import Path
 from typing import Dict, Optional, Set, Tuple, Union, List, Type, Any, Callable, Literal
 
@@ -36,6 +37,11 @@ def _federate_worker(cls: Type["HLAFederate"], args: Any, kwargs: Any) -> None:
         logging.exception("Error occurred while running federate")
     finally:
         _federate_resign()
+        try:
+            if federate:
+                federate.cleanup()
+        except Exception:
+            logging.exception("Error occurred while cleaning federate resources")
 
 
 DiscoverInstanceHandler = Callable[["HLAFederate", ObjectInstanceHandle, str], None]
@@ -62,6 +68,7 @@ class HLAFederate:
 
         self.time_granted: bool = False
         self.time: float = 0.0
+        self.stop_event: Optional[MPEvent] = None
 
         self.sync_announced: bool = False
         self.sync_complete: bool = False
@@ -313,6 +320,9 @@ class HLAFederate:
     def resign(self) -> None:
         self.ambassador.resignFederationExecution(DELETE_OBJECTS)
 
+    def cleanup(self) -> None:
+        pass
+
     @property
     def logical_time(self) -> float:
         return self.ambassador.queryLogicalTime()
@@ -351,7 +361,8 @@ class HLAFederate:
         self.time_granted = False
         self.ambassador.timeAdvanceRequest(target_time)
         if wait:
-            while not self.time_granted: self.ambassador.evokeCallback(approx_min_time)
+            while not self.time_granted and not self.should_stop:
+                self.ambassador.evokeCallback(approx_min_time)
 
     def next_message_advance(
         self,
@@ -362,7 +373,12 @@ class HLAFederate:
         self.time_granted = False
         self.ambassador.nextMessageRequest(target_time)
         if wait:
-            while not self.time_granted: self.ambassador.evokeCallback(approx_min_time)
+            while not self.time_granted and not self.should_stop:
+                self.ambassador.evokeCallback(approx_min_time)
+
+    @property
+    def should_stop(self) -> bool:
+        return self.stop_event is not None and self.stop_event.is_set()
 
     def evoke_all_callbacks(self, approx_min_time: float = 0.0) -> None:
         while True:
@@ -445,7 +461,7 @@ class HLAFederate:
         process = multiprocessing.Process(
             target=_federate_worker,
             args=(cls, args, kwargs),
-            daemon=True,
+            daemon=False,
             name=kwargs.get("name")
         )
         return process

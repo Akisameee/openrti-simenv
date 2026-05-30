@@ -1,7 +1,7 @@
 import os
 import threading
+import logging
 from typing import Dict, ClassVar, Optional, Tuple
-from multiprocessing import shared_memory
 from filelock import FileLock
 import tempfile
 import atexit
@@ -11,6 +11,8 @@ from numpy.typing import NDArray
 from pydantic import BaseModel, ConfigDict, PrivateAttr
 from pyproj import Transformer
 from affine import Affine
+
+from .shared_memory import SharedMemory
 
 
 class AsterGDEMTile(BaseModel):
@@ -23,11 +25,11 @@ class AsterGDEMTile(BaseModel):
     dtype: np.dtype
 
     _array_cache: Optional[NDArray] = PrivateAttr(default=None)
-    _shm_handle: Optional[shared_memory.SharedMemory] = PrivateAttr(default=None)
+    _shm_handle: Optional[SharedMemory] = PrivateAttr(default=None)
 
     _instances: ClassVar[Dict[str, "AsterGDEMTile"]] = {}
     _lock: ClassVar[threading.Lock] = threading.Lock()
-    _owner_pid: int = PrivateAttr(default_factory=os.getpid)
+    _is_owner: bool = PrivateAttr(default=False)
     
     model_config: ConfigDict = ConfigDict(arbitrary_types_allowed=True)
 
@@ -38,7 +40,7 @@ class AsterGDEMTile(BaseModel):
 
         # 子进程（或当前进程）通过名字连接到现有的共享内存
         try:
-            shm = shared_memory.SharedMemory(name=self.name)
+            shm = SharedMemory(name=self.name, track=False)
             self._shm_handle = shm
         except FileNotFoundError:
             raise RuntimeError(f"共享内存 {self.name} 丢失，可能是主进程已释放。")
@@ -68,38 +70,60 @@ class AsterGDEMTile(BaseModel):
             lock_path = os.path.join(tempfile.gettempdir(), f"{name}.lock")
             with FileLock(lock_path):
                 with rasterio.open(path) as ds:
-                    raw_data: NDArray = ds.read(1)
+                    shape = ds.shape
+                    dtype = np.dtype(ds.dtypes[0])
                     affine = ds.transform
                     crs = ds.crs
 
                 transformer = Transformer.from_crs("EPSG:4326", crs, always_xy=True)
 
-                try:
-                    shm = shared_memory.SharedMemory(name=name)
-                    shared_arr = np.ndarray(raw_data.shape, dtype=raw_data.dtype, buffer=shm.buf)
-                    print(f"已连接共享内存 {shm.name}")
-                except FileNotFoundError:
-                    shm = shared_memory.SharedMemory(create=True, size=raw_data.nbytes, name=name)
-                    shared_arr = np.ndarray(raw_data.shape, dtype=raw_data.dtype, buffer=shm.buf)
-                    shared_arr[:] = raw_data[:]
-                    print(f"已创建共享内存 {shm.name}")
+                shm, shared_arr, is_owner = cls._open_shared_array(name, shape, dtype)
+                if is_owner:
+                    try:
+                        with rasterio.open(path) as ds:
+                            shared_arr[:] = ds.read(1)[:]
+                    except Exception:
+                        shm.close()
+                        shm.unlink()
+                        raise
             
             instance = cls(
                 name=name,
                 path=path,
                 transformer=transformer,
                 affine=affine,
-                shape=raw_data.shape,
-                dtype=raw_data.dtype
+                shape=shape,
+                dtype=dtype
             )
             
             instance._shm_handle = shm 
             instance._array_cache = shared_arr
-            if os.getpid() == instance._owner_pid:
+            instance._is_owner = is_owner
+            if instance._is_owner:
                 atexit.register(instance.unlink)
+            else:
+                atexit.register(instance.close)
             
             cls._instances[name] = instance
             return instance
+
+    @staticmethod
+    def _open_shared_array(
+        name: str,
+        shape: Tuple[int, ...],
+        dtype: np.dtype
+    ) -> Tuple[SharedMemory, NDArray, bool]:
+        try:
+            shm = SharedMemory(name=name, track=False)
+            shared_arr = np.ndarray(shape, dtype=dtype, buffer=shm.buf)
+            logging.info("已连接共享内存 %s", shm.name)
+            return shm, shared_arr, False
+        except FileNotFoundError:
+            size = int(np.prod(shape)) * dtype.itemsize
+            shm = SharedMemory(create=True, size=size, name=name, track=False)
+            shared_arr = np.ndarray(shape, dtype=dtype, buffer=shm.buf)
+            logging.info("已创建共享内存 %s", shm.name)
+            return shm, shared_arr, True
 
     def sample(self, lon: float, lat: float, default_val: float = 0.0) -> float:
         try:
@@ -115,16 +139,31 @@ class AsterGDEMTile(BaseModel):
         except Exception:
             return default_val
 
+    def close(self):
+        if self._shm_handle:
+            self._array_cache = None
+            self._shm_handle.close()
+            self._shm_handle = None
+
     def unlink(self):
         """
         【重要】物理删除共享内存。
-        应该只由主进程在程序退出前调用一次。
+        应该只由创建共享内存的进程调用一次。
         """
         if self._shm_handle:
             try:
-                self._shm_handle.close()
-                if os.getpid() == self._owner_pid:
-                    self._shm_handle.unlink()
-                    print(f"已释放共享内存 {self._shm_handle.name}")
+                shm = self._shm_handle
+                self._array_cache = None
+                self._shm_handle = None
+                shm.close()
+                if self._is_owner:
+                    shm.unlink()
+                    logging.info("已释放共享内存 %s", shm.name)
             except FileNotFoundError:
                 pass
+
+    @classmethod
+    def unlink_owned(cls) -> None:
+        for instance in list(cls._instances.values()):
+            if instance._is_owner:
+                instance.unlink()

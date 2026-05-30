@@ -2,6 +2,7 @@ from rti1516e import AttributeHandle
 import logging
 import multiprocessing
 import threading
+from multiprocessing.synchronize import Event as MPEvent
 from typing import TYPE_CHECKING, Dict, Iterable, Optional, Set, Type, Union
 
 from hla import HLAFederate
@@ -31,6 +32,7 @@ class TopologyFederate(HLAFederate):
         fid: int,
         config: "SimulationConfig",
         barrier: Optional[threading.Barrier] = None,
+        stop_event: Optional[MPEvent] = None,
         *args,
         **kwargs
     ) -> None:
@@ -58,6 +60,7 @@ class TopologyFederate(HLAFederate):
 
         self.barrier = barrier
         self.terminated: bool = False
+        self.stop_event = stop_event
         self.unit_updates: int = 0
         self.querier = AsterGDEMQuerier()
         self.radio_manager = RadioManager(self.querier, config)
@@ -319,11 +322,15 @@ class TopologyFederate(HLAFederate):
         self.evoke_all_callbacks()
         logging.info("初始化完成")
 
+    def cleanup(self) -> None:
+        from .geos.tiles import AsterGDEMTile
+        AsterGDEMTile.unlink_owned()
+
     def _run(self) -> None:
         self.initialize()
         self.wait_sync_point("InitComplete")
 
-        while not self.terminated:
+        while not self.terminated and not self.should_stop:
             self.evoke_all_callbacks()
             target_time = self.time + self.config.topology_update_interval
             if target_time > self.config.max_run_time:
@@ -333,7 +340,7 @@ class TopologyFederate(HLAFederate):
             self.reconcile_paths()
 
             n_radio_path_updates, max_radio_path_updates, total_radio_path_updates = 0, len(self.radio_paths), 0
-            while not self.time_granted:
+            while not self.time_granted and not self.should_stop:
                 if n_radio_path_updates >= max_radio_path_updates:
                     if self.unit_updates == 0:
                         self.evoke_all_callbacks(0.01)
@@ -359,10 +366,12 @@ class TopologyFederate(HLAFederate):
         fid: int,
         config: "SimulationConfig",
         barrier: Optional[threading.Barrier] = None,
+        stop_event: Optional[MPEvent] = None,
     ) -> multiprocessing.Process:
         return super().run(
             fid=fid,
             config=config,
             barrier=barrier,
+            stop_event=stop_event,
             name=f"{config.federation_name}_TopologyFederate_{fid}",
         )

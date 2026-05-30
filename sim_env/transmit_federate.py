@@ -2,6 +2,7 @@ import logging
 import multiprocessing
 import threading
 from collections import deque
+from multiprocessing.synchronize import Event as MPEvent
 from typing import TYPE_CHECKING, Deque, Optional, Union
 
 from rti1516e import FederateHandle, InvalidLogicalTime
@@ -31,6 +32,7 @@ class TransmitFederate(HLAFederate):
         fid: int,
         config: "SimulationConfig",
         barrier: Optional[threading.Barrier] = None,
+        stop_event: Optional[MPEvent] = None,
         *args,
         **kwargs
     ) -> None:
@@ -64,6 +66,7 @@ class TransmitFederate(HLAFederate):
 
         self.barrier = barrier
         self.terminated = False
+        self.stop_event = stop_event
 
     def manages(self, data: Union[int, UnitData, RadioPath]) -> bool:
         if isinstance(data, int): uid = data
@@ -134,11 +137,15 @@ class TransmitFederate(HLAFederate):
         self.evoke_all_callbacks()
         logging.info("初始化完成")
 
+    def cleanup(self) -> None:
+        from .geos.tiles import AsterGDEMTile
+        AsterGDEMTile.unlink_owned()
+
     def _run(self) -> None:
         self.initialize()
         self.wait_sync_point("InitComplete")
 
-        while not self.terminated:
+        while not self.terminated and not self.should_stop:
             self.evoke_all_callbacks()
             self._process_pending_radio_emissions()
             target_time = self.time + self.config.update_interval
@@ -146,6 +153,8 @@ class TransmitFederate(HLAFederate):
                 break
 
             self.next_message_advance(target_time)
+            if self.should_stop:
+                break
             self._process_pending_radio_emissions()
             logging.debug("已推进到 %.4fs", self.time)
 
@@ -155,10 +164,12 @@ class TransmitFederate(HLAFederate):
         fid: int,
         config: "SimulationConfig",
         barrier: Optional[threading.Barrier] = None,
+        stop_event: Optional[MPEvent] = None,
     ) -> multiprocessing.Process:
         return super().run(
             fid=fid,
             config=config,
             barrier=barrier,
+            stop_event=stop_event,
             name=f"{config.federation_name}_TransmitFederate_{fid}",
         )

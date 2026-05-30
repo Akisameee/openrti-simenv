@@ -13,6 +13,7 @@ import random
 import time
 import threading
 import multiprocessing
+from multiprocessing.synchronize import Event as MPEvent
 from typing import TYPE_CHECKING, Dict, List, Set, Tuple, Optional, Union
 if TYPE_CHECKING:
     from .configs import SimulationConfig
@@ -47,6 +48,7 @@ class UnitFederate(HLAFederate):
         fid: int,
         config: "SimulationConfig",
         barrier: Optional[threading.Barrier] = None,
+        stop_event: Optional[MPEvent] = None,
         *args,
         **kwargs
     ) -> None:
@@ -74,6 +76,7 @@ class UnitFederate(HLAFederate):
         
         self.barrier = barrier
         self.terminated: bool = False
+        self.stop_event = stop_event
 
     def manages(self, data: Union[int, UnitData]) -> bool:
         if isinstance(data, int): return data % self.config.n_unit_federate == self.fid
@@ -170,7 +173,7 @@ class UnitFederate(HLAFederate):
         self.wait_sync_point("InitComplete")
 
         timestep = 0
-        while not self.terminated:
+        while not self.terminated and not self.should_stop:
             self.evoke_all_callbacks()
             target_time = self.time + self.config.update_interval
             # target_time = self.time + self.config.lookahead
@@ -182,6 +185,8 @@ class UnitFederate(HLAFederate):
                 for unit in self.units.values():
                     unit.update()
             self.next_message_advance(target_time)
+            if self.should_stop:
+                break
             logging.debug("已推进到 %.4fs", self.time)
 
     @classmethod
@@ -190,10 +195,12 @@ class UnitFederate(HLAFederate):
         fid: int,
         config: "SimulationConfig",
         barrier: Optional[threading.Barrier] = None,
+        stop_event: Optional[MPEvent] = None,
     ) -> multiprocessing.Process:
         return super().run(
             fid = fid,
             config = config,
             barrier = barrier,
+            stop_event = stop_event,
             name = f"{config.federation_name}_UnitFederate_{fid}"
         )
