@@ -2,6 +2,8 @@ from collections import defaultdict, deque
 from collections.abc import Iterator
 from typing import TYPE_CHECKING, DefaultDict, Generic, Iterable, List, Tuple, TypeVar
 
+from .utils import remove_identity
+
 if TYPE_CHECKING:
     from .base import FrequencyBand
     from .frequency import FrequencyRange
@@ -66,7 +68,7 @@ class FrequencyTileIndex(Generic[T]):
             if bucket[0] is item:
                 bucket.popleft()
             else:
-                bucket.remove(item)
+                remove_identity(bucket, item)
             if not bucket:
                 self.tile_map.pop(tile, None)
 

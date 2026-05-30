@@ -10,6 +10,7 @@ from hla import HLAFederate
 from .base import RadioPath, RadioPathKey, RadioRxPathKey
 from ..base import FrequencyBand
 from ..frequency_index import FrequencyTileIndex
+from ..utils import contains_identity, remove_identity
 from ...utils import LRUContainer
 
 if TYPE_CHECKING:
@@ -108,7 +109,7 @@ class RadioPathHandler(MutableMapping[ObjectInstanceHandle, Optional[RadioPath]]
         if rxid is None:
             return
         links = self.rx_endpoint_map[rxid][peer_uid]
-        if radio_path not in links:
+        if not contains_identity(links, radio_path):
             links.append(radio_path)
         self.rx_path_map[(rxid, peer_uid, radio_path.freq_band.__tuple__())] = radio_path
 
@@ -124,8 +125,7 @@ class RadioPathHandler(MutableMapping[ObjectInstanceHandle, Optional[RadioPath]]
         links = peer_links.get(peer_uid)
         if not links:
             return
-        if radio_path in links:
-            links.remove(radio_path)
+        remove_identity(links, radio_path)
         if not links:
             peer_links.pop(peer_uid, None)
         if not peer_links:

@@ -21,6 +21,7 @@ from rti1516e import AttributeHandle, ObjectInstanceHandle
 from hla import HLAFederate
 from .base import EmbeddedRadioDevice
 from ..frequency_index import FrequencyTileIndex
+from ..utils import remove_identity
 
 if TYPE_CHECKING:
     from ..base import FrequencyBand
@@ -111,8 +112,8 @@ class RadioDeviceHandler(MutableMapping[ObjectInstanceHandle, Optional[RadioT]],
         if radio.active:
             self.freq_index.remove(radio, radio.freq_band)
         host_radios = self.host_map.get(radio.host_uid)
-        if host_radios and radio in host_radios:
-            host_radios.remove(radio)
+        if host_radios:
+            remove_identity(host_radios, radio)
             if not host_radios:
                 self.host_map.pop(radio.host_uid, None)
 

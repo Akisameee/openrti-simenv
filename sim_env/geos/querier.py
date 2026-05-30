@@ -39,9 +39,10 @@ class AsterGDEMQuerier:
         )
     
     def _get_point_cache(self, key: Tuple[float, float]) -> Optional[float]:
-        if key in self._point_cache:
+        try:
             return self._point_cache[key]
-        return None
+        except KeyError:
+            return None
 
     def _cache_point(self, key: Tuple[float, float], value: float) -> None:
         self._point_cache[key] = value

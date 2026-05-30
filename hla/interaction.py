@@ -102,12 +102,12 @@ class HLAInteraction(HLABaseModel):
         return cls._handle
     
     def _encode_attr(self, name: str) -> bytes:
-        return self.__hla_attr_metas__[name].data_type.encode(getattr(self, name))
+        return self.__hla_attr_metas__[name].data_type.encode(self.__dict__[name])
     
     def _decode_attr(self, name: str, b: bytes) -> None:
         data_type = self.__hla_attr_metas__[name].data_type
         if issubclass(data_type, HLAFixedRecord):
-            value = getattr(self, name) if hasattr(self, name) else None
+            value = self.__dict__.get(name)
             if value is None:
                 self.set_attr_fast(name, data_type.decode(b))
             else:
@@ -129,7 +129,7 @@ class HLAInteraction(HLABaseModel):
                 attributes = {attributes}
         return {
             self._attrs_to_handles[attr]: self._encode_attr(attr)
-            for attr in attributes if hasattr(self, attr) and getattr(self, attr) is not None
+            for attr in attributes if self.__dict__.get(attr) is not None
         }
     
     def decode(
