@@ -2,7 +2,7 @@ from collections import deque
 from typing import TYPE_CHECKING, Dict, Iterable, List, Optional, Set
 
 from ..base import ModulationType
-from ..interactions import RadioEmission
+from ..interactions import RadioSignal
 
 if TYPE_CHECKING:
     from ..units import BaseUnit
@@ -73,20 +73,20 @@ class TopologyRouter:
             raise ValueError("radio bitrate must be positive")
         return len(payload) * 8 / bitrate
 
-    def build_emission(
+    def build_signal(
         self,
         txid: int,
         payload: bytes,
         modulation_type: ModulationType,
         start_time: float,
-    ) -> RadioEmission:
+    ) -> RadioSignal:
         transmitter = self.unit.federate.radio_transmitters.get_radio(txid)
         if transmitter is None:
             raise KeyError(f"找不到发射机 {txid}")
         if transmitter.host_uid != self.unit.data.uid:
             raise ValueError(f"发射机 {txid} 不属于节点 {self.unit.data.uid}")
         transmit_duration = self.get_transmit_duration(txid, payload, modulation_type)
-        return RadioEmission.model_construct_fast(
+        return RadioSignal.model_construct_fast(
             start_time=start_time,
             end_time=start_time + transmit_duration,
             from_uid=self.unit.data.uid,
@@ -103,8 +103,8 @@ class TopologyRouter:
         modulation_type: ModulationType,
         start_time: float,
     ) -> None:
-        emission = self.build_emission(txid, payload, modulation_type, start_time)
-        self.unit.federate.send(emission, target_time=start_time)
+        signal = self.build_signal(txid, payload, modulation_type, start_time)
+        self.unit.federate.send(signal, target_time=start_time)
 
     def send_to_uids(
         self,

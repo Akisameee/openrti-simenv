@@ -524,10 +524,10 @@
                 </parameter>
             </interactionClass>
             <interactionClass>
-                <name>RadioEmission</name>
+                <name>RadioSignal</name>
                 <sharing>PublishSubscribe</sharing>
                 <transportation>HLAreliable</transportation>
-                <order>TimeStamp</order>
+                <order>Receive</order>
                 <parameter>
                     <name>start_time</name>
                     <dataType>HLAfloat64BE</dataType>

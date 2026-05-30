@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, Dict, List, Optional, Tuple
 if TYPE_CHECKING:
     from ..configs import SimulationConfig
     from ..units.base import UnitData
-    from ..interactions import RadioEmission, ReceiveTransmitRequest
+    from ..interactions import RadioSignal, ReceiveTransmitRequest
     from .base import FrequencyBand
     from .devices import RadioReceiver, RadioReceiverHandler, RadioTransmitter, RadioTransmitterHandler
     from .path import RadioPathHandler
@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 from ..base import *
 from ..geos import AsterGDEMQuerier, geod
 from .core import *
-from .handlers import RadioEmissionHandler
+from .handlers import RadioSignalHandler
 
 
 class RadioManager:
@@ -30,7 +30,7 @@ class RadioManager:
         self.config = config
         self.radio_propagation_speed_mps = config.radio_propagation_speed_mps
         self.radio_noise_figure_db = config.radio_noise_figure_db
-        self.active_emissions: RadioEmissionHandler = RadioEmissionHandler(
+        self.active_signals: RadioSignalHandler = RadioSignalHandler(
             freq_ranges=config.freq_ranges,
         )
         self.unit_datas = unit_datas
@@ -38,8 +38,8 @@ class RadioManager:
         self.radio_receivers = radio_receivers
         self.radio_paths = radio_paths
 
-    def add_active_emission(self, emission: "RadioEmission") -> None:
-        self.active_emissions.append(emission)
+    def add_active_signal(self, signal: "RadioSignal") -> None:
+        self.active_signals.append(signal)
 
     def get_radio_bitrate(self, freq_band: "FrequencyBand", modulation_type: ModulationType) -> float:
         bitrate = freq_band.bandwidth * modulation_type.spectral_efficiency
@@ -68,27 +68,27 @@ class RadioManager:
 
     def get_interference_transmitters(
         self,
-        signal: "RadioEmission",
-    ) -> List[Tuple["UnitData", "RadioTransmitter", "RadioEmission"]]:
-        self.active_emissions.prune_before(signal.start_time)
-        transmitters: List[Tuple["UnitData", "RadioTransmitter", "RadioEmission"]] = []
-        for emission in self.active_emissions.iter_overlapping(signal):
+        signal: "RadioSignal",
+    ) -> List[Tuple["UnitData", "RadioTransmitter", "RadioSignal"]]:
+        self.active_signals.prune_before(signal.start_time)
+        transmitters: List[Tuple["UnitData", "RadioTransmitter", "RadioSignal"]] = []
+        for interf_signal in self.active_signals.iter_overlapping(signal):
             if (
-                emission.from_uid == signal.from_uid
-                and emission.from_txid == signal.from_txid
+                interf_signal.from_uid == signal.from_uid
+                and interf_signal.from_txid == signal.from_txid
             ):
                 continue
-            if emission.end_time <= signal.start_time:
+            if interf_signal.end_time <= signal.start_time:
                 continue
-            unit_data = self.unit_datas.get(emission.from_uid)
+            unit_data = self.unit_datas.get(interf_signal.from_uid)
             if unit_data is None:
                 continue
-            transmitter = self.radio_transmitters.get_radio(emission.from_txid)
+            transmitter = self.radio_transmitters.get_radio(interf_signal.from_txid)
             if transmitter is None:
                 continue
-            if transmitter.host_uid != emission.from_uid:
+            if transmitter.host_uid != interf_signal.from_uid:
                 continue
-            transmitters.append((unit_data, transmitter, emission))
+            transmitters.append((unit_data, transmitter, interf_signal))
         return transmitters
 
     def get_sinr(
@@ -97,7 +97,7 @@ class RadioManager:
         to_unit: 'UnitData',
         transmitter: "RadioTransmitter",
         receiver: "RadioReceiver",
-        signal: "RadioEmission",
+        signal: "RadioSignal",
     ) -> float:
         """计算 SINR"""
         signal_link = self.radio_paths.find_rx_path(
@@ -113,13 +113,13 @@ class RadioManager:
         # 获取干扰单元
         interf_transmitters = self.get_interference_transmitters(signal)
         interf_tx_powers_dbm, interf_path_losses_db, interf_rx_gains_db, interf_power_factors = [], [], [], []
-        for interf_unit, interf_transmitter, interf_emission in interf_transmitters:
-            overlap_ratio = interf_emission.freq_band.overlap_ratio(signal.freq_band)
+        for interf_unit, interf_transmitter, interf_signal in interf_transmitters:
+            overlap_ratio = interf_signal.freq_band.overlap_ratio(signal.freq_band)
             if overlap_ratio <= 0.0:
                 continue
             interf_link = self.radio_paths.find_rx_path(
                 interf_unit.uid, to_unit.uid,
-                receiver.id, interf_emission.freq_band,
+                receiver.id, interf_signal.freq_band,
             )
             if interf_link is None or interf_link.path_loss is None:
                 continue
@@ -143,13 +143,13 @@ class RadioManager:
         )
         
         # interf_str = ""
-        # for (u, interf_transmitter, interf_emission), tx_p, rx_g, pl in zip(
+        # for (u, interf_transmitter, interf_signal), tx_p, rx_g, pl in zip(
         #     used_interf_transmitters,
         #     interf_tx_powers_dbm,
         #     interf_rx_gains_db,
         #     interf_path_losses_db,
         # ):
-        #     overlap_ratio = interf_emission.freq_band.overlap_ratio(signal.freq_band)
+        #     overlap_ratio = interf_signal.freq_band.overlap_ratio(signal.freq_band)
         #     interf_str += (
         #         f"[INTERF {u.name}] "
         #         f"txid: {interf_transmitter.id}, "
@@ -173,7 +173,7 @@ class RadioManager:
         # )
         return sinr
 
-    def emit(self, emission: "RadioEmission") -> List["ReceiveTransmitRequest"]:
+    def emit(self, signal: "RadioSignal") -> List["ReceiveTransmitRequest"]:
         from ..interactions import ReceiveTransmitRequest
 
         if (
@@ -184,22 +184,22 @@ class RadioManager:
         ):
             raise ValueError("RadioManager state is not bound")
 
-        from_unit = self.unit_datas.get(emission.from_uid)
-        transmitter = self.radio_transmitters.get_radio(emission.from_txid)
+        from_unit = self.unit_datas.get(signal.from_uid)
+        transmitter = self.radio_transmitters.get_radio(signal.from_txid)
         if from_unit is None or transmitter is None:
             return []
-        if transmitter.host_uid != emission.from_uid:
+        if transmitter.host_uid != signal.from_uid:
             raise ValueError(
-                f"transmitter {emission.from_txid} does not belong to unit {emission.from_uid}"
+                f"transmitter {signal.from_txid} does not belong to unit {signal.from_uid}"
             )
 
         receive_requests: List[ReceiveTransmitRequest] = []
         seen_rxids: set[int] = set()
-        for radio_path in self.radio_paths.get_rx_paths(emission.from_uid, emission.freq_band):
-            if radio_path.from_uid == emission.from_uid:
+        for radio_path in self.radio_paths.get_rx_paths(signal.from_uid, signal.freq_band):
+            if radio_path.from_uid == signal.from_uid:
                 receive_uid = radio_path.to_uid
                 rxid = getattr(radio_path, "to_rxid", None)
-            elif radio_path.to_uid == emission.from_uid:
+            elif radio_path.to_uid == signal.from_uid:
                 receive_uid = radio_path.from_uid
                 rxid = getattr(radio_path, "from_rxid", None)
             else:
@@ -213,7 +213,7 @@ class RadioManager:
                 continue
             if receiver.host_uid != receive_uid:
                 raise ValueError(f"receiver {rxid} does not belong to unit {receive_uid}")
-            if not receiver.freq_band.contains(emission.freq_band):
+            if not receiver.freq_band.contains(signal.freq_band):
                 continue
 
             sinr = self.get_sinr(
@@ -221,22 +221,22 @@ class RadioManager:
                 to_unit,
                 transmitter,
                 receiver,
-                emission,
+                signal,
             )
             if sinr <= -20:
                 continue
 
-            receive_time = emission.end_time + self.get_propagation_delay(
+            receive_time = signal.end_time + self.get_propagation_delay(
                 from_unit.pose,
                 to_unit.pose,
             )
             receive_requests.append(
                 ReceiveTransmitRequest.model_construct_fast(
                     time=receive_time,
-                    from_uid=emission.from_uid,
+                    from_uid=signal.from_uid,
                     receive_uid=receive_uid,
-                    freq=int(emission.freq_band.midpoint),
-                    payload=emission.payload,
+                    freq=int(signal.freq_band.midpoint),
+                    payload=signal.payload,
                 )
             )
             seen_rxids.add(rxid)

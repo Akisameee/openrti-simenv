@@ -10,7 +10,7 @@ from rti1516e import FederateHandle, InvalidLogicalTime
 from hla import HLAFederate
 
 from .geos import AsterGDEMQuerier
-from .interactions import RadioEmission, ReceiveTransmitRequest
+from .interactions import RadioSignal, ReceiveTransmitRequest
 from .radios import (
     RadioPath,
     RadioPathHandler,
@@ -52,7 +52,7 @@ class TransmitFederate(HLAFederate):
             freq_ranges=config.freq_ranges,
         )
         self.radio_paths: RadioPathHandler = RadioPathHandler(freq_ranges=config.freq_ranges)
-        self.pending_radio_emissions: Deque[RadioEmission] = deque()
+        self.pending_radio_signals: Deque[RadioSignal] = deque()
 
         self.querier = AsterGDEMQuerier()
         self.radio_manager = RadioManager(
@@ -74,16 +74,16 @@ class TransmitFederate(HLAFederate):
         else: uid = data.from_uid
         return uid % self.config.n_transmit_federate == self.fid
 
-    def queue_radio_emission(self, emission: RadioEmission) -> None:
-        self.radio_manager.add_active_emission(emission)
-        if not self.manages(emission.from_uid):
+    def queue_radio_signal(self, signal: RadioSignal) -> None:
+        self.radio_manager.add_active_signal(signal)
+        if not self.manages(signal.from_uid):
             return
-        self.pending_radio_emissions.append(emission)
+        self.pending_radio_signals.append(signal)
 
-    def _process_pending_radio_emissions(self) -> None:
-        while self.pending_radio_emissions:
-            emission = self.pending_radio_emissions.popleft()
-            for receive_request in self.radio_manager.emit(emission):
+    def _process_pending_radio_signals(self) -> None:
+        while self.pending_radio_signals:
+            signal = self.pending_radio_signals.popleft()
+            for receive_request in self.radio_manager.emit(signal):
                 try:
                     self.send(
                         receive_request,
@@ -115,8 +115,8 @@ class TransmitFederate(HLAFederate):
         self.bind_remove_instance(RadioPath, self.radio_paths.on_remove)
         self.bind_reflect_attributes(RadioPath, self.radio_paths.on_reflect)
 
-        self.register_interaction(RadioEmission, publish=False, subscribe=True)
-        self.bind_receive_interaction(RadioEmission, RadioEmission.on_receive)
+        self.register_interaction(RadioSignal, publish=False, subscribe=True)
+        self.bind_receive_interaction(RadioSignal, RadioSignal.on_receive)
         self.register_interaction(ReceiveTransmitRequest, publish=True, subscribe=False)
 
     def initialize(self) -> None:
@@ -147,7 +147,7 @@ class TransmitFederate(HLAFederate):
 
         while not self.terminated and not self.should_stop:
             self.evoke_all_callbacks()
-            self._process_pending_radio_emissions()
+            self._process_pending_radio_signals()
             target_time = self.time + self.config.update_interval
             if target_time > self.config.max_run_time:
                 break
@@ -155,7 +155,7 @@ class TransmitFederate(HLAFederate):
             self.next_message_advance(target_time)
             if self.should_stop:
                 break
-            self._process_pending_radio_emissions()
+            self._process_pending_radio_signals()
             logging.debug("已推进到 %.4fs", self.time)
 
     @classmethod

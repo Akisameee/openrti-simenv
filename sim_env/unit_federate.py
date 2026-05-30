@@ -31,7 +31,7 @@ from .interactions import (
     SetWaypointRequest,
     AddWaypointRequest,
     ArrivedTarget,
-    RadioEmission,
+    RadioSignal,
     ReceiveTransmitRequest
 )
 from .geos import AsterGDEMQuerier
@@ -146,7 +146,7 @@ class UnitFederate(HLAFederate):
         self.register_interaction(ArrivedTarget, publish=False, subscribe=True)
         self.bind_receive_interaction(ArrivedTarget, ArrivedTarget.on_receive)
 
-        self.register_interaction(RadioEmission, publish=True, subscribe=False)
+        self.register_interaction(RadioSignal, publish=True, subscribe=False)
         self.register_interaction(ReceiveTransmitRequest, publish=False, subscribe=True)
         self.bind_receive_interaction(ReceiveTransmitRequest, ReceiveTransmitRequest.on_receive)
 

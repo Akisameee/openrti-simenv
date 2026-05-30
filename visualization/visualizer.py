@@ -8,10 +8,10 @@ from typing import TYPE_CHECKING, Dict, Optional, Tuple, List
 
 from sim_env.monitor_federate import MonitorFederate
 from sim_env.base import *
-from sim_env.interactions import RadioEmission
+from sim_env.interactions import RadioSignal
 from sim_env.mobility import *
 from sim_env.units import *
-from sim_env.radios import RadioPath, RadioPathHandler, RadioEmissionHandler
+from sim_env.radios import RadioPath, RadioPathHandler, RadioSignalHandler
 from sim_env.geos import LLBBox
 from sim_env.configs import SimulationConfig
 from visualization.base import *
@@ -71,7 +71,7 @@ class PygameVisualizer(MonitorFederate):
             freq_ranges=config.freq_ranges,
         )
         self.path_surface = pygame.Surface((width, height), pygame.SRCALPHA)
-        self.radio_emissions = RadioEmissionHandler(freq_ranges=config.freq_ranges)
+        self.radio_signals = RadioSignalHandler(freq_ranges=config.freq_ranges)
         self.path_flash_duration = 0.25
         self.last_path_flash_until = 0.0
 
@@ -479,23 +479,23 @@ class PygameVisualizer(MonitorFederate):
     def draw_pause_indicator(self) -> None:
         draw_play_triangle(self.screen, (self.width // 2, self.height // 2))
 
-    def queue_radio_emission(self, emission: RadioEmission) -> None:
+    def queue_radio_signal(self, signal: RadioSignal) -> None:
         try:
-            self.radio_emissions.append(emission)
+            self.radio_signals.append(signal)
         except ValueError:
-            emissions = sorted(
-                [*self.radio_emissions, emission],
+            signals = sorted(
+                [*self.radio_signals, signal],
                 key=lambda item: item.start_time,
             )
-            self.radio_emissions = RadioEmissionHandler(
-                emissions,
+            self.radio_signals = RadioSignalHandler(
+                signals,
                 freq_ranges=self.config.freq_ranges,
             )
 
         flash_until = self.time + self.path_flash_duration
         for radio_path in self.radio_paths.get_rx_paths(
-            emission.from_uid,
-            emission.freq_band,
+            signal.from_uid,
+            signal.freq_band,
         ):
             path_shape = self.path_shapes.get(radio_path.key)
             if path_shape:
@@ -605,8 +605,8 @@ class PygameVisualizer(MonitorFederate):
 
     def _rti_register(self) -> None:
         super()._rti_register()
-        self.register_interaction(RadioEmission, publish=False, subscribe=True)
-        self.bind_receive_interaction(RadioEmission, RadioEmission.on_receive)
+        self.register_interaction(RadioSignal, publish=False, subscribe=True)
+        self.bind_receive_interaction(RadioSignal, RadioSignal.on_receive)
 
     def _run(self) -> None:
         self.initialize()
