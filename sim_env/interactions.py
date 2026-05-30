@@ -37,7 +37,6 @@ class TerminationEvent(HLAInteraction, meta_field=HLAInteractionClassAnnotation(
         attr_values: Dict[ParameterHandle, bytes],
     ) -> None:
         federate.terminated = True
-        logging.info("联邦终止运行")
 
 
 @runtime_checkable
@@ -126,11 +125,10 @@ class RadioSignal(HLAInteraction, meta_field=HLAInteractionClassAnnotation(order
         federate.queue_radio_signal(instance)
 
 
-class ReceiveTransmitRequest(HLAInteraction, meta_field=HLAInteractionClassAnnotation(order="TimeStamp")):
+class ReceiveSignal(HLAInteraction, meta_field=HLAInteractionClassAnnotation(order="TimeStamp")):
     time: Annotated[float, HLAParameterAnnotation(HLAfloat64BE)]
     from_uid: Annotated[int, HLAParameterAnnotation(HLAinteger32BE)]
     receive_uid: Annotated[int, HLAParameterAnnotation(HLAinteger32BE)]
-    freq: Annotated[int, HLAParameterAnnotation(HLAinteger32BE)]
     payload: Annotated[bytes, HLAParameterAnnotation(HLAbyte)]
     @classmethod
     def on_receive(

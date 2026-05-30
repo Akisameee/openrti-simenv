@@ -9,7 +9,7 @@ from rti1516e import FederateHandle, InvalidLogicalTime
 from hla import HLAFederate
 
 from .geos import AsterGDEMQuerier
-from .interactions import RadioSignal, ReceiveTransmitRequest
+from .interactions import RadioSignal, ReceiveSignal
 from .radios import (
     RadioPath,
     RadioPathHandler,
@@ -79,17 +79,15 @@ class TransmitFederate(HLAFederate):
         for signal in ready_signals:
             if not self.manages(signal.from_uid):
                 continue
-            for receive_request in self.radio_manager.emit(signal):
-                try:
-                    self.send(
-                        receive_request,
-                        target_time=max(
-                            self.time + self.lookahead,
-                            receive_request.time,
-                        )
-                    )
-                except InvalidLogicalTime as e:
-                    logging.error("%s", e)
+            for receiver, receive_time in self.radio_manager.emit(signal):
+                receive_signal = ReceiveSignal.model_construct_fast(
+                    time=receive_time,
+                    from_uid=signal.from_uid,
+                    receive_uid=receiver.host_uid,
+                    payload=signal.payload,
+                )
+                target_time = max(receive_time, self.time + self.lookahead)
+                self.send(receive_signal, target_time=target_time)
         self.radio_manager.prune_active_signals_before(self.time)
 
     def _rti_register(self) -> None:
@@ -114,7 +112,7 @@ class TransmitFederate(HLAFederate):
 
         self.register_interaction(RadioSignal, publish=False, subscribe=True)
         self.bind_receive_interaction(RadioSignal, RadioSignal.on_receive)
-        self.register_interaction(ReceiveTransmitRequest, publish=True, subscribe=False)
+        self.register_interaction(ReceiveSignal, publish=True, subscribe=False)
 
     def initialize(self) -> None:
         self.connect()

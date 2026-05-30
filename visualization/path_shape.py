@@ -15,7 +15,6 @@ class PathShape:
         self.from_unit = visualizer.unit_datas.uid_map[link.from_uid]
         self.to_unit = visualizer.unit_datas.uid_map[link.to_uid]
         self.color = TEAM_COLORS[self.from_unit.team]
-        self.arrow = LineArrow(7, 30, 2, Color.BLACK)
         self.flash_until = 0.0
         self.is_networking_link = (
             self.link.freq_band ==

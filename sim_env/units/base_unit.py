@@ -17,7 +17,7 @@ from sim_env.topology.manager import SimpleTopologyManager
 from sim_env.topology.router import TopologyRouter
 from sim_env.utils import *
 from .base import *
-from ..interactions import ReceiveTransmitRequest
+from ..interactions import ReceiveSignal
 
 class BaseUnit:
     """基础单元类"""
@@ -335,7 +335,7 @@ class BaseUnit:
             start_time,
         )
 
-    def on_receive_heartbeat(self, packet: ReceiveTransmitRequest) -> None:
+    def on_receive_heartbeat(self, packet: ReceiveSignal) -> None:
         payload = json.loads(packet.payload.decode())
         if "payload" in payload:
             payload = payload["payload"]
@@ -349,7 +349,7 @@ class BaseUnit:
         self.topology_manager.on_receive_heartbeat(heartbeat_message)
         logging.debug("接收到心跳: %s", packet)
 
-    def on_receive_packet(self, packet: ReceiveTransmitRequest) -> None:
+    def on_receive_packet(self, packet: ReceiveSignal) -> None:
         payload = json.loads(packet.payload.decode())
         message_type = MessageType[payload["message_type"]]
         sender = self.federate.unit_datas.uid_map[packet.from_uid]

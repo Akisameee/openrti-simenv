@@ -18,7 +18,8 @@ from typing import Deque, Dict, List, Tuple, Set, Any, Optional, Type
 from hla import HLAFederate
 from .interactions import (
     SetWaypointRequest,
-    AddWaypointRequest
+    AddWaypointRequest,
+    RadioSignal,
 )
 from .base import Team
 from .mobility import Pose
@@ -191,7 +192,6 @@ class MonitorFederate(HLAFederate):
         if not self.terminated:
             self.terminated = True
             self.stop_event.set()
-            logging.info("仿真环境终止运行")
 
     def set_waypoint(self, uids: List[int], waypoint: Pose) -> None:
         interaction = SetWaypointRequest(
@@ -206,6 +206,9 @@ class MonitorFederate(HLAFederate):
             waypoint=waypoint
         )
         self.send(interaction)
+
+    def emit_signal(self, signal: RadioSignal) -> None:
+        self.send(signal, target_time=signal.start_time)
 
     def add_unit(self, data: UnitData) -> None:
         self.register_instance(data)
@@ -255,6 +258,7 @@ class MonitorFederate(HLAFederate):
 
         self.register_interaction(SetWaypointRequest, publish=True, subscribe=False)
         self.register_interaction(AddWaypointRequest, publish=True, subscribe=False)
+        self.register_interaction(RadioSignal, publish=True, subscribe=False)
 
     def _start_federates(
         self,

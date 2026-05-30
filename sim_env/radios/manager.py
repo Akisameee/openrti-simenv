@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, Dict, List, Optional, Tuple
 if TYPE_CHECKING:
     from ..configs import SimulationConfig
     from ..units.base import UnitData
-    from ..interactions import RadioSignal, ReceiveTransmitRequest
+    from ..interactions import RadioSignal
     from .base import FrequencyBand
     from .devices import RadioReceiver, RadioReceiverHandler, RadioTransmitter, RadioTransmitterHandler
     from .path import RadioPathHandler
@@ -175,9 +175,7 @@ class RadioManager:
         # )
         return sinr
 
-    def emit(self, signal: "RadioSignal") -> List["ReceiveTransmitRequest"]:
-        from ..interactions import ReceiveTransmitRequest
-
+    def emit(self, signal: "RadioSignal") -> List[Tuple["RadioReceiver", float]]:
         if (
             self.unit_datas is None
             or self.radio_transmitters is None
@@ -195,7 +193,7 @@ class RadioManager:
                 f"transmitter {signal.from_txid} does not belong to unit {signal.from_uid}"
             )
 
-        receive_requests: List[ReceiveTransmitRequest] = []
+        receive_results: List[Tuple["RadioReceiver", float]] = []
         seen_rxids: set[int] = set()
         for radio_path in self.radio_paths.get_rx_paths(signal.from_uid, signal.freq_band):
             if radio_path.from_uid == signal.from_uid:
@@ -232,17 +230,9 @@ class RadioManager:
                 from_unit.pose,
                 to_unit.pose,
             )
-            receive_requests.append(
-                ReceiveTransmitRequest.model_construct_fast(
-                    time=receive_time,
-                    from_uid=signal.from_uid,
-                    receive_uid=receive_uid,
-                    freq=int(signal.freq_band.midpoint),
-                    payload=signal.payload,
-                )
-            )
+            receive_results.append((receiver, receive_time))
             seen_rxids.add(rxid)
-        return receive_requests
+        return receive_results
 
     def sample_points(
         self,

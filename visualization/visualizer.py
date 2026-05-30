@@ -1,6 +1,7 @@
 import os
-import pygame
 os.environ['SDL_AUDIODRIVER'] = 'dummy'
+os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
+import pygame
 import math
 import time
 import logging
@@ -45,6 +46,8 @@ class PygameVisualizer(MonitorFederate):
         self.font = pygame.font.SysFont('Arial', 16)
         self.small_font = pygame.font.SysFont('Arial', 12)
         self.large_font = pygame.font.SysFont('Arial', 32)
+        self.pause_indicator_shape = PlayTriangleShape()
+        self.termination_indicator_shape = StopSquareShape()
 
         # 坐标转换参数
         lon_center = sum(unit_data.pose.lon for unit_data in config.unit_datas) / len(config.unit_datas)
@@ -180,38 +183,34 @@ class PygameVisualizer(MonitorFederate):
         icon_center_x = icon_left + icon_size // 2
         text_x = icon_left + icon_size + 8
         y_offset = 10
+        icon_shadow = (0, 0, 0, 70)
 
         def blit_text(text: str, y: int) -> None:
             text_surface = self.font.render(text, True, Color.BLACK.value)
             blit_midleft(self.legend_surface, text_surface, text_x, y + icon_size // 2)
 
+        def draw_icon_rect(color: Color, y: int) -> None:
+            shape = SquareShape(icon_size / math.sqrt(2), color)
+            shape.set_shadow_color(icon_shadow)
+            shape.draw(self.legend_surface, (icon_center_x, y + icon_size // 2))
+
         for team, color in TEAM_COLORS.items():
-            # 绘制颜色方块
-            pygame.draw.rect(
-                self.legend_surface,
-                color.value,
-                (icon_left, y_offset, icon_size, icon_size),
-            )
+            draw_icon_rect(color, y_offset)
             # 绘制文本
             blit_text(team.name, y_offset)
             y_offset += row_height
 
         # 绘制存活/死亡图例
-        pygame.draw.rect(
-            self.legend_surface,
-            Color.GRAY.value,
-            (icon_left, y_offset, icon_size, icon_size),
-        )
+        draw_icon_rect(Color.GRAY, y_offset)
         blit_text("DESTROYED", y_offset)
         y_offset += row_height
 
         for unit_type, shape_cls in UNIT_SHAPES.items():
             if unit_type == UnitType.BASE: continue
             # 绘制颜色方块
-            shape_cls(10, Color.BLACK).draw(
-                self.legend_surface,
-                (icon_center_x, y_offset + icon_size // 2),
-            )
+            shape = shape_cls(10, Color.BLACK)
+            shape.set_shadow_color(icon_shadow)
+            shape.draw(self.legend_surface, (icon_center_x, y_offset + icon_size // 2))
             # 绘制文本
             blit_text(unit_type.name, y_offset)
             y_offset += row_height
@@ -477,7 +476,10 @@ class PygameVisualizer(MonitorFederate):
             )
 
     def draw_pause_indicator(self) -> None:
-        draw_play_triangle(self.screen, (self.width // 2, self.height // 2))
+        self.pause_indicator_shape.draw(self.screen, (self.width // 2, self.height // 2))
+
+    def draw_termination_indicator(self) -> None:
+        self.termination_indicator_shape.draw(self.screen, (self.width // 2, self.height // 2))
 
     def queue_radio_signal(self, signal: RadioSignal) -> None:
         self.radio_signals.append(signal)
@@ -534,9 +536,8 @@ class PygameVisualizer(MonitorFederate):
         self.draw_legend()
         self.draw_simulation_info()
 
-        # 如果仿真已结束，显示结束信息
         if self.terminated:
-            self.draw_termination_message()
+            self.draw_termination_indicator()
         elif self.paused:
             self.draw_pause_indicator()
 
@@ -547,40 +548,16 @@ class PygameVisualizer(MonitorFederate):
         self.last_window_params = current_window_params
         pygame.display.update()
 
-    def draw_termination_message(self) -> None:
-        """绘制仿真结束信息"""
-        if self.winner:
-            winner_color = Color.RED if self.winner.value == "RED" else Color.BLUE
-            winner_text = f"{self.winner.value} wins!"
-            winner_surface = self.large_font.render(winner_text, True, winner_color.value)
-            text_rect = winner_surface.get_rect(center=(self.width//2, self.height//2 - 50))
-            self.screen.blit(winner_surface, text_rect)
-
-        # 显示仿真时间
-        time_text = f"Simulation Time: {self.time:.4f}s"
-        time_surface = self.font.render(time_text, True, Color.BLACK.value)
-        time_rect = time_surface.get_rect(center=(self.width//2, self.height//2))
-        self.screen.blit(time_surface, time_rect)
-
-        # 显示存活单位数量
-        alive_units = len(self.alive_units)
-        alive_text = f"Alive Units: {alive_units}"
-        alive_surface = self.font.render(alive_text, True, Color.BLACK.value)
-        alive_rect = alive_surface.get_rect(center=(self.width//2, self.height//2 + 30))
-        self.screen.blit(alive_surface, alive_rect)
-
-        # 提示信息
-        hint_text = "Press ESC to exit"
-        hint_surface = self.font.render(hint_text, True, Color.BLACK.value)
-        hint_rect = hint_surface.get_rect(center=(self.width//2, self.height//2 + 60))
-        self.screen.blit(hint_surface, hint_rect)
-
     def reflectAttributeValues(self, *args, **kwargs) -> None:
         super().reflectAttributeValues(*args, **kwargs)
         self.overlay_dirty = True
 
     def timeAdvanceGrant(self, time: float) -> None:
         super().timeAdvanceGrant(time)
+        self.overlay_dirty = True
+
+    def terminate(self) -> None:
+        super().terminate()
         self.overlay_dirty = True
 
     def add_unit(self, data: UnitData):
