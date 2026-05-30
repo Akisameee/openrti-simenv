@@ -98,13 +98,13 @@ class ContoursTile:
             if version != CONTOUR_CACHE_VERSION:
                 return None
 
-            fill_lowers = data["fill_lowers"]
-            fill_uppers = data["fill_uppers"]
-            fill_bboxes = data["fill_bboxes"]
-            fill_vert_offsets = data["fill_vert_offsets"]
-            fill_offset_offsets = data["fill_offset_offsets"]
-            fill_offsets = data["fill_offsets"]
-            fill_verts = data["fill_verts"]
+            fill_lowers: NDArray[np.float64] = data["fill_lowers"]
+            fill_uppers: NDArray[np.float64] = data["fill_uppers"]
+            fill_bboxes: NDArray[np.float64] = data["fill_bboxes"]
+            fill_vert_offsets: NDArray[np.int64] = data["fill_vert_offsets"]
+            fill_offset_offsets: NDArray[np.int64] = data["fill_offset_offsets"]
+            fill_offsets: NDArray[np.uint32] = data["fill_offsets"]
+            fill_verts: NDArray[np.float64] = data["fill_verts"]
             contour_fills = []
             for i, lower_level in enumerate(fill_lowers):
                 vert_start = int(fill_vert_offsets[i])
@@ -201,15 +201,7 @@ class ContoursTile:
 
     def render(self) -> None:
         """加载或生成等高线数据。"""
-        cached_fills = self._get_cached_fills()
-        if cached_fills is None:
-            cached_fills = self._load_file_cached_fills()
-            if cached_fills is not None:
-                self._cache_fills(cached_fills)
-        if cached_fills is not None:
-            self.contour_fills = list(cached_fills)
-            self.has_contours = bool(self.contour_fills)
-            self._invalidate_surface_cache()
+        if self.load_cached():
             return
 
         if not self.querier.check_avaliable(self.area):
@@ -237,6 +229,20 @@ class ContoursTile:
         self.contour_fills = list(contour_fills)
         self.has_contours = bool(self.contour_fills)
         self._invalidate_surface_cache()
+
+    def load_cached(self) -> bool:
+        """加载已有缓存，不触发 DEM 查询和等高线生成。"""
+        cached_fills = self._get_cached_fills()
+        if cached_fills is None:
+            cached_fills = self._load_file_cached_fills()
+            if cached_fills is not None:
+                self._cache_fills(cached_fills)
+        if cached_fills is not None:
+            self.contour_fills = list(cached_fills)
+            self.has_contours = bool(self.contour_fills)
+            self._invalidate_surface_cache()
+            return True
+        return False
 
     def _draw_fills(
         self,
@@ -317,11 +323,8 @@ class ContoursTile:
         if not self.contour_fills:
             return
 
-        tile_screen_x, tile_screen_y = visualizer.ll_to_screen(self.area.lon_min, self.area.lat_max)
         scale = visualizer.scale
-        tile_width = max(1, math.ceil((self.area.lon_max - self.area.lon_min) * scale))
-        tile_height = max(1, math.ceil((self.area.lat_max - self.area.lat_min) * scale))
-        tile_rect = pygame.Rect(tile_screen_x, tile_screen_y, tile_width, tile_height)
+        tile_rect = self.screen_rect(visualizer)
         screen_rect = surface.get_rect()
         visible_rect = tile_rect.clip(screen_rect)
         if clip_rect is not None:
@@ -335,3 +338,16 @@ class ContoursTile:
 
         source_rect = visible_rect.move(-tile_rect.left, -tile_rect.top)
         surface.blit(screen_surface, visible_rect, source_rect)
+
+    def screen_rect(self, visualizer: "PygameVisualizer") -> pygame.Rect:
+        scale = visualizer.scale
+        left = (self.area.lon_min - visualizer.center.lon) * scale + visualizer.offset_x
+        right = (self.area.lon_max - visualizer.center.lon) * scale + visualizer.offset_x
+        top = -(self.area.lat_max - visualizer.center.lat) * scale + visualizer.offset_y
+        bottom = -(self.area.lat_min - visualizer.center.lat) * scale + visualizer.offset_y
+
+        x = math.floor(left)
+        y = math.floor(top)
+        width = max(1, math.ceil(right) - x)
+        height = max(1, math.ceil(bottom) - y)
+        return pygame.Rect(x, y, width, height)

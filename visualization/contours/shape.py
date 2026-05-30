@@ -123,11 +123,7 @@ class ContoursShape:
                 preserved_rect = self.surface.get_rect()
                 dirty_rects = []
             else:
-                preserved_rect = scroll_surface(
-                    self.surface,
-                    dx,
-                    dy,
-                )
+                preserved_rect = scroll_surface(self.surface, dx, dy)
                 dirty_rects = self._scroll_dirty_rects(dx, dy)
         else:
             # === 模式 B: 全量重绘 (Zoom 或 初始化) ===
@@ -152,10 +148,11 @@ class ContoursShape:
             if area not in self.tiles:
                 tile = ContoursTile(self.querier, area, self._raster_scale())
                 self.add_tile(tile, current_screen_area, visible_area_set)
-                self._submit_tile_render(tile)
+                if not tile.load_cached():
+                    self._submit_tile_render(tile)
             tile = self.tiles[area]
             # 3.2 剔除优化 (Culling)
-            tile_rect = self.visualizer.llbbox_to_rect(tile.area)
+            tile_rect = tile.screen_rect(self.visualizer)
             if preserved_rect:
                 if preserved_rect.contains(tile_rect):
                     continue
