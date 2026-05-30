@@ -105,17 +105,17 @@ class PygameVisualizer(MonitorFederate):
         self.last_window_params = self.window_params
         self.drag_dirty = True
         self.zoom_dirty = True
+        self.overlay_dirty = True
 
         pygame.display.update()
 
     @property
-    def dirty(self) -> bool:
+    def view_dirty(self) -> bool:
         return self.drag_dirty or self.zoom_dirty
 
-    @dirty.setter
-    def dirty(self, value: bool) -> None:
-        self.drag_dirty = value
-        self.zoom_dirty = value
+    @property
+    def frame_dirty(self) -> bool:
+        return self.view_dirty or self.overlay_dirty or self.has_active_path_flash()
 
     @property
     def window_params(self) -> Tuple[float, float, float]:
@@ -300,13 +300,15 @@ class PygameVisualizer(MonitorFederate):
                     return False
                 elif event.key == pygame.K_f:
                     self.camera_follow = not self.camera_follow
+                    self.overlay_dirty = True
                 elif event.key == pygame.K_c:
                     self.selected_units.clear()
                     self.camera_follow = False
+                    self.overlay_dirty = True
                 elif event.key == pygame.K_SPACE:
                     if self.paused: self.play()
                     else: self.pause()
-                    self.dirty = True
+                    self.overlay_dirty = True
 
             elif event.type == pygame.MOUSEBUTTONDOWN:
                 if event.button == 1:  # 左键点击
@@ -317,7 +319,7 @@ class PygameVisualizer(MonitorFederate):
                     self.selecting = True
                     self.select_start_pos = event.pos
                     self.select_end_pos = event.pos
-                    self.dirty = True
+                    self.overlay_dirty = True
                 elif event.button == 3:  # 右键点击 - 开始拖拽地图
                     self.dragging_map = True
                     self.drag_map_start_pos = event.pos
@@ -334,7 +336,7 @@ class PygameVisualizer(MonitorFederate):
                         self.box_select_units(self.select_start_pos, self.select_end_pos)
                     self.select_start_pos = None
                     self.select_end_pos = None
-                    self.dirty = True
+                    self.overlay_dirty = True
                 elif event.button == 3:  # 右键释放
                     if self.dragging_map and self.drag_map_start_pos and \
                         not self.check_drag_map(
@@ -350,7 +352,7 @@ class PygameVisualizer(MonitorFederate):
             elif event.type == pygame.MOUSEMOTION:
                 if self.selecting and self.select_start_pos:
                     self.select_end_pos = event.pos
-                    self.dirty = True
+                    self.overlay_dirty = True
                 elif self.dragging_map and self.drag_map_start_pos:
                     # 拖拽地图
                     self.drag_map(event.pos)
@@ -499,7 +501,7 @@ class PygameVisualizer(MonitorFederate):
             if path_shape:
                 path_shape.flash(flash_until)
                 self.last_path_flash_until = max(self.last_path_flash_until, flash_until)
-        self.dirty = True
+        self.overlay_dirty = True
 
     def has_active_path_flash(self) -> bool:
         return self.time < self.last_path_flash_until
@@ -513,7 +515,7 @@ class PygameVisualizer(MonitorFederate):
             else:
                 self.drag_dirty = True
 
-        if not self.dirty and not self.has_active_path_flash():
+        if not self.frame_dirty:
             return
 
         # 清屏
@@ -549,7 +551,9 @@ class PygameVisualizer(MonitorFederate):
             self.draw_pause_indicator()
 
         # 更新显示
-        self.dirty = False
+        self.overlay_dirty = False
+        self.drag_dirty = False
+        self.zoom_dirty = False
         self.last_window_params = current_window_params
         pygame.display.update()
 
@@ -583,21 +587,21 @@ class PygameVisualizer(MonitorFederate):
 
     def reflectAttributeValues(self, *args, **kwargs) -> None:
         super().reflectAttributeValues(*args, **kwargs)
-        self.dirty = True
+        self.overlay_dirty = True
 
     def timeAdvanceGrant(self, time: float) -> None:
         super().timeAdvanceGrant(time)
-        self.dirty = True
+        self.overlay_dirty = True
 
     def add_unit(self, data: UnitData):
         super().add_unit(data)
         UnitShape.after_reflect_init(self, data)
-        self.dirty = True
+        self.overlay_dirty = True
 
     def add_radio_path(self, data: RadioPath):
         super().add_radio_path(data)
         PathShape.after_reflect_init(self, data)
-        self.dirty = True
+        self.overlay_dirty = True
 
     def _rti_register(self) -> None:
         super()._rti_register()

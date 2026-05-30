@@ -10,6 +10,15 @@ def blit_midleft(
     rect = source.get_rect(midleft=(x, center_y))
     target.blit(source, rect)
 
+def blit_midtop(
+    target: pygame.Surface,
+    source: pygame.Surface,
+    center_x: int,
+    y: int,
+) -> None:
+    rect = source.get_rect(midtop=(center_x, y))
+    target.blit(source, rect)
+
 def blit_topright(
     target: pygame.Surface,
     source: pygame.Surface,
