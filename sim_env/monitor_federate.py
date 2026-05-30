@@ -11,8 +11,9 @@ from rti1516e import (
 import logging
 import time
 import multiprocessing
+from collections import deque
 from pydantic import BaseModel, ConfigDict
-from typing import Dict, List, Tuple, Set, Any, Optional
+from typing import Deque, Dict, List, Tuple, Set, Any, Optional, Type
 
 from hla import HLAFederate
 from .interactions import (
@@ -44,6 +45,77 @@ class HLAFederateInstance(BaseModel):
     process: multiprocessing.Process
     handle: Optional[FederateHandle] = None
     model_config: ConfigDict = ConfigDict(arbitrary_types_allowed=True)
+
+
+class SpeedMonitor:
+    def __init__(self, window: float = 5.0, speed_limit: Optional[float] = None) -> None:
+        self.window = window
+        self.speed_limit = speed_limit
+        self._speed = 0.0
+        self._samples: Deque[Tuple[float, float]] = deque()
+        self._interval_started_at = time.monotonic()
+
+    @property
+    def speed(self) -> float:
+        return self._speed
+
+    def reset(self, sim_time: float) -> None:
+        now = time.monotonic()
+        self._speed = 0.0
+        self._samples.clear()
+        self._samples.append((sim_time, now))
+        self._interval_started_at = now
+
+    def sample(self, sim_time: float) -> None:
+        now = time.monotonic()
+        self._samples.append((sim_time, now))
+        min_sim_time = sim_time - self.window
+        while len(self._samples) > 1 and self._samples[1][0] <= min_sim_time:
+            self._samples.popleft()
+        sim_start, real_start = self._samples[0]
+        sim_delta = sim_time - sim_start
+        real_delta = now - real_start
+        if sim_delta > 0 and real_delta > 0:
+            self._speed = sim_delta / real_delta
+
+    def get_limit_wait_time(
+        self,
+        current_time: float,
+        target_time: float,
+    ) -> float:
+        if self.speed_limit is None:
+            return 0.0
+        sim_delta = target_time - current_time
+        if sim_delta <= 0.0:
+            return 0.0
+        min_interval = sim_delta / self.speed_limit
+        elapsed = time.monotonic() - self._interval_started_at
+        return max(0.0, min_interval - elapsed)
+
+    def wait_for_speed_limit(
+        self,
+        current_time: float,
+        target_time: float,
+        max_sleep: float | None = None,
+    ) -> bool:
+        wait_time = self.get_limit_wait_time(current_time, target_time)
+        if wait_time <= 0.0:
+            self.start_interval()
+            return True
+        if max_sleep is None or wait_time <= max_sleep:
+            time.sleep(wait_time)
+            self.start_interval()
+            return True
+        return False
+
+    def start_interval(self) -> None:
+        self._interval_started_at = time.monotonic()
+
+    def set_speed_limit(self, speed_limit: Optional[float]) -> None:
+        if speed_limit is not None and speed_limit <= 0:
+            raise ValueError("speed_limit must be positive or None")
+        self.speed_limit = speed_limit
+        self.start_interval()
 
 
 class MonitorFederate(HLAFederate):
@@ -84,20 +156,35 @@ class MonitorFederate(HLAFederate):
         self.paused: bool = True
         self.terminated: bool = False
         self.winner: Optional[Team] = None
+        self.speed_monitor = SpeedMonitor(speed_limit=config.speed_limit)
 
     @property
     def alive_units(self) -> List[UnitData]:
         return [unit for unit in self.unit_datas.values() if unit.alive]
-    
+
+    @property
+    def speed(self) -> float:
+        return self.speed_monitor.speed
+
+    def timeAdvanceGrant(self, time: float) -> None:
+        super().timeAdvanceGrant(time)
+        if not self.paused:
+            self.speed_monitor.sample(self.time)
+
     def play(self) -> None:
         if self.paused:
             self.paused = False
+            self.speed_monitor.reset(self.time)
             logging.info("仿真环境开始运行")
 
     def pause(self) -> None:
         if not self.paused:
             self.paused = True
+            self.speed_monitor.reset(self.time)
             logging.info("仿真环境暂停运行")
+
+    def set_speed_limit(self, speed_limit: Optional[float]) -> None:
+        self.speed_monitor.set_speed_limit(speed_limit)
 
     def terminate(self) -> None:
         if not self.terminated:
@@ -167,6 +254,25 @@ class MonitorFederate(HLAFederate):
         self.register_interaction(SetWaypointRequest, publish=True, subscribe=False)
         self.register_interaction(AddWaypointRequest, publish=True, subscribe=False)
 
+    def _start_federates(
+        self,
+        federate_cls: Type[HLAFederate],
+        count: int,
+    ) -> None:
+        for fid in range(count):
+            federate_name = f"{self.config.federation_name}_{federate_cls.__name__}_{fid}"
+            process = federate_cls.run(
+                fid=fid,
+                config=self.config,
+                barrier=self.barrier
+            )
+            process.start()
+            self.federates[federate_name] = HLAFederateInstance(
+                name=federate_name,
+                process=process
+            )
+            logging.info("启动 %s 成功", federate_name)
+
     def initialize(self) -> None:
         self.connect()
         try:
@@ -180,59 +286,10 @@ class MonitorFederate(HLAFederate):
         self.join_federation(self.config.federation_name)
         logging.info("加入联邦 %s 成功", self.config.federation_name)
 
-        for mobility_fid in range(self.config.n_mobility_federate):
-            federate_name = f"{self.config.federation_name}_MobilityFederate_{mobility_fid}"
-            process = MobilityFederate.run(
-                fid=mobility_fid,
-                config=self.config,
-                barrier=self.barrier
-            )
-            process.start()
-            self.federates[federate_name] = HLAFederateInstance(
-                name=federate_name,
-                process=process
-            )
-            logging.info("启动移动性联邦 %s 成功", federate_name)
-
-        for unit_fid in range(self.config.n_unit_federate):
-            federate_name = f"{self.config.federation_name}_UnitFederate_{unit_fid}"
-            process = UnitFederate.run(
-                fid=unit_fid,
-                config=self.config,
-                barrier=self.barrier
-            )
-            process.start()
-            self.federates[federate_name] = HLAFederateInstance(
-                name=federate_name,
-                process=process
-            )
-            logging.info("启动节点联邦 %s 成功", federate_name)
-        for transmit_fid in range(self.config.n_transmit_federate):
-            federate_name = f"{self.config.federation_name}_TransmitFederate_{transmit_fid}"
-            process = TransmitFederate.run(
-                fid=transmit_fid,
-                config=self.config,
-                barrier=self.barrier
-            )
-            process.start()
-            self.federates[federate_name] = HLAFederateInstance(
-                name=federate_name,
-                process=process
-            )
-            logging.info("启动链路联邦 %s 成功", federate_name)
-        for topology_fid in range(self.config.n_topology_federate):
-            federate_name = f"{self.config.federation_name}_TopologyFederate_{topology_fid}"
-            process = TopologyFederate.run(
-                fid=topology_fid,
-                config=self.config,
-                barrier=self.barrier
-            )
-            process.start()
-            self.federates[federate_name] = HLAFederateInstance(
-                name=federate_name,
-                process=process
-            )
-            logging.info("启动拓扑联邦 %s 成功", federate_name)
+        self._start_federates(MobilityFederate, self.config.n_mobility_federate)
+        self._start_federates(UnitFederate, self.config.n_unit_federate)
+        self._start_federates(TransmitFederate, self.config.n_transmit_federate)
+        self._start_federates(TopologyFederate, self.config.n_topology_federate)
         
         self._rti_register()
         self.barrier.wait()
@@ -258,6 +315,7 @@ class MonitorFederate(HLAFederate):
 
         self.time_granted = True
         self.time = 0.0
+        self.speed_monitor.reset(self.time)
         self.register_sync_point("InitComplete")
         
         logging.info("初始化完成")
@@ -274,4 +332,6 @@ class MonitorFederate(HLAFederate):
             if self.paused:
                 time.sleep(0.1)
                 continue
-            self.time_advance(self.time + self.config.update_interval)
+            target_time = self.time + self.config.update_interval
+            self.speed_monitor.wait_for_speed_limit(self.time, target_time)
+            self.time_advance(target_time)

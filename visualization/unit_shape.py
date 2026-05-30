@@ -43,6 +43,14 @@ class UnitShape:
         else:
             return Color.GRAY
 
+    @classmethod
+    def after_reflect_init(cls, visualizer: 'PygameVisualizer', unit_data: UnitData) -> None:
+        visualizer.unit_shapes[unit_data.uid] = cls(visualizer, unit_data)
+
+    @staticmethod
+    def after_remove(visualizer: 'PygameVisualizer', unit_data: UnitData) -> None:
+        visualizer.unit_shapes.pop(unit_data.uid, None)
+
     def position_to_screen(self, posture: Position) -> Tuple[int, int]:
         return self.visualizer.position_to_screen(posture)
 

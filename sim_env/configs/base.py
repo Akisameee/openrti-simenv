@@ -76,7 +76,7 @@ class TeamConfig(BaseModel):
 class SimulationConfig(BaseModel):
     n_mobility_federate: int = Field(1, description="移动联邦数量")
     n_unit_federate: int = Field(1, description="单元联邦数量")
-    n_transmit_federate: int = Field(1, description="链路联邦数量")
+    n_transmit_federate: int = Field(1, description="通信联邦数量")
     n_topology_federate: int = Field(1, description="拓扑联邦数量")
 
     time: float = Field(0.0, description="起始时间")
@@ -84,6 +84,7 @@ class SimulationConfig(BaseModel):
     lookahead: float = Field(0.001, description="lookahead")
     log_level: int = Field(logging.INFO, description="日志等级")
     random_seed: Optional[int] = Field(None, description="随机种子")
+    speed_limit: Optional[float] = Field(1.0, description="仿真速度上限，None 表示无上限")
     
     team_configs: Dict[Team, TeamConfig] = Field(
         default_factory=lambda: {
