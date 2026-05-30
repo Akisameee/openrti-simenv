@@ -484,7 +484,7 @@ class PygameVisualizer(MonitorFederate):
     def queue_radio_signal(self, signal: RadioSignal) -> None:
         self.radio_signals.append(signal)
 
-        flash_until = self.time + self.path_flash_duration
+        flash_until = time.monotonic() + self.path_flash_duration
         for radio_path in self.radio_paths.get_rx_paths(
             signal.from_uid,
             signal.freq_band,
@@ -496,7 +496,7 @@ class PygameVisualizer(MonitorFederate):
         self.overlay_dirty = True
 
     def has_active_path_flash(self) -> bool:
-        return self.time < self.last_path_flash_until
+        return time.monotonic() < self.last_path_flash_until
 
     def render(self) -> None:
         """渲染一帧"""

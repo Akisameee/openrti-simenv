@@ -55,6 +55,7 @@ class SpeedMonitor:
         self._speed = 0.0
         self._samples: Deque[Tuple[float, float]] = deque()
         self._interval_started_at = time.monotonic()
+        self._paused_at: Optional[float] = None
 
     @property
     def speed(self) -> float:
@@ -66,8 +67,11 @@ class SpeedMonitor:
         self._samples.clear()
         self._samples.append((sim_time, now))
         self._interval_started_at = now
+        self._paused_at = None
 
     def sample(self, sim_time: float) -> None:
+        if self._paused_at is not None:
+            return
         now = time.monotonic()
         self._samples.append((sim_time, now))
         min_sim_time = sim_time - self.window
@@ -111,6 +115,27 @@ class SpeedMonitor:
 
     def start_interval(self) -> None:
         self._interval_started_at = time.monotonic()
+
+    def pause(self) -> None:
+        if self._paused_at is None:
+            self._paused_at = time.monotonic()
+
+    def resume(self, sim_time: float) -> None:
+        if self._paused_at is None:
+            if not self._samples:
+                self.reset(sim_time)
+            return
+
+        now = time.monotonic()
+        paused_duration = now - self._paused_at
+        self._samples = deque(
+            (sample_time, real_time + paused_duration)
+            for sample_time, real_time in self._samples
+        )
+        self._interval_started_at += paused_duration
+        self._paused_at = None
+        if not self._samples:
+            self.reset(sim_time)
 
     def set_speed_limit(self, speed_limit: Optional[float]) -> None:
         if speed_limit is not None and speed_limit <= 0:
@@ -176,13 +201,13 @@ class MonitorFederate(HLAFederate):
     def play(self) -> None:
         if self.paused:
             self.paused = False
-            self.speed_monitor.reset(self.time)
+            self.speed_monitor.resume(self.time)
             logging.info("仿真环境开始运行")
 
     def pause(self) -> None:
         if not self.paused:
             self.paused = True
-            self.speed_monitor.reset(self.time)
+            self.speed_monitor.pause()
             logging.info("仿真环境暂停运行")
 
     def set_speed_limit(self, speed_limit: Optional[float]) -> None:
@@ -340,6 +365,8 @@ class MonitorFederate(HLAFederate):
         self.time_granted = True
         self.time = 0.0
         self.speed_monitor.reset(self.time)
+        if self.paused:
+            self.speed_monitor.pause()
         self.register_sync_point("InitComplete")
         
         logging.info("初始化完成")

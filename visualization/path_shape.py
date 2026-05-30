@@ -1,4 +1,5 @@
 import math
+import time
 import pygame
 from typing import TYPE_CHECKING, Tuple, List
 if TYPE_CHECKING:
@@ -33,7 +34,7 @@ class PathShape:
         self.flash_until = max(self.flash_until, until)
 
     def get_activity(self) -> float:
-        now = self.visualizer.time
+        now = time.monotonic()
         activity = (self.flash_until - now) / self.visualizer.path_flash_duration
         if activity <= 0:
             return 0.0
