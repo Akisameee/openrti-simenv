@@ -3,7 +3,9 @@ import logging
 import math
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List, Optional, Tuple
+from typing import TYPE_CHECKING, List, Optional, Tuple
+if TYPE_CHECKING:
+    from visualization.visualizer import PygameVisualizer
 
 import numpy as np
 import pygame
@@ -261,12 +263,12 @@ class ContoursTile:
             points = np.zeros_like(fill.verts)
             points[:, 0] = origin_x + (fill.verts[:, 0] - self.area.lon_min) * scale
             points[:, 1] = origin_y + (self.area.lat_max - fill.verts[:, 1]) * scale
-            color = (0, 0, 0, min(max(int(5 * fill.upper_level / self.elev_interval), 0), 255))
+            gray = min(max(255 - int(5 * fill.upper_level / self.elev_interval), 0), 255)
             for i in range(len(fill.offsets) - 1):
                 start = int(fill.offsets[i])
                 end = int(fill.offsets[i + 1])
                 if end - start > 2:
-                    pygame.draw.polygon(surface, color, points[start:end].tolist())
+                    pygame.draw.polygon(surface, (gray, gray, gray), points[start:end].tolist())
 
     def _get_raster_surface(self) -> Optional[pygame.Surface]:
         if self._raster_surface is not None:

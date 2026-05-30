@@ -527,7 +527,7 @@
                 <name>RadioEmission</name>
                 <sharing>PublishSubscribe</sharing>
                 <transportation>HLAreliable</transportation>
-                <order>Receive</order>
+                <order>TimeStamp</order>
                 <parameter>
                     <name>start_time</name>
                     <dataType>HLAfloat64BE</dataType>

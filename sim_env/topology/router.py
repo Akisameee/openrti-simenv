@@ -104,7 +104,7 @@ class TopologyRouter:
         start_time: float,
     ) -> None:
         emission = self.build_emission(txid, payload, modulation_type, start_time)
-        self.unit.federate.send(emission)
+        self.unit.federate.send(emission, target_time=start_time)
 
     def send_to_uids(
         self,

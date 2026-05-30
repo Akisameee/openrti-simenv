@@ -2,6 +2,8 @@ import logging
 import math
 from concurrent.futures import Future, ThreadPoolExecutor
 from typing import TYPE_CHECKING, Dict, List, Optional
+if TYPE_CHECKING:
+    from visualization.visualizer import PygameVisualizer
 
 import numpy as np
 import pygame
@@ -11,8 +13,6 @@ from visualization.utils import scroll_surface
 
 from .tile import RASTER_TILE_SIZE, ContoursTile
 
-if TYPE_CHECKING:
-    from visualization.visualizer import PygameVisualizer
 
 N_TILE_CACHE = 50
 

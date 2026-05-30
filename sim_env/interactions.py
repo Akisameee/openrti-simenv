@@ -107,7 +107,7 @@ class TransmitFederateProtocol(Protocol):
     ) -> None: ...
 
 
-class RadioEmission(HLAInteraction, meta_field=HLAInteractionClassAnnotation(order="Receive")):
+class RadioEmission(HLAInteraction, meta_field=HLAInteractionClassAnnotation(order="TimeStamp")):
     start_time: Annotated[float, HLAParameterAnnotation(HLAfloat64BE)]
     end_time: Annotated[float, HLAParameterAnnotation(HLAfloat64BE)]
     from_uid: Annotated[int, HLAParameterAnnotation(HLAinteger32BE)]
