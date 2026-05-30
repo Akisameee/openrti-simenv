@@ -12,6 +12,7 @@ from sim_env.interactions import RadioEmission
 from sim_env.mobility import *
 from sim_env.units import *
 from sim_env.radios import RadioPath, RadioPathHandler, RadioEmissionHandler
+from sim_env.geos import LLBBox
 from sim_env.configs import SimulationConfig
 from visualization.base import *
 from visualization.unit_shape import *
@@ -239,7 +240,11 @@ class PygameVisualizer(MonitorFederate):
         right = self.width - 20
 
         # 仿真时间
-        time_text = self.font.render(f"Simulation Time: {self.time:.2f}s", True, Color.BLACK.value)
+        time_text = self.font.render(
+            f"Simulation Time: {self.time:.2f}s  FPS: {self.clock.get_fps():.1f}",
+            True,
+            Color.BLACK.value,
+        )
         blit_topright(self.screen, time_text, right, 20)
         
         # 单位数量统计
@@ -633,4 +638,5 @@ class PygameVisualizer(MonitorFederate):
 
             self.render()
             self.clock.tick(self.fps)
+        self.contour_shape.shutdown()
         pygame.quit()

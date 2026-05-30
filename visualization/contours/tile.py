@@ -1,25 +1,21 @@
-import pygame
 import hashlib
 import logging
 import math
-import numpy as np
 from dataclasses import dataclass
-from contourpy import FillType, contour_generator
 from pathlib import Path
-from typing import TYPE_CHECKING, Optional, Tuple, List, Dict
+from typing import List, Optional, Tuple
+
+import numpy as np
+import pygame
+from contourpy import FillType, contour_generator
 from numpy.typing import NDArray
 
 from sim_env.geos import AsterGDEMQuerier, LLBBox
-from visualization.utils import *
 
-if TYPE_CHECKING:
-    from visualization.visualizer import PygameVisualizer
-
-N_TILE_CACHE = 50
-N_CHUNK = 2
+RASTER_TILE_SIZE = 512
 CONTOUR_CACHE_VERSION = 4
-CONTOUR_CACHE_DIR = Path("./visualization/.cache/contours")
-MAX_TILE_SURFACE_PIXELS = 4_000_000
+CONTOUR_CACHE_DIR = Path(__file__).resolve().parent / ".cache"
+
 
 @dataclass
 class ContourFillData:
@@ -30,29 +26,33 @@ class ContourFillData:
     verts: NDArray[np.float64]
     offsets: NDArray[np.uint32]
 
+
 class ContoursTile:
-    _contour_cache: Dict[
+    _contour_cache: dict[
         Tuple[float, float, float, float, float, float],
-        Tuple[ContourFillData, ...]
+        Tuple[ContourFillData, ...],
     ] = {}
-    
+
     def __init__(
         self,
         querier: AsterGDEMQuerier,
         area: LLBBox,
+        raster_scale: float,
         elev_interval: float = 200.0,
-        grid_resolution: float = 0.01
+        grid_resolution: float = 0.01,
     ) -> None:
         self.querier = querier
         self.area = area
+        self.raster_scale = raster_scale
         self.elev_interval = elev_interval
         self.grid_resolution = grid_resolution
-        
+
         self.contour_fills: List[ContourFillData] = []
-        
+
         self.has_contours = False
-        self._surface_cache: Optional[pygame.Surface] = None
-        self._surface_cache_key: Optional[Tuple[float, Tuple[int, int, int, int]]] = None
+        self._raster_surface: Optional[pygame.Surface] = None
+        self._screen_surface_cache: Optional[pygame.Surface] = None
+        self._screen_surface_cache_key: Optional[Tuple[float, int, int]] = None
 
     @property
     def _cache_key(self) -> Tuple[float, float, float, float, float, float]:
@@ -70,19 +70,18 @@ class ContoursTile:
 
     def _cache_fills(
         self,
-        contour_fills: Tuple[ContourFillData, ...]
+        contour_fills: Tuple[ContourFillData, ...],
     ) -> None:
         self._contour_cache[self._cache_key] = contour_fills
 
     def _invalidate_surface_cache(self) -> None:
-        self._surface_cache = None
-        self._surface_cache_key = None
+        self._raster_surface = None
+        self._screen_surface_cache = None
+        self._screen_surface_cache_key = None
 
     @property
     def _cache_path(self) -> Path:
-        cache_key = "|".join(
-            f"{value:.8f}" for value in self._cache_key
-        )
+        cache_key = "|".join(f"{value:.8f}" for value in self._cache_key)
         digest = hashlib.blake2b(cache_key.encode(), digest_size=16).hexdigest()
         return CONTOUR_CACHE_DIR / f"{digest}.npz"
 
@@ -124,7 +123,7 @@ class ContoursTile:
 
     def _save_file_cached_fills(
         self,
-        contour_fills: Tuple[ContourFillData, ...]
+        contour_fills: Tuple[ContourFillData, ...],
     ) -> None:
         try:
             CONTOUR_CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -162,12 +161,12 @@ class ContoursTile:
         self,
         lon_coords: NDArray,
         lat_coords: NDArray,
-        elev_grid: NDArray
+        elev_grid: NDArray,
     ) -> Tuple[ContourFillData, ...]:
         """计算等高线填充区域并提取包围盒。"""
         valid_elev = elev_grid[~np.isnan(elev_grid)]
         contour_fills: List[ContourFillData] = []
-        
+
         if len(valid_elev) > 0:
             elev_min = np.floor(valid_elev.min() / self.elev_interval) * self.elev_interval
             elev_max = np.ceil(valid_elev.max() / self.elev_interval) * self.elev_interval
@@ -216,11 +215,13 @@ class ContoursTile:
             self._cache_fills(contour_fills)
             self._save_file_cached_fills(contour_fills)
             return
-        
+
         lon_min, lon_max = self.area.lon_min, self.area.lon_max
         lat_min, lat_max = self.area.lat_min, self.area.lat_max
-        lon_coords = np.arange(lon_min, lon_max + 1e-6, self.grid_resolution)
-        lat_coords = np.arange(lat_min, lat_max + 1e-6, self.grid_resolution)
+        n_lon = max(2, math.ceil((lon_max - lon_min) / self.grid_resolution) + 1)
+        n_lat = max(2, math.ceil((lat_max - lat_min) / self.grid_resolution) + 1)
+        lon_coords = np.linspace(lon_min, lon_max, n_lon)
+        lat_coords = np.linspace(lat_min, lat_max, n_lat)
         lon_grid, lat_grid = np.meshgrid(lon_coords, lat_coords)
         query_points = list(zip(lon_grid.flatten(), lat_grid.flatten()))
 
@@ -241,7 +242,7 @@ class ContoursTile:
         origin: Tuple[float, float],
         scale: float,
         contour_fills: List[ContourFillData],
-        visible_area: Optional[LLBBox] = None
+        visible_area: Optional[LLBBox] = None,
     ) -> None:
         origin_x, origin_y = origin
         if visible_area is not None:
@@ -251,8 +252,10 @@ class ContoursTile:
         for fill in contour_fills:
             if visible_area is not None:
                 b_xmin, b_ymin, b_xmax, b_ymax = fill.bbox
-                if (b_xmax < v_xmin or b_xmin > v_xmax or
-                    b_ymax < v_ymin or b_ymin > v_ymax):
+                if (
+                    b_xmax < v_xmin or b_xmin > v_xmax or
+                    b_ymax < v_ymin or b_ymin > v_ymax
+                ):
                     continue
 
             points = np.zeros_like(fill.verts)
@@ -265,41 +268,51 @@ class ContoursTile:
                 if end - start > 2:
                     pygame.draw.polygon(surface, color, points[start:end].tolist())
 
-    def _build_surface_cache(
-        self,
-        screen_rect: pygame.Rect,
-        tile_rect: pygame.Rect,
-        scale: float,
-        contour_fills: List[ContourFillData]
-    ) -> Optional[Tuple[pygame.Surface, pygame.Rect]]:
-        visible_rect = tile_rect.clip(screen_rect)
-        if visible_rect.width <= 0 or visible_rect.height <= 0:
-            return None
-        if visible_rect.width * visible_rect.height > MAX_TILE_SURFACE_PIXELS:
+    def _get_raster_surface(self) -> Optional[pygame.Surface]:
+        if self._raster_surface is not None:
+            return self._raster_surface
+        if not self.contour_fills:
             return None
 
-        tile_surface = pygame.Surface(visible_rect.size, pygame.SRCALPHA)
-        origin = (tile_rect.left - visible_rect.left, tile_rect.top - visible_rect.top)
-        self._draw_fills(tile_surface, origin, scale, contour_fills)
-        self._surface_cache = tile_surface
-        self._surface_cache_key = (scale, visible_rect)
-        return tile_surface, visible_rect
+        width = max(1, round((self.area.lon_max - self.area.lon_min) * self.raster_scale))
+        height = max(1, round((self.area.lat_max - self.area.lat_min) * self.raster_scale))
+        raster_surface = pygame.Surface((width, height), pygame.SRCALPHA)
+        self._draw_fills(raster_surface, (0, 0), self.raster_scale, self.contour_fills)
+        self._raster_surface = raster_surface
+        return raster_surface
+
+    def _get_screen_surface(
+        self,
+        scale: float,
+        tile_size: Tuple[int, int],
+    ) -> Optional[pygame.Surface]:
+        raster_surface = self._get_raster_surface()
+        if raster_surface is None:
+            return None
+        if raster_surface.get_size() == tile_size:
+            return raster_surface
+
+        cache_key = (scale, tile_size[0], tile_size[1])
+        if self._screen_surface_cache_key == cache_key and self._screen_surface_cache is not None:
+            return self._screen_surface_cache
+
+        screen_surface = pygame.transform.smoothscale(raster_surface, tile_size)
+        self._screen_surface_cache = screen_surface
+        self._screen_surface_cache_key = cache_key
+        return screen_surface
 
     def draw(
-        self, 
-        surface: pygame.Surface, 
-        visualizer: 'PygameVisualizer', 
-        visible_area: LLBBox
+        self,
+        surface: pygame.Surface,
+        visualizer: "PygameVisualizer",
+        visible_area: LLBBox,
+        clip_rect: Optional[pygame.Rect] = None,
     ) -> None:
         """在 surface 上绘制等高线"""
         if not self.has_contours:
             return
 
-        contour_fills = self.contour_fills
-        cached_surface = self._surface_cache
-        cached_key = self._surface_cache_key
-
-        if not contour_fills:
+        if not self.contour_fills:
             return
 
         tile_screen_x, tile_screen_y = visualizer.ll_to_screen(self.area.lon_min, self.area.lat_max)
@@ -309,122 +322,14 @@ class ContoursTile:
         tile_rect = pygame.Rect(tile_screen_x, tile_screen_y, tile_width, tile_height)
         screen_rect = surface.get_rect()
         visible_rect = tile_rect.clip(screen_rect)
+        if clip_rect is not None:
+            visible_rect = visible_rect.clip(clip_rect)
         if visible_rect.width <= 0 or visible_rect.height <= 0:
             return
 
-        cache_key = (scale, visible_rect)
-        if cached_key == cache_key and cached_surface is not None:
-            surface.blit(cached_surface, visible_rect)
+        screen_surface = self._get_screen_surface(scale, tile_rect.size)
+        if screen_surface is None:
             return
 
-        cached = self._build_surface_cache(screen_rect, tile_rect, scale, contour_fills)
-        if cached is not None:
-            cached_surface, visible_rect = cached
-            surface.blit(cached_surface, visible_rect)
-            return
-
-        self._draw_fills(surface, (tile_screen_x, tile_screen_y), scale, contour_fills, visible_area)
-
-class ContoursShape:
-    def __init__(self, visualizer: 'PygameVisualizer') -> None:
-        self.visualizer = visualizer
-        self.surface = pygame.Surface(
-            self.visualizer.screen.get_size(),
-            pygame.SRCALPHA
-        )
-        self.querier = AsterGDEMQuerier()
-        self.tiles: Dict[LLBBox, ContoursTile] = {}
-
-    def tile_areas(self, area: LLBBox) -> List[LLBBox]:
-        """返回当前视野覆盖的 DEM tile 分块区域。"""
-        areas: List[LLBBox] = []
-        chunk_size = 1.0 / N_CHUNK
-        x_start_tile_lon = math.floor(area.lon_min)
-        y_start_tile_lat = math.floor(area.lat_min)
-        x_end_tile_lon = math.ceil(area.lon_max)
-        y_end_tile_lat = math.ceil(area.lat_max)
-        for base_lon in range(int(x_start_tile_lon), int(x_end_tile_lon)):
-            for base_lat in range(int(y_start_tile_lat), int(y_end_tile_lat)):
-                for i in range(N_CHUNK):
-                    for j in range(N_CHUNK):
-                        areas.append(LLBBox(
-                            lon_min=base_lon + i * chunk_size,
-                            lon_max=base_lon + (i + 1) * chunk_size,
-                            lat_min=base_lat + j * chunk_size,
-                            lat_max=base_lat + (j + 1) * chunk_size,
-                        ))
-        return areas
-    
-    def add_tile(
-        self,
-        tile: ContoursTile,
-        screen_area: LLBBox,
-        visible_areas: Optional[set[LLBBox]] = None
-    ) -> None:
-        """添加地图块"""
-        min_cache_size = len(visible_areas) if visible_areas is not None else 0
-        max_cache_size = max(N_TILE_CACHE, min_cache_size)
-        if len(self.tiles) > max_cache_size:
-            areas = [
-                area for area in self.tiles.keys()
-                if visible_areas is None or area not in visible_areas
-            ]
-            areas.sort(
-                key=lambda area: (
-                    self.tiles[area].has_contours == False,
-                    np.linalg.norm(np.array(screen_area.center) - np.array(area.center))
-                )
-            )
-            while len(self.tiles) > max_cache_size and areas:
-                del self.tiles[areas.pop()]
-        self.tiles[tile.area] = tile
-    
-    def draw(self) -> None:
-        """绘制等高线 (修复平移方向与拖影问题)"""
-        # 1. 静态检查
-        if not self.visualizer.drag_dirty and not self.visualizer.zoom_dirty:
-            self.visualizer.screen.blit(self.surface, (0, 0))
-            return
-        
-        # 2. 判断渲染模式
-        if self.visualizer.drag_dirty and not self.visualizer.zoom_dirty:
-            # === 模式 A: 平移优化 (Scroll) ===
-            preserved_rect = scroll_surface(
-                self.surface,
-                self.visualizer.dx,
-                self.visualizer.dy
-            )
-        else:
-            # === 模式 B: 全量重绘 (Zoom 或 初始化) ===
-            self.surface.fill((0, 0, 0, 0))
-            preserved_rect = None
-
-        # 3. 绘制 Tile
-        w, h = self.visualizer.screen.get_size()
-        lon_min, lat_min = self.visualizer.screen_to_ll(0, h)
-        lon_max, lat_max = self.visualizer.screen_to_ll(w, 0)
-        current_screen_area = LLBBox(
-            lon_min=lon_min, lon_max=lon_max,
-            lat_min=lat_min, lat_max=lat_max
-        )
-        visible_areas = self.tile_areas(current_screen_area)
-        visible_area_set = set(visible_areas)
-        for area in visible_areas:
-            # 3.1 缓存管理
-            if area not in self.tiles:
-                self.add_tile(
-                    ContoursTile(self.querier, area),
-                    current_screen_area,
-                    visible_area_set
-                )
-                self.tiles[area].render()
-            tile = self.tiles[area]
-            # 3.2 剔除优化 (Culling)
-            if preserved_rect:
-                if preserved_rect.contains(self.visualizer.llbbox_to_rect(tile.area)):
-                    continue
-            tile.draw(self.surface, self.visualizer, current_screen_area)
-
-        # 4. 更新状态
-        self.visualizer.screen.blit(self.surface, (0, 0))
-        
+        source_rect = visible_rect.move(-tile_rect.left, -tile_rect.top)
+        surface.blit(screen_surface, visible_rect, source_rect)
