@@ -7,7 +7,7 @@ from typing import Dict, Iterable, Iterator, List, Optional, Tuple
 import networkx as nx
 from networkx.utils import UnionFind
 
-from ..base import ModulationType, ProtocolType
+from ..base import ProtocolType
 from ..messages import HeartbeatMessage, MessageType, TopologyLink, TopologyMessage
 from ..mobility import Pose
 from ..radios import FrequencyBand
@@ -226,7 +226,6 @@ class SimpleTopologyManager(BaseTopologyManager):
                 "message_type": MessageType.TOPOLOGY.name,
                 "payload": payload_dict,
             }).encode(),
-            ModulationType.QPSK,
             start_time,
         )
         logging.info(

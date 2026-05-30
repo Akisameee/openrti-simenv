@@ -74,6 +74,7 @@ def get_radio_dicts(
                 networking_freq_band if is_networking else FrequencyBand.empty()
             ).model_dump(mode="json"),
             "transmitted_power": 5.0 if is_networking else 15.0,
+            "modulation_type": ModulationType.QPSK.name,
             "attitude": default_attitude(),
             "antenna_pattern": omni_pattern() if is_networking else beam_pattern(),
         })

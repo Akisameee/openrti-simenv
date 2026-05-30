@@ -44,20 +44,6 @@ class RadioManager:
     def prune_active_signals_before(self, time: float) -> None:
         self.active_signals.prune_before(time)
 
-    def get_radio_bitrate(self, freq_band: "FrequencyBand", modulation_type: ModulationType) -> float:
-        bitrate = freq_band.bandwidth * modulation_type.spectral_efficiency
-        if bitrate <= 0:
-            raise ValueError("radio bitrate must be positive")
-        return bitrate
-
-    def get_transmit_duration(
-        self,
-        payload: bytes,
-        freq_band: "FrequencyBand",
-        modulation_type: ModulationType,
-    ) -> float:
-        return len(payload) * 8 / self.get_radio_bitrate(freq_band, modulation_type)
-        
     @lru_cache(maxsize=512)
     def get_noise_power(self, freq_band: "FrequencyBand") -> float:
         if freq_band.bandwidth <= 0:

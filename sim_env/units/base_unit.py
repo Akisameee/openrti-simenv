@@ -331,7 +331,6 @@ class BaseUnit:
                 "message_type": MessageType.HEARTBEAT.name,
                 "payload": heartbeat_message.model_dump(mode="json"),
             }).encode(),
-            ModulationType.QPSK,
             start_time,
         )
 

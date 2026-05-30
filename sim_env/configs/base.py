@@ -122,12 +122,3 @@ class SimulationConfig(BaseModel):
             for freq_range in team_config.freq_ranges
         }
         return list(ranges.values())
-
-    @model_validator(mode="after")
-    def clamp_topology_federate_count(self) -> "SimulationConfig":
-        max_topology_federate = len(Team)
-        if self.n_topology_federate > max_topology_federate:
-            self.n_topology_federate = max_topology_federate
-        return self
-
-

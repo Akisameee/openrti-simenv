@@ -380,6 +380,17 @@
                             <order>Receive</order>
                             <semantics>平均发射功率 (dBm)</semantics>
                         </attribute>
+                        <attribute>
+                            <name>modulation_type</name>
+                            <dataType>ModulationType</dataType>
+                            <updateType>Static</updateType>
+                            <ownership>DivestAcquire</ownership>
+                            <sharing>PublishSubscribe</sharing>
+                            <dimensions>NA</dimensions>
+                            <transportation>HLAreliable</transportation>
+                            <order>Receive</order>
+                            <semantics>调制方式</semantics>
+                        </attribute>
                     </objectClass>
                 </objectClass>
             </objectClass>
