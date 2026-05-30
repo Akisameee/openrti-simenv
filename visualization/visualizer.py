@@ -498,7 +498,7 @@ class PygameVisualizer(MonitorFederate):
             )
 
         flash_until = time.monotonic() + self.path_flash_duration
-        for radio_path in self.radio_paths.get_endpoint_links(
+        for radio_path in self.radio_paths.get_rx_paths(
             emission.from_uid,
             emission.freq_band,
         ):

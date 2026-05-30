@@ -195,7 +195,7 @@ class RadioManager:
 
         receive_requests: List[ReceiveTransmitRequest] = []
         seen_rxids: set[int] = set()
-        for radio_path in self.radio_paths.get_endpoint_links(emission.from_uid, emission.freq_band):
+        for radio_path in self.radio_paths.get_rx_paths(emission.from_uid, emission.freq_band):
             if radio_path.from_uid == emission.from_uid:
                 receive_uid = radio_path.to_uid
                 rxid = getattr(radio_path, "to_rxid", None)

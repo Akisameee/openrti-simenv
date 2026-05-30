@@ -74,7 +74,7 @@ class FlatRecordCodec(HLACodec):
 
     def append_wire_values(self, value: object, values: List[object]) -> None:
         for field_name, field_codec in self.fields:
-            field_codec.append_wire_values(getattr(value, field_name), values)
+            field_codec.append_wire_values(value.__dict__[field_name], values)
 
     def decode_wire_values(
         self,
@@ -84,7 +84,7 @@ class FlatRecordCodec(HLACodec):
     ) -> Tuple[object, int]:
         values = {}
         for field_name, field_codec in self.fields:
-            field_target = getattr(target, field_name, None) if target is not None else None
+            field_target = target.__dict__.get(field_name) if target is not None else None
             if not isinstance(field_target, HLABaseModel):
                 field_target = None
             value, index = field_codec.decode_wire_values(wire_values, index, field_target)
@@ -108,7 +108,7 @@ class FixedBlockSegment:
     def encode(self, value: "HLAFixedRecord") -> bytes:
         values: List[object] = []
         for field_name, field_codec in self.fields:
-            field_codec.append_wire_values(getattr(value, field_name), values)
+            field_codec.append_wire_values(value.__dict__[field_name], values)
         return self.struct.pack(*values)
 
     def decode_into(
@@ -128,7 +128,7 @@ class FixedBlockSegment:
                 values[field_name] = value
         else:
             for field_name, field_codec in self.fields:
-                field_target = getattr(target, field_name, None)
+                field_target = target.__dict__.get(field_name)
                 if not isinstance(field_target, HLABaseModel):
                     field_target = None
                 value, index = field_codec.decode_wire_values(wire_values, index, field_target)
@@ -143,7 +143,7 @@ class DynamicFieldSegment:
         self.field_codec = field_codec
 
     def encode(self, value: "HLAFixedRecord") -> bytes:
-        return self.field_codec.encode(getattr(value, self.field_name))
+        return self.field_codec.encode(value.__dict__[self.field_name])
 
     def decode_into(
         self,
@@ -152,7 +152,7 @@ class DynamicFieldSegment:
         target: Optional["HLAFixedRecord"],
         values: Optional[dict[str, object]],
     ) -> int:
-        field_target = getattr(target, self.field_name, None) if target is not None else None
+        field_target = target.__dict__.get(self.field_name) if target is not None else None
         value, offset = self.field_codec.decode_from(b, offset, field_target)
         if target is None:
             if values is None:
@@ -227,9 +227,9 @@ class VariantRecordCodec(HLACodec):
         raise ValueError(f"unsupported variant discriminant: {discriminant!r}")
 
     def encode(self, value: "HLAVariantRecord") -> bytes:
-        discriminant = value.discriminant
+        discriminant = value.__dict__["discriminant"]
         codec = self._get_alternative_codec(discriminant)
-        return self.discriminant_codec.encode(discriminant) + codec.encode(value.value)
+        return self.discriminant_codec.encode(discriminant) + codec.encode(value.__dict__["value"])
 
     def decode_from(
         self,
@@ -239,7 +239,7 @@ class VariantRecordCodec(HLACodec):
     ) -> Tuple["HLAVariantRecord", int]:
         discriminant, offset = self.discriminant_codec.decode_from(b, offset)
         codec = self._get_alternative_codec(discriminant)
-        value_target = getattr(target, "value", None) if target else None
+        value_target = target.__dict__.get("value") if target else None
         variant_value, offset = codec.decode_from(b, offset, value_target)
         if target is not None:
             target.set_attr_fast("discriminant", discriminant)

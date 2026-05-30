@@ -29,10 +29,18 @@ class RadioPathHandler(MutableMapping[ObjectInstanceHandle, Optional[RadioPath]]
         freq_ranges: Iterable["FrequencyRange"] = (),
     ):
         super().__init__()
+        # RTI 对象句柄 -> RadioPath 实例。
         self._data: Dict[ObjectInstanceHandle, Optional[RadioPath]] = {}
+        # 精确路径索引：(from_uid, to_uid, freq_band) -> RadioPath。
         self.key_map: Dict[RadioPathKey, RadioPath] = {}
-        self.freq_index: FrequencyTileIndex[RadioPath] = FrequencyTileIndex(freq_ranges=freq_ranges)
+        self.freq_ranges: List["FrequencyRange"] = list(freq_ranges)
+        # 全局频率索引，用于查询任意频段重叠的传播路径。
+        self.freq_index: FrequencyTileIndex[RadioPath] = FrequencyTileIndex(freq_ranges=self.freq_ranges)
+        # 发射端 uid -> 对端存在接收机的传播路径。
+        self.rx_path_endpoint_map: Dict[int, FrequencyTileIndex[RadioPath]] = {}
+        # 接收机 id -> 对端 uid -> 传播路径，用于接收机视角查询。
         self.rx_endpoint_map: Dict[int, Dict[int, List[RadioPath]]] = defaultdict(lambda: defaultdict(list))
+        # 精确接收路径索引：(rxid, peer_uid, freq_band) -> RadioPath。
         self.rx_path_map: Dict[RadioRxPathKey, RadioPath] = {}
         self._updated_lru: LRUContainer[ObjectInstanceHandle] = LRUContainer()
         self.after_discover = after_discover
@@ -105,6 +113,30 @@ class RadioPathHandler(MutableMapping[ObjectInstanceHandle, Optional[RadioPath]]
     def _index_attrs_changed(self, attr_values: Dict[AttributeHandle, bytes]) -> bool:
         return any(handle in attr_values for handle in self._index_attr_handles)
 
+    @staticmethod
+    def _rx_path_endpoint_uids(radio_path: RadioPath) -> set[int]:
+        uids: set[int] = set()
+        if getattr(radio_path, "to_rxid", None) is not None:
+            uids.add(radio_path.from_uid)
+        if getattr(radio_path, "from_rxid", None) is not None:
+            uids.add(radio_path.to_uid)
+        return uids
+
+    def _index_rx_path_endpoint(self, uid: int, radio_path: RadioPath) -> None:
+        index = self.rx_path_endpoint_map.get(uid)
+        if index is None:
+            index = FrequencyTileIndex(freq_ranges=self.freq_ranges)
+            self.rx_path_endpoint_map[uid] = index
+        index.add(radio_path, radio_path.freq_band)
+
+    def _unindex_rx_path_endpoint(self, uid: int, radio_path: RadioPath) -> None:
+        index = self.rx_path_endpoint_map.get(uid)
+        if index is None:
+            return
+        index.remove(radio_path, radio_path.freq_band)
+        if not index.tile_map:
+            self.rx_path_endpoint_map.pop(uid, None)
+
     def _index_rx_endpoint(self, rxid: Optional[int], peer_uid: int, radio_path: RadioPath) -> None:
         if rxid is None:
             return
@@ -134,6 +166,8 @@ class RadioPathHandler(MutableMapping[ObjectInstanceHandle, Optional[RadioPath]]
     def _index_link(self, radio_path: RadioPath) -> None:
         self.key_map[radio_path.key] = radio_path
         self.freq_index.add(radio_path, radio_path.freq_band)
+        for uid in self._rx_path_endpoint_uids(radio_path):
+            self._index_rx_path_endpoint(uid, radio_path)
         self._index_rx_endpoint(getattr(radio_path, "from_rxid", None), radio_path.to_uid, radio_path)
         self._index_rx_endpoint(getattr(radio_path, "to_rxid", None), radio_path.from_uid, radio_path)
 
@@ -142,6 +176,8 @@ class RadioPathHandler(MutableMapping[ObjectInstanceHandle, Optional[RadioPath]]
         if self.key_map.get(key) is radio_path:
             self.key_map.pop(key, None)
         self.freq_index.remove(radio_path, radio_path.freq_band)
+        for uid in self._rx_path_endpoint_uids(radio_path):
+            self._unindex_rx_path_endpoint(uid, radio_path)
         self._unindex_rx_endpoint(getattr(radio_path, "from_rxid", None), radio_path.to_uid, radio_path)
         self._unindex_rx_endpoint(getattr(radio_path, "to_rxid", None), radio_path.from_uid, radio_path)
 
@@ -171,7 +207,7 @@ class RadioPathHandler(MutableMapping[ObjectInstanceHandle, Optional[RadioPath]]
             if radio_path.freq_band.check_overlap(freq_band)
         )
 
-    def get_endpoint_links(
+    def get_rx_paths(
         self,
         uid: int,
         freq_band: Optional[FrequencyBand] = None,
@@ -179,10 +215,14 @@ class RadioPathHandler(MutableMapping[ObjectInstanceHandle, Optional[RadioPath]]
         if freq_band is None:
             links = self.key_map.values()
         else:
-            links = self.iter_overlapping(freq_band)
+            endpoint_index = self.rx_path_endpoint_map.get(uid)
+            if endpoint_index is None:
+                return []
+            links = endpoint_index.iter_candidates(freq_band)
         return [
             radio_path for radio_path in links
-            if radio_path.from_uid == uid or radio_path.to_uid == uid
+            if uid in self._rx_path_endpoint_uids(radio_path)
+            if freq_band is None or radio_path.freq_band.check_overlap(freq_band)
         ]
 
     def find_rx_path(

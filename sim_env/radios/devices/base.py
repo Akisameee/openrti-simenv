@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Optional
 
 from pydantic import Field
 
@@ -55,7 +55,7 @@ class EmbeddedRadioDevice(
         semantics="天线方向图数据"
     )]
 
-    def get_gain(self, azimuth: float, elevation: float) -> float:
+    def get_gain(self, azimuth: float = None, elevation: float = None) -> float:
         if self.antenna_pattern.discriminant == AntennaPatternTypeEnum32.OmniDirectional:
             omni: OmniAntennaStruct = self.antenna_pattern.value
             return omni.gain
