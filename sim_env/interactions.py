@@ -35,6 +35,7 @@ class TerminationEvent(HLAInteraction, meta_field=HLAInteractionClassAnnotation(
         cls,
         federate: RunningFederateProtocol,
         attr_values: Dict[ParameterHandle, bytes],
+        time: float | None,
     ) -> None:
         federate.terminated = True
 
@@ -52,6 +53,7 @@ class SetWaypointRequest(HLAInteraction, meta_field=HLAInteractionClassAnnotatio
         cls,
         federate: UnitDataFederateProtocol,
         attr_values: Dict[ParameterHandle, bytes],
+        time: float | None,
     ) -> None:
         instance = cls.from_attrs(attr_values)
         uids: List[int] = []
@@ -71,6 +73,7 @@ class AddWaypointRequest(HLAInteraction, meta_field=HLAInteractionClassAnnotatio
         cls,
         federate: UnitDataFederateProtocol,
         attr_values: Dict[ParameterHandle, bytes],
+        time: float | None,
     ) -> None:
         instance = cls.from_attrs(attr_values)
         uids: List[int] = []
@@ -89,6 +92,7 @@ class ArrivedTarget(HLAInteraction, meta_field=HLAInteractionClassAnnotation(ord
         cls,
         federate: UnitDataFederateProtocol,
         attr_values: Dict[ParameterHandle, bytes],
+        time: float | None,
     ) -> None:
         instance = cls.from_attrs(attr_values)
         unit = federate.units.get(instance.uid)
@@ -103,12 +107,12 @@ class TransmitFederateProtocol(Protocol):
     def queue_radio_signal(
         self,
         signal: "RadioSignal",
+        start_time: float,
     ) -> None: ...
 
 
 class RadioSignal(HLAInteraction, meta_field=HLAInteractionClassAnnotation(order="TimeStamp")):
-    start_time: Annotated[float, HLAParameterAnnotation(HLAfloat64BE)]
-    end_time: Annotated[float, HLAParameterAnnotation(HLAfloat64BE)]
+    duration: Annotated[float, HLAParameterAnnotation(HLAfloat64BE)]
     from_uid: Annotated[int, HLAParameterAnnotation(HLAinteger32BE)]
     from_txid: Annotated[int, HLAParameterAnnotation(HLAinteger32BE)]
     freq_band: Annotated[FrequencyBand, HLAParameterAnnotation(FrequencyBand)]
@@ -120,9 +124,11 @@ class RadioSignal(HLAInteraction, meta_field=HLAInteractionClassAnnotation(order
         cls,
         federate: TransmitFederateProtocol,
         attr_values: Dict[ParameterHandle, bytes],
+        time: float | None,
     ) -> None:
         instance = cls.from_attrs(attr_values)
-        federate.queue_radio_signal(instance)
+        start_time = time if time is not None else getattr(federate, "time", 0.0)
+        federate.queue_radio_signal(instance, start_time)
 
 
 class ReceiveSignal(HLAInteraction, meta_field=HLAInteractionClassAnnotation(order="TimeStamp")):
@@ -135,6 +141,7 @@ class ReceiveSignal(HLAInteraction, meta_field=HLAInteractionClassAnnotation(ord
         cls,
         federate: UnitDataFederateProtocol,
         attr_values: Dict[ParameterHandle, bytes],
+        time: float | None,
     ) -> None:
         instance = cls.from_attrs(attr_values)
         unit = federate.units.get(instance.receive_uid)

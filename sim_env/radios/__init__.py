@@ -32,7 +32,8 @@ from .path import (
 )
 
 from .handlers import (
-    RadioSignalHandler,
+    PendingRadioSignal,
+    PendingRadioSignalHandler,
 )
 
 from .frequency import (
@@ -72,7 +73,8 @@ __all__ = [
     "RadioPath",
     "RadioPathHandler",
     "RadioManager",
-    "RadioSignalHandler",
+    "PendingRadioSignal",
+    "PendingRadioSignalHandler",
     "RadioReceiverHandler",
     "RadioTransmitterHandler",
     "FrequencyBand",

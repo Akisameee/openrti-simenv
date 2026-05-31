@@ -14,9 +14,10 @@ from .radios import (
     RadioPath,
     RadioPathHandler,
     RadioManager,
+    PendingRadioSignal,
+    PendingRadioSignalHandler,
     RadioReceiver,
     RadioReceiverHandler,
-    RadioSignalHandler,
     RadioTransmitter,
     RadioTransmitterHandler,
 )
@@ -48,7 +49,7 @@ class TransmitFederate(HLAFederate):
         self.radio_transmitters = RadioTransmitterHandler(freq_ranges=config.freq_ranges)
         self.radio_receivers = RadioReceiverHandler(freq_ranges=config.freq_ranges)
         self.radio_paths = RadioPathHandler(freq_ranges=config.freq_ranges)
-        self.radio_signals = RadioSignalHandler(freq_ranges=config.freq_ranges)
+        self.radio_signals = PendingRadioSignalHandler(freq_ranges=config.freq_ranges)
 
         self.querier = AsterGDEMQuerier()
         self.radio_manager = RadioManager(
@@ -58,6 +59,7 @@ class TransmitFederate(HLAFederate):
             radio_transmitters=self.radio_transmitters,
             radio_receivers=self.radio_receivers,
             radio_paths=self.radio_paths,
+            radio_signals=self.radio_signals,
         )
 
         self.barrier = barrier
@@ -70,16 +72,24 @@ class TransmitFederate(HLAFederate):
         else: uid = data.from_uid
         return uid % self.config.n_transmit_federate == self.fid
 
-    def queue_radio_signal(self, signal: RadioSignal) -> None:
-        self.radio_manager.add_active_signal(signal)
-        self.radio_signals.append(signal)
+    def queue_radio_signal(self, signal: RadioSignal, start_time: float) -> None:
+        rx_candidates = (
+            self.radio_manager.get_rx_candidates(signal)
+            if self.manages(signal.from_uid) else ()
+        )
+        pending_signal = PendingRadioSignal(
+            signal=signal,
+            start_time=start_time,
+            end_time=start_time + signal.duration,
+            rx_candidates=tuple(rx_candidates),
+        )
+        self.radio_signals.append(pending_signal)
 
     def _process_ready_radio_signals(self) -> None:
         ready_signals = self.radio_signals.pop_ready(self.time)
-        for signal in ready_signals:
-            if not self.manages(signal.from_uid):
-                continue
-            for receiver, receive_time in self.radio_manager.emit(signal):
+        for pending_signal in ready_signals:
+            signal = pending_signal.signal
+            for receiver, receive_time in self.radio_manager.emit(pending_signal):
                 receive_signal = ReceiveSignal.model_construct_fast(
                     time=receive_time,
                     from_uid=signal.from_uid,
@@ -88,7 +98,10 @@ class TransmitFederate(HLAFederate):
                 )
                 target_time = max(receive_time, self.time + self.lookahead)
                 self.send(receive_signal, target_time=target_time)
-        self.radio_manager.prune_active_signals_before(self.time)
+        prune_before = self.radio_signals.min_start_time
+        if prune_before is None:
+            prune_before = self.time
+        self.radio_signals.prune_before(prune_before)
 
     def _rti_register(self) -> None:
         self.register_class(UnitData, publish=None, subscribe="*")

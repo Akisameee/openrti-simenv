@@ -12,7 +12,7 @@ from sim_env.base import *
 from sim_env.interactions import RadioSignal
 from sim_env.mobility import *
 from sim_env.units import *
-from sim_env.radios import RadioPath, RadioPathHandler, RadioSignalHandler
+from sim_env.radios import RadioPath, RadioPathHandler
 from sim_env.geos import LLBBox
 from sim_env.configs import SimulationConfig
 from visualization.base import *
@@ -74,7 +74,6 @@ class PygameVisualizer(MonitorFederate):
             freq_ranges=config.freq_ranges,
         )
         self.path_surface = pygame.Surface((width, height), pygame.SRCALPHA)
-        self.radio_signals = RadioSignalHandler(freq_ranges=config.freq_ranges)
         self.path_flash_duration = 0.25
         self.last_path_flash_until = 0.0
 
@@ -481,9 +480,7 @@ class PygameVisualizer(MonitorFederate):
     def draw_termination_indicator(self) -> None:
         self.termination_indicator_shape.draw(self.screen, (self.width // 2, self.height // 2))
 
-    def queue_radio_signal(self, signal: RadioSignal) -> None:
-        self.radio_signals.append(signal)
-
+    def queue_radio_signal(self, signal: RadioSignal, start_time: float) -> None:
         flash_until = time.monotonic() + self.path_flash_duration
         for radio_path in self.radio_paths.get_rx_paths(
             signal.from_uid,

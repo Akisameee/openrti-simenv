@@ -40,11 +40,10 @@ class RadioTransmitter(
     def get_transmit_duration(self, payload: bytes) -> float:
         return len(payload) * 8 / self.get_bitrate()
 
-    def get_signal(self, payload: bytes, start_time: float) -> "RadioSignal":
+    def get_signal(self, payload: bytes) -> "RadioSignal":
         from ...interactions import RadioSignal
         return RadioSignal.model_construct_fast(
-            start_time=start_time,
-            end_time=start_time + self.get_transmit_duration(payload),
+            duration=self.get_transmit_duration(payload),
             from_uid=self.host_uid,
             from_txid=self.id,
             freq_band=self.freq_band,

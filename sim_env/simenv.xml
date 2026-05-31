@@ -540,11 +540,7 @@
                 <transportation>HLAreliable</transportation>
                 <order>TimeStamp</order>
                 <parameter>
-                    <name>start_time</name>
-                    <dataType>HLAfloat64BE</dataType>
-                </parameter>
-                <parameter>
-                    <name>end_time</name>
+                    <name>duration</name>
                     <dataType>HLAfloat64BE</dataType>
                 </parameter>
                 <parameter>

@@ -23,6 +23,7 @@ class HLAInteractionHandler(Protocol):
         self,
         federate: "HLAFederate",
         attr_values: Dict[ParameterHandle, bytes],
+        time: Optional[float],
     ) -> None: ...
 
 

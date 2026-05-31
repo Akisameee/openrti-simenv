@@ -48,7 +48,7 @@ DiscoverInstanceHandler = Callable[["HLAFederate", ObjectInstanceHandle, str], N
 RemoveInstanceHandler = Callable[["HLAFederate", ObjectInstanceHandle], None]
 ReflectAttributesHandler = Callable[["HLAFederate", ObjectInstanceHandle, Dict[AttributeHandle, bytes]], None]
 ProvideAttributesHandler = Callable[["HLAFederate", ObjectInstanceHandle, Dict[AttributeHandle, bytes]], None]
-ReceiveInteractionHandler = Callable[["HLAFederate", Dict[ParameterHandle, bytes]], None]
+ReceiveInteractionHandler = Callable[["HLAFederate", Dict[ParameterHandle, bytes], Optional[float]], None]
 
 class HLAFederate:
     def __init__(
@@ -179,7 +179,7 @@ class HLAFederate:
     ) -> None:
         handler = self._receive_interaction_handlers.get(theInteraction)
         if handler is not None:
-            handler(self, theParameterValues)
+            handler(self, theParameterValues, theTime)
 
     def provideAttributeValueUpdate(
         self,

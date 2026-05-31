@@ -232,8 +232,8 @@ class MonitorFederate(HLAFederate):
         )
         self.send(interaction)
 
-    def emit_signal(self, signal: RadioSignal) -> None:
-        self.send(signal, target_time=signal.start_time)
+    def emit_signal(self, signal: RadioSignal, start_time: float) -> None:
+        self.send(signal, target_time=start_time)
 
     def add_unit(self, data: UnitData) -> None:
         self.register_instance(data)

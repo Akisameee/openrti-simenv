@@ -70,7 +70,7 @@ class TopologyRouter:
         if transmitter.host_uid != self.unit.data.uid:
             raise ValueError(f"发射机 {txid} 不属于节点 {self.unit.data.uid}")
         self.unit.federate.send(
-            transmitter.get_signal(payload, start_time),
+            transmitter.get_signal(payload),
             target_time=start_time
         )
 
