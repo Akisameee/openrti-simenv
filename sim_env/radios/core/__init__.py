@@ -12,6 +12,11 @@ from .sinr import (
     calculate_sinr_ratio,
 )
 
+from .ber import (
+    calculate_ber,
+    calculate_success_probability,
+)
+
 from .antenna_gain import (
     beam_gain,
 )
@@ -31,6 +36,8 @@ __all__ = [
     "dbm_to_linear",
     "linear_to_db",
     "calculate_sinr_ratio",
+    "calculate_ber",
+    "calculate_success_probability",
     "beam_gain",
     "lorenz_rk4_step",
     "generate_indices_kernel",

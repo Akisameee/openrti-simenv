@@ -1,11 +1,12 @@
 import logging
+import random
 from functools import lru_cache
 from typing import TYPE_CHECKING, Dict, Iterator, List, Optional, Tuple
 if TYPE_CHECKING:
     from ..configs import SimulationConfig
     from ..units.base import UnitData
     from ..interactions import RadioSignal
-    from .base import FrequencyBand
+    from .base import FrequencyBand, ModulationType
     from .devices import RadioReceiver, RadioReceiverHandler, RadioTransmitter, RadioTransmitterHandler
     from .path import RadioPath, RadioPathHandler
 
@@ -31,7 +32,11 @@ class RadioManager:
         self.config = config
         self.radio_propagation_speed_mps = config.radio_propagation_speed_mps
         self.radio_noise_figure_db = config.radio_noise_figure_db
-        self.radio_signals = radio_signals
+        self.radio_signals = (
+            radio_signals
+            if radio_signals is not None
+            else RadioSignalHandler(freq_ranges=config.freq_ranges)
+        )
         self.unit_datas = unit_datas
         self.radio_transmitters = radio_transmitters
         self.radio_receivers = radio_receivers
@@ -162,6 +167,29 @@ class RadioManager:
         # )
         return sinr
 
+    def get_ber(self, modulation_type: "ModulationType", sinr: float) -> float:
+        return calculate_ber(
+            sinr,
+            int(modulation_type.value),
+            modulation_type.spectral_efficiency,
+        )
+
+    def check_lost(
+        self,
+        modulation_type: "ModulationType",
+        sinr: float,
+        n_bits: int,
+        max_bit_errors: int = 0,
+    ) -> bool:
+        success_probability = calculate_success_probability(
+            sinr,
+            int(modulation_type.value),
+            modulation_type.spectral_efficiency,
+            n_bits,
+            max_bit_errors,
+        )
+        return random.random() > success_probability
+
     def get_rx_candidates(
         self,
         signal: "RadioSignal",
@@ -244,7 +272,7 @@ class RadioManager:
                 receiver,
                 pending,
             )
-            if sinr <= -20:
+            if self.check_lost(signal.modulation_type, sinr, len(signal.payload) * 8):
                 continue
 
             receive_time = pending.end_time + self.get_propagation_delay(

@@ -20,8 +20,7 @@ from hla import (
     HLAvariableArray
 )
 from .mobility import Pose, Position
-from .base import ModulationType
-from .radios.base import FrequencyBand
+from .radios.base import FrequencyBand, ModulationType
 
 
 @runtime_checkable

@@ -1,8 +1,10 @@
 from enum import IntEnum
+from functools import cached_property
 from typing import Annotated
 
 from hla import (
     HLAFixedRecord,
+    HLAIntEnumDataType,
     HLARecordAnnotation,
     HLARecordFieldAnnotation,
     HLAinteger32BE,
@@ -63,3 +65,18 @@ class FrequencyBand(HLAFixedRecord, meta_field=HLARecordAnnotation()):
 class FreqHopTableType(NamedEnumMixin, IntEnum):
     LORENZ = 0
     MSEQ = 1
+
+
+class ModulationType(NamedEnumMixin, HLAIntEnumDataType):
+    BPSK = 2
+    QPSK = 4
+    PSK8 = 8
+    QAM16 = 16
+    QAM64 = 64
+    QAM256 = 256
+    QAM1024 = 1024
+    QAM4096 = 4096
+
+    @cached_property
+    def spectral_efficiency(self) -> float:
+        return float(self.value.bit_length() - 1)

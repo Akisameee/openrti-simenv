@@ -663,42 +663,6 @@
                 </enumerator>
             </enumeratedData>
             <enumeratedData>
-                <name>ModulationType</name>
-                <representation>HLAinteger32BE</representation>
-                <enumerator>
-                    <name>BPSK</name>
-                    <value>2</value>
-                </enumerator>
-                <enumerator>
-                    <name>QPSK</name>
-                    <value>4</value>
-                </enumerator>
-                <enumerator>
-                    <name>PSK8</name>
-                    <value>8</value>
-                </enumerator>
-                <enumerator>
-                    <name>QAM16</name>
-                    <value>16</value>
-                </enumerator>
-                <enumerator>
-                    <name>QAM64</name>
-                    <value>64</value>
-                </enumerator>
-                <enumerator>
-                    <name>QAM256</name>
-                    <value>256</value>
-                </enumerator>
-                <enumerator>
-                    <name>QAM1024</name>
-                    <value>1024</value>
-                </enumerator>
-                <enumerator>
-                    <name>QAM4096</name>
-                    <value>4096</value>
-                </enumerator>
-            </enumeratedData>
-            <enumeratedData>
                 <name>UnitType</name>
                 <representation>HLAinteger32BE</representation>
                 <enumerator>
@@ -772,6 +736,42 @@
                 <enumerator>
                     <name>TOPOLOGY</name>
                     <value>4</value>
+                </enumerator>
+            </enumeratedData>
+            <enumeratedData>
+                <name>ModulationType</name>
+                <representation>HLAinteger32BE</representation>
+                <enumerator>
+                    <name>BPSK</name>
+                    <value>2</value>
+                </enumerator>
+                <enumerator>
+                    <name>QPSK</name>
+                    <value>4</value>
+                </enumerator>
+                <enumerator>
+                    <name>PSK8</name>
+                    <value>8</value>
+                </enumerator>
+                <enumerator>
+                    <name>QAM16</name>
+                    <value>16</value>
+                </enumerator>
+                <enumerator>
+                    <name>QAM64</name>
+                    <value>64</value>
+                </enumerator>
+                <enumerator>
+                    <name>QAM256</name>
+                    <value>256</value>
+                </enumerator>
+                <enumerator>
+                    <name>QAM1024</name>
+                    <value>1024</value>
+                </enumerator>
+                <enumerator>
+                    <name>QAM4096</name>
+                    <value>4096</value>
                 </enumerator>
             </enumeratedData>
             <enumeratedData>

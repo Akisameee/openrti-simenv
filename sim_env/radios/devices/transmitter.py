@@ -8,7 +8,7 @@ from hla import (
     HLAObjectClassAnnotation,
     HLAfloat64BE,
 )
-from ...base import ModulationType
+from ..base import ModulationType
 from .base import EmbeddedRadioDevice, AntennaPatternTypeEnum32
 
 if TYPE_CHECKING:
