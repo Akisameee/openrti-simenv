@@ -106,9 +106,10 @@ class RadioManager:
         signal_rx_gain_db = rx.get_rx_gain(from_unit.pose, to_unit.pose)
 
         # 获取干扰传播路径
+        interf_str = ""
         interf_tx_powers_dbm, interf_path_losses_db, interf_rx_gains_db, interf_power_factors = [], [], [], []
         for interf_unit, interf_tx, interf_pending, interf_path in self.iter_interference_paths(
-            to_unit, rx, signal_pending,
+            to_unit, rx, signal_pending
         ):
             interf_signal = interf_pending.signal
             freq_overlap_ratio = interf_signal.freq_band.overlap_ratio(signal.freq_band)
@@ -124,6 +125,14 @@ class RadioManager:
             interf_rx_gains_db.append(interf_rx_gain_db)
             interf_path_losses_db.append(interf_path_loss_db)
             interf_power_factors.append(freq_overlap_ratio * time_overlap_ratio)
+            interf_str += (
+                f"[INTERF {interf_unit.name}] "
+                f"txid: {interf_tx.id}, "
+                f"tx_power: {interf_tx_power_dbm:.3f}(dBm), "
+                f"rx_gain: {interf_rx_gain_db:.3f}(dB), "
+                f"path_loss: {interf_path_loss_db:.3f}(dB), "
+                f"power_factor: {freq_overlap_ratio * time_overlap_ratio:.3f}\n"
+            )
 
         sinr = calculate_sinr_ratio(
             signal_tx_power_dbm=signal_tx_power_dbm,
@@ -135,36 +144,20 @@ class RadioManager:
             interf_path_losses_db=np.array(interf_path_losses_db),
             interf_power_factors=np.array(interf_power_factors),
         )
-        
-        # interf_str = ""
-        # for (u, interf_tx, interf_signal), tx_p, rx_g, pl in zip(
-        #     used_interf_transmitters,
-        #     interf_tx_powers_dbm,
-        #     interf_rx_gains_db,
-        #     interf_path_losses_db,
-        # ):
-        #     overlap_ratio = interf_signal.freq_band.overlap_ratio(signal.freq_band)
-        #     interf_str += (
-        #         f"[INTERF {u.name}] "
-        #         f"txid: {interf_transmitter.id}, "
-        #         f"tx_power: {tx_p:.3f}(dBm), "
-        #         f"rx_gain: {rx_g:.3f}(dB), "
-        #         f"path_loss: {pl:.3f}(dB), "
-        #         f"overlap_ratio: {overlap_ratio:.3f}\n"
-        #     )
-        # logging.info(
-        #     "[%s->%s]\n%s"
-        #     "[SIGNAL] distance: %.3f(m), tx_power: %.3f(dBm), "
-        #     "rx_gain: %.3f(dB), path_loss: %.3f(dB), sinr: %s",
-        #     from_unit.name,
-        #     to_unit.name,
-        #     interf_str,
-        #     from_unit.pose.distance(to_unit.pose),
-        #     signal_tx_power_dbm,
-        #     signal_rx_gain_db,
-        #     signal_path_loss_db,
-        #     sinr,
-        # )
+            
+        logging.info(
+            "[%s->%s]\n%s"
+            "[SIGNAL] distance: %.3f(m), tx_power: %.3f(dBm), "
+            "rx_gain: %.3f(dB), path_loss: %.3f(dB), sinr: %s",
+            from_unit.name,
+            to_unit.name,
+            interf_str,
+            from_unit.pose.distance(to_unit.pose),
+            signal_tx_power_dbm,
+            signal_rx_gain_db,
+            signal_path_loss_db,
+            sinr,
+        )
         return sinr
 
     def get_ber(self, modulation_type: "ModulationType", sinr: float) -> float:
@@ -238,10 +231,7 @@ class RadioManager:
             seen_rxids.add(rxid)
         return rx_candidates
 
-    def emit(
-        self,
-        pending: PendingRadioSignal,
-    ) -> List[Tuple["RadioReceiver", float]]:
+    def emit(self, pending_signal: PendingRadioSignal) -> List[Tuple["RadioReceiver", float]]:
         if (
             self.unit_datas is None
             or self.radio_transmitters is None
@@ -250,36 +240,39 @@ class RadioManager:
         ):
             raise ValueError("RadioManager state is not bound")
 
-        signal = pending.signal
+        signal = pending_signal.signal
         from_unit = self.unit_datas.get(signal.from_uid)
-        transmitter = self.radio_transmitters.get_radio(signal.from_txid)
-        if from_unit is None or transmitter is None:
+        tx = self.radio_transmitters.get_radio(signal.from_txid)
+        if from_unit is None or tx is None:
             return []
-        if transmitter.host_uid != signal.from_uid:
+        if tx.host_uid != signal.from_uid:
             raise ValueError(
                 f"transmitter {signal.from_txid} does not belong to unit {signal.from_uid}"
             )
 
         receive_results: List[Tuple["RadioReceiver", float]] = []
-        for receiver in pending.rx_candidates:
-            to_unit = self.unit_datas.get(receiver.host_uid)
+        for rx in pending_signal.rx_candidates:
+            to_unit = self.unit_datas.get(rx.host_uid)
             if to_unit is None:
                 continue
             sinr = self.get_sinr(
-                from_unit,
-                to_unit,
-                transmitter,
-                receiver,
-                pending,
+                from_unit, to_unit,
+                tx, rx,
+                pending_signal,
             )
             if self.check_lost(signal.modulation_type, sinr, len(signal.payload) * 8):
+                logging.info(
+                    "信号丢失: from %s to %s, sinr: %.3f, ber: %.3e",
+                    from_unit.name, to_unit.name, sinr,
+                    self.get_ber(signal.modulation_type, sinr),
+                )
                 continue
 
-            receive_time = pending.end_time + self.get_propagation_delay(
+            receive_time = pending_signal.end_time + self.get_propagation_delay(
                 from_unit.pose,
                 to_unit.pose,
             )
-            receive_results.append((receiver, receive_time))
+            receive_results.append((rx, receive_time))
         return receive_results
 
     def sample_points(
