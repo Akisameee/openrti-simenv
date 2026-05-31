@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 from ..base import *
 from ..geos import AsterGDEMQuerier, geod
 from .core import *
-from .handlers import PendingRadioSignal, PendingRadioSignalHandler
+from .handlers import PendingRadioSignal, RadioSignalHandler
 
 
 class RadioManager:
@@ -25,17 +25,13 @@ class RadioManager:
         radio_transmitters: Optional["RadioTransmitterHandler"] = None,
         radio_receivers: Optional["RadioReceiverHandler"] = None,
         radio_paths: Optional["RadioPathHandler"] = None,
-        radio_signals: Optional[PendingRadioSignalHandler] = None,
+        radio_signals: Optional[RadioSignalHandler] = None,
     ):
         self.querier = querier
         self.config = config
         self.radio_propagation_speed_mps = config.radio_propagation_speed_mps
         self.radio_noise_figure_db = config.radio_noise_figure_db
-        self.radio_signals = (
-            radio_signals
-            if radio_signals is not None
-            else PendingRadioSignalHandler(freq_ranges=config.freq_ranges)
-        )
+        self.radio_signals = radio_signals
         self.unit_datas = unit_datas
         self.radio_transmitters = radio_transmitters
         self.radio_receivers = radio_receivers

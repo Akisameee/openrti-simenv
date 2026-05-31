@@ -15,7 +15,7 @@ from .radios import (
     RadioPathHandler,
     RadioManager,
     PendingRadioSignal,
-    PendingRadioSignalHandler,
+    RadioSignalHandler,
     RadioReceiver,
     RadioReceiverHandler,
     RadioTransmitter,
@@ -49,7 +49,7 @@ class TransmitFederate(HLAFederate):
         self.radio_transmitters = RadioTransmitterHandler(freq_ranges=config.freq_ranges)
         self.radio_receivers = RadioReceiverHandler(freq_ranges=config.freq_ranges)
         self.radio_paths = RadioPathHandler(freq_ranges=config.freq_ranges)
-        self.radio_signals = PendingRadioSignalHandler(freq_ranges=config.freq_ranges)
+        self.radio_signals = RadioSignalHandler(freq_ranges=config.freq_ranges)
 
         self.querier = AsterGDEMQuerier()
         self.radio_manager = RadioManager(
