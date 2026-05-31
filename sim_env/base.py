@@ -11,8 +11,8 @@ from hla import HLAIntEnumDataType
 
         
 class Team(NamedEnumMixin, HLAIntEnumDataType):
-    RED = 0
-    BLUE = 1
+    Red = 0
+    Blue = 1
 
 
 class Resources(BaseModel):
@@ -79,10 +79,10 @@ class Resources(BaseModel):
 
 
 class TaskType(NamedEnumMixin, HLAIntEnumDataType):
-    MOVE = 0
-    RECON = 1
-    STRIKE = 2
-    JAM = 3
+    Move = 0
+    Recon = 1
+    Strike = 2
+    Jam = 3
 
 
 class Task(BaseModel):
@@ -120,44 +120,44 @@ class Task(BaseModel):
 
 
 class ProtocolType(NamedEnumMixin, HLAIntEnumDataType):
-    BASE = 0
-    UNKNOWN = 1
-    LINK11 = 2
-    LINK16 = 3
-    CONVERTER = 4
+    Base = 0
+    Unknown = 1
+    Link11 = 2
+    Link16 = 3
+    Converter = 4
 
     def support(self, other: 'ProtocolType') -> bool:
         if self == other:
             return True
-        if self == ProtocolType.CONVERTER or other == ProtocolType.CONVERTER:
+        if self == ProtocolType.Converter or other == ProtocolType.Converter:
             return True
         return False
 
 
 class CastType(NamedEnumMixin, HLAIntEnumDataType):
-    UNICAST = 0
-    BROADCAST = 1
-    MULTICAST = 2
+    Unicast = 0
+    Broadcast = 1
+    Multicast = 2
 
 
 class TaskAssignmentType(NamedEnumMixin, IntEnum):
     """任务分配类型枚举"""
-    NONE = 0
-    RANDOM = 1
-    COALITION = 2
-    HEURISTIC = 3
+    NoStatement = 0
+    Random = 1
+    Coalition = 2
+    Heuristic = 3
 
 
 class TaskReconstructionType(NamedEnumMixin, IntEnum):
     """任务重建类型枚举"""
-    NONE = 0
-    RANDOM = 1
-    QUICK_ADJUSTMENT = 2
-    PRIORITY_BASED = 3
+    NoStatement = 0
+    Random = 1
+    QuickAdjustment = 2
+    PriorityBased = 3
 
 
 class TopologyConstructionType(NamedEnumMixin, IntEnum):
     """拓扑构造类型枚举"""
-    NONE = 0
-    MINIMUM_SPANNING_TREE = 1
-    RESILIENT_GRAPH = 2
+    NoStatement = 0
+    MinimumSpanningTree = 1
+    ResilientGraph = 2

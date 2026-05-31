@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Annotated, ClassVar, Dict, List
+from typing import Annotated, List
 
 from pydantic import Field
 
@@ -105,34 +105,29 @@ class AntennaPatternVariantStruct(
     HLAVariantRecord,
     meta_field=HLAVariantRecordAnnotation(
         discriminant="AntennaPatternType",
-        data_type=AntennaPatternTypeEnum32,
+        alternatives={
+            AntennaPatternTypeEnum32.OmniDirectional: HLAVariantAlternativeAnnotation(
+                name="OmniDirectionalAntenna",
+                data_type=OmniAntennaStruct,
+                enumerator="OmniDirectional",
+                semantics="全向天线方向图"
+            ),
+            AntennaPatternTypeEnum32.Beam: HLAVariantAlternativeAnnotation(
+                name="BeamAntenna",
+                data_type=BeamAntennaStruct,
+                enumerator="Beam",
+                semantics="以波束坐标系表示的天线方向图"
+            ),
+            AntennaPatternTypeEnum32.SphericalHarmonic: HLAVariantAlternativeAnnotation(
+                name="SphericalHarmonicAntenna",
+                data_type=SphericalHarmonicAntennaStruct,
+                enumerator="SphericalHarmonic",
+                semantics="以球谐展开表示的天线方向图"
+            ),
+        },
         semantics="天线辐射方向图、空间方向和极化信息"
     ),
 ):
-    __hla_alternatives__: ClassVar[Dict[
-        AntennaPatternTypeEnum32,
-        HLAVariantAlternativeAnnotation
-    ]] = {
-        AntennaPatternTypeEnum32.OmniDirectional: HLAVariantAlternativeAnnotation(
-            name="OmniDirectionalAntenna",
-            data_type=OmniAntennaStruct,
-            enumerator="OmniDirectional",
-            semantics="全向天线方向图"
-        ),
-        AntennaPatternTypeEnum32.Beam: HLAVariantAlternativeAnnotation(
-            name="BeamAntenna",
-            data_type=BeamAntennaStruct,
-            enumerator="Beam",
-            semantics="以波束坐标系表示的天线方向图"
-        ),
-        AntennaPatternTypeEnum32.SphericalHarmonic: HLAVariantAlternativeAnnotation(
-            name="SphericalHarmonicAntenna",
-            data_type=SphericalHarmonicAntennaStruct,
-            enumerator="SphericalHarmonic",
-            semantics="以球谐展开表示的天线方向图"
-        ),
-    }
-
     @classmethod
     def omni(cls, omni_antenna: OmniAntennaStruct) -> "AntennaPatternVariantStruct":
         return cls.model_construct_fast(

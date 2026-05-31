@@ -48,7 +48,7 @@ class EmbeddedRadioDevice(
         Attitude,
         order="Receive",
         semantics="无线电设备姿态"
-    )]
+    )] = Field(default_factory=lambda: Attitude.from_rpy(0.0, 0.0, 0.0))
     antenna_pattern: Annotated[AntennaPatternVariantStruct, HLAAttributeAnnotation(
         AntennaPatternVariantStruct,
         order="Receive",

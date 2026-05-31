@@ -17,7 +17,7 @@ class FrequencyRange(BaseModel):
     name: str
     freq_min: float
     freq_max: float
-    protocol_type: ProtocolType = Field(default=ProtocolType.BASE)
+    protocol_type: ProtocolType = Field(default=ProtocolType.Base)
     split_interval: float = Field(default=1e6)
     n_split: int = Field(default=None)
 

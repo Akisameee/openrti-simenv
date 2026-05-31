@@ -10,17 +10,17 @@ from sim_env.units import *
 
 # 颜色定义
 class Color(Enum):
-    RED = (255, 0, 0)
-    BLUE = (0, 0, 255)
-    GREEN = (0, 255, 0)
-    YELLOW = (255, 255, 0)
-    PURPLE = (255, 0, 255)
-    CYAN = (0, 255, 255)
-    WHITE = (255, 255, 255)
-    BLACK = (0, 0, 0)
-    GRAY = (128, 128, 128)
-    DARK_RED = (139, 0, 0)
-    DARK_BLUE = (0, 0, 139)
+    Red = (255, 0, 0)
+    Blue = (0, 0, 255)
+    Green = (0, 255, 0)
+    Yellow = (255, 255, 0)
+    Purple = (255, 0, 255)
+    Cyan = (0, 255, 255)
+    White = (255, 255, 255)
+    Black = (0, 0, 0)
+    Gray = (128, 128, 128)
+    DarkRed = (139, 0, 0)
+    DarkBlue = (0, 0, 139)
 
     def faded(self, strength: float) -> tuple[int, int, int, int]:
         """返回偏白的淡色，用于弱化视觉权重。"""
@@ -39,8 +39,8 @@ class Color(Enum):
 
 # 队伍类型颜色映射
 TEAM_COLORS = {
-    Team.RED: Color.RED,
-    Team.BLUE: Color.BLUE,
+    Team.Red: Color.Red,
+    Team.Blue: Color.Blue,
 }
 
 ColorValue = Color | Tuple[int, int, int] | Tuple[int, int, int, int]
@@ -51,7 +51,7 @@ class Shape:
     def __init__(
         self,
         size: float = 1.0,
-        color: ColorValue = Color.BLACK,
+        color: ColorValue = Color.Black,
         opacity: float = 1.0,
         shadow_color: Optional[ColorValue] = None,
         shadow_offset: Tuple[int, int] = (2, 3),
@@ -151,7 +151,7 @@ class SquareShape(Shape):
         )
 
 class TriangleUpShape(Shape):
-    def __init__(self, size: float = 1.0, color: Color = Color.BLACK, opacity: float = 1.0):
+    def __init__(self, size: float = 1.0, color: Color = Color.Black, opacity: float = 1.0):
         super().__init__(size, color, opacity)
         self.points = [
             (0, -size),
@@ -163,7 +163,7 @@ class TriangleUpShape(Shape):
         self.draw_polygon(surface, screen_pos, self.points)
 
 class TriangleDownShape(Shape):
-    def __init__(self, size: float = 1.0, color: Color = Color.BLACK, opacity: float = 1.0):
+    def __init__(self, size: float = 1.0, color: Color = Color.Black, opacity: float = 1.0):
         super().__init__(size, color, opacity)
         self.points = [
             (0, size),
@@ -175,7 +175,7 @@ class TriangleDownShape(Shape):
         self.draw_polygon(surface, screen_pos, self.points)
 
 class DiamondShape(Shape):
-    def __init__(self, size: float = 1.0, color: Color = Color.BLACK, opacity: float = 1.0):
+    def __init__(self, size: float = 1.0, color: Color = Color.Black, opacity: float = 1.0):
         super().__init__(size, color, opacity)
         self.points = [
             (0, -size),
@@ -188,7 +188,7 @@ class DiamondShape(Shape):
         self.draw_polygon(surface, screen_pos, self.points)
 
 class StarShape(Shape):
-    def __init__(self, size: float = 1.0, color: Color = Color.BLACK, opacity: float = 1.0):
+    def __init__(self, size: float = 1.0, color: Color = Color.Black, opacity: float = 1.0):
         super().__init__(size, color, opacity)
         outer_radius = size
         inner_radius = size * 0.4
@@ -207,12 +207,12 @@ class StarShape(Shape):
         self.draw_polygon(surface, screen_pos, self.points)
 
 UNIT_SHAPES: Dict[UnitType, Type[Shape]] = {
-    UnitType.BASE: CircleShape,
-    UnitType.COMMAND: StarShape,
-    UnitType.RECON: DiamondShape,
-    UnitType.JAM: TriangleUpShape,
-    UnitType.STRIKE: TriangleDownShape,
-    UnitType.COMM: SquareShape,
+    UnitType.Base: CircleShape,
+    UnitType.Command: StarShape,
+    UnitType.Recon: DiamondShape,
+    UnitType.Jam: TriangleUpShape,
+    UnitType.Strike: TriangleDownShape,
+    UnitType.Comm: SquareShape,
 }
 
 

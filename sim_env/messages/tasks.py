@@ -4,11 +4,11 @@ from .base import *
 
 class TaskMessage(Message):
     _message_type_map: ClassVar[Dict[ProtocolType, str]] = {
-        ProtocolType.LINK11: "M.86D",
-        ProtocolType.LINK16: "J12.0"
+        ProtocolType.Link11: "M.86D",
+        ProtocolType.Link16: "J12.0"
     }
     _message_key_map: ClassVar[Dict[ProtocolType, Tuple[str, str]]] = {
-        ProtocolType.LINK11: [
+        ProtocolType.Link11: [
             ("tid", "tid"),
             ("exec_uid", "exec_uid"),
             ("target_uid", "target_uid"),
@@ -17,7 +17,7 @@ class TaskMessage(Message):
             ("lat", "latitude"),
             ("alt", "altitude"),
         ],
-        ProtocolType.LINK16: [
+        ProtocolType.Link16: [
             ("tid", "tid"),
             ("exec_uid", "exec_uid"),
             ("target_uid", "target_uid"),

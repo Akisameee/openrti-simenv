@@ -6,8 +6,8 @@ from sim_env.base import Team
 unit_data = UnitData(
     uid=1,
     name="test",
-    type=UnitType.BASE,
-    team=Team.BLUE,
+    type=UnitType.Base,
+    team=Team.Blue,
     pose=Pose.from_pos(Position.from_lla(12.3, 45.6, 7890), 1.11, 2.22, 3.33),
     target=Pose.from_pos(Position.from_lla(32.1, 65.4, 1000), 4.44, 5.55, 6.66),
 )

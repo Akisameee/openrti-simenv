@@ -185,7 +185,7 @@ class PygameVisualizer(MonitorFederate):
         icon_shadow = (0, 0, 0, 70)
 
         def blit_text(text: str, y: int) -> None:
-            text_surface = self.font.render(text, True, Color.BLACK.value)
+            text_surface = self.font.render(text, True, Color.Black.value)
             blit_midleft(self.legend_surface, text_surface, text_x, y + icon_size // 2)
 
         def draw_icon_rect(color: Color, y: int) -> None:
@@ -200,14 +200,14 @@ class PygameVisualizer(MonitorFederate):
             y_offset += row_height
 
         # 绘制存活/死亡图例
-        draw_icon_rect(Color.GRAY, y_offset)
-        blit_text("DESTROYED", y_offset)
+        draw_icon_rect(Color.Gray, y_offset)
+        blit_text("Destroyed", y_offset)
         y_offset += row_height
 
         for unit_type, shape_cls in UNIT_SHAPES.items():
-            if unit_type == UnitType.BASE: continue
+            if unit_type == UnitType.Base: continue
             # 绘制颜色方块
-            shape = shape_cls(10, Color.BLACK)
+            shape = shape_cls(10, Color.Black)
             shape.set_shadow_color(icon_shadow)
             shape.draw(self.legend_surface, (icon_center_x, y_offset + icon_size // 2))
             # 绘制文本
@@ -227,26 +227,26 @@ class PygameVisualizer(MonitorFederate):
         time_text = self.font.render(
             f"Simulation Time: {self.time:.2f}s",
             True,
-            Color.BLACK.value,
+            Color.Black.value,
         )
         blit_topright(self.screen, time_text, right, 20)
 
         perf_text = self.font.render(
             f"Speed: {self.speed:.2f}x  FPS: {self.clock.get_fps():.1f}",
             True,
-            Color.BLACK.value,
+            Color.Black.value,
         )
         blit_topright(self.screen, perf_text, right, 40)
 
         # 单位数量统计
-        red_alive = len(self.unit_datas.get_units(team=Team.RED, alive=True))
-        blue_alive = len(self.unit_datas.get_units(team=Team.BLUE, alive=True))
-        red_total = len(self.unit_datas.get_units(team=Team.RED))
-        blue_total = len(self.unit_datas.get_units(team=Team.BLUE))
+        red_alive = len(self.unit_datas.get_units(team=Team.Red, alive=True))
+        blue_alive = len(self.unit_datas.get_units(team=Team.Blue, alive=True))
+        red_total = len(self.unit_datas.get_units(team=Team.Red))
+        blue_total = len(self.unit_datas.get_units(team=Team.Blue))
 
         count_text = self.font.render(
             f"Red: {red_alive}/{red_total} Blue: {blue_alive}/{blue_total}",
-            True, Color.BLACK.value
+            True, Color.Black.value
         )
         blit_topright(self.screen, count_text, right, 70)
 
@@ -257,7 +257,7 @@ class PygameVisualizer(MonitorFederate):
                 selected_unit = self.selected_units[0]
                 info_text = self.font.render(
                     f"Selected: {selected_unit.name}",
-                    True, Color.BLACK.value
+                    True, Color.Black.value
                 )
                 blit_topright(self.screen, info_text, right, 100)
 
@@ -266,7 +266,7 @@ class PygameVisualizer(MonitorFederate):
                 unit_info_text = self.font.render(
                     f"Pose: llh({lon:.2f}, {lat:.2f}, {alt:.2f}) " + \
                     f"rpy({roll:.2f}, {pitch:.2f}, {yaw:.2f})",
-                    True, Color.BLACK.value
+                    True, Color.Black.value
                 )
                 blit_topright(self.screen, unit_info_text, right, 120)
 
@@ -275,17 +275,17 @@ class PygameVisualizer(MonitorFederate):
                 unit_info_text = self.font.render(
                     f"Target: llh({target_lon:.2f}, {target_lat:.2f}, {target_alt:.2f}) " + \
                     f"rpy({target_roll:.2f}, {target_pitch:.2f}, {target_yaw:.2f})",
-                    True, Color.BLACK.value
+                    True, Color.Black.value
                 )
                 blit_topright(self.screen, unit_info_text, right, 140)
 
                 unit_info_text = self.font.render(
                     f"State: {selected_unit.state.name}",
-                    True, Color.BLACK.value
+                    True, Color.Black.value
                 )
                 blit_topright(self.screen, unit_info_text, right, 160)
             else:
-                info_text = self.font.render(f"Selected: {selected_count} units", True, Color.BLACK.value)
+                info_text = self.font.render(f"Selected: {selected_count} units", True, Color.Black.value)
                 blit_topright(self.screen, info_text, right, 100)
 
     def handle_events(self) -> bool:
@@ -470,7 +470,7 @@ class PygameVisualizer(MonitorFederate):
 
             # 绘制边框
             pygame.draw.rect(
-                self.screen, Color.BLUE.value,
+                self.screen, Color.Blue.value,
                 selection_rect, 2
             )
 
@@ -508,7 +508,7 @@ class PygameVisualizer(MonitorFederate):
             return
 
         # 清屏
-        self.screen.fill(Color.WHITE.value)
+        self.screen.fill(Color.White.value)
 
         # 绘制等高线
         self.contour_shape.draw()

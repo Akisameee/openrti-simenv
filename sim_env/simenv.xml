@@ -594,11 +594,11 @@
                 <name>Team</name>
                 <representation>HLAinteger32BE</representation>
                 <enumerator>
-                    <name>RED</name>
+                    <name>Red</name>
                     <value>0</value>
                 </enumerator>
                 <enumerator>
-                    <name>BLUE</name>
+                    <name>Blue</name>
                     <value>1</value>
                 </enumerator>
             </enumeratedData>
@@ -606,19 +606,19 @@
                 <name>TaskType</name>
                 <representation>HLAinteger32BE</representation>
                 <enumerator>
-                    <name>MOVE</name>
+                    <name>Move</name>
                     <value>0</value>
                 </enumerator>
                 <enumerator>
-                    <name>RECON</name>
+                    <name>Recon</name>
                     <value>1</value>
                 </enumerator>
                 <enumerator>
-                    <name>STRIKE</name>
+                    <name>Strike</name>
                     <value>2</value>
                 </enumerator>
                 <enumerator>
-                    <name>JAM</name>
+                    <name>Jam</name>
                     <value>3</value>
                 </enumerator>
             </enumeratedData>
@@ -626,23 +626,23 @@
                 <name>ProtocolType</name>
                 <representation>HLAinteger32BE</representation>
                 <enumerator>
-                    <name>BASE</name>
+                    <name>Base</name>
                     <value>0</value>
                 </enumerator>
                 <enumerator>
-                    <name>UNKNOWN</name>
+                    <name>Unknown</name>
                     <value>1</value>
                 </enumerator>
                 <enumerator>
-                    <name>LINK11</name>
+                    <name>Link11</name>
                     <value>2</value>
                 </enumerator>
                 <enumerator>
-                    <name>LINK16</name>
+                    <name>Link16</name>
                     <value>3</value>
                 </enumerator>
                 <enumerator>
-                    <name>CONVERTER</name>
+                    <name>Converter</name>
                     <value>4</value>
                 </enumerator>
             </enumeratedData>
@@ -650,15 +650,15 @@
                 <name>CastType</name>
                 <representation>HLAinteger32BE</representation>
                 <enumerator>
-                    <name>UNICAST</name>
+                    <name>Unicast</name>
                     <value>0</value>
                 </enumerator>
                 <enumerator>
-                    <name>BROADCAST</name>
+                    <name>Broadcast</name>
                     <value>1</value>
                 </enumerator>
                 <enumerator>
-                    <name>MULTICAST</name>
+                    <name>Multicast</name>
                     <value>2</value>
                 </enumerator>
             </enumeratedData>
@@ -666,27 +666,27 @@
                 <name>UnitType</name>
                 <representation>HLAinteger32BE</representation>
                 <enumerator>
-                    <name>BASE</name>
+                    <name>Base</name>
                     <value>1</value>
                 </enumerator>
                 <enumerator>
-                    <name>COMM</name>
+                    <name>Comm</name>
                     <value>2</value>
                 </enumerator>
                 <enumerator>
-                    <name>JAM</name>
+                    <name>Jam</name>
                     <value>3</value>
                 </enumerator>
                 <enumerator>
-                    <name>RECON</name>
+                    <name>Recon</name>
                     <value>4</value>
                 </enumerator>
                 <enumerator>
-                    <name>STRIKE</name>
+                    <name>Strike</name>
                     <value>5</value>
                 </enumerator>
                 <enumerator>
-                    <name>COMMAND</name>
+                    <name>Command</name>
                     <value>6</value>
                 </enumerator>
             </enumeratedData>
@@ -694,11 +694,11 @@
                 <name>UnitState</name>
                 <representation>HLAinteger32BE</representation>
                 <enumerator>
-                    <name>IDLE</name>
+                    <name>Idle</name>
                     <value>0</value>
                 </enumerator>
                 <enumerator>
-                    <name>MOVING</name>
+                    <name>Moving</name>
                     <value>1</value>
                 </enumerator>
                 <enumerator>
@@ -706,11 +706,11 @@
                     <value>2</value>
                 </enumerator>
                 <enumerator>
-                    <name>EXECUTING</name>
+                    <name>Executing</name>
                     <value>3</value>
                 </enumerator>
                 <enumerator>
-                    <name>DESTROYED</name>
+                    <name>Destroyed</name>
                     <value>4</value>
                 </enumerator>
             </enumeratedData>
@@ -718,23 +718,23 @@
                 <name>MessageType</name>
                 <representation>HLAinteger32BE</representation>
                 <enumerator>
-                    <name>HEARTBEAT</name>
+                    <name>Heartbeat</name>
                     <value>0</value>
                 </enumerator>
                 <enumerator>
-                    <name>ALLEY_POSITION</name>
+                    <name>AlleyPosition</name>
                     <value>1</value>
                 </enumerator>
                 <enumerator>
-                    <name>ENEMY_POSITION</name>
+                    <name>EnemyPosition</name>
                     <value>2</value>
                 </enumerator>
                 <enumerator>
-                    <name>TASK</name>
+                    <name>Task</name>
                     <value>3</value>
                 </enumerator>
                 <enumerator>
-                    <name>TOPOLOGY</name>
+                    <name>Topology</name>
                     <value>4</value>
                 </enumerator>
             </enumeratedData>

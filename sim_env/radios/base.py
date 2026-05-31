@@ -63,8 +63,8 @@ class FrequencyBand(HLAFixedRecord, meta_field=HLARecordAnnotation()):
 
 
 class FreqHopTableType(NamedEnumMixin, IntEnum):
-    LORENZ = 0
-    MSEQ = 1
+    Lorenz = 0
+    Mseq = 1
 
 
 class ModulationType(NamedEnumMixin, HLAIntEnumDataType):

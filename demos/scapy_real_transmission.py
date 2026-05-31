@@ -31,10 +31,10 @@ MESSAGE_TYPES = {int(message_type): message_type.name for message_type in Messag
 class SimEnvRadioFrame(Packet):
     name = "SimEnvRadioFrame"
     fields_desc = [
-        ByteEnumField("protocol_type", int(ProtocolType.LINK16), PROTOCOL_TYPES),
-        ByteEnumField("cast_type", int(CastType.BROADCAST), CAST_TYPES),
+        ByteEnumField("protocol_type", int(ProtocolType.Link16), PROTOCOL_TYPES),
+        ByteEnumField("cast_type", int(CastType.Broadcast), CAST_TYPES),
         ShortEnumField("modulation_type", int(ModulationType.QPSK), MODULATION_TYPES),
-        ByteEnumField("message_type", int(MessageType.HEARTBEAT), MESSAGE_TYPES),
+        ByteEnumField("message_type", int(MessageType.Heartbeat), MESSAGE_TYPES),
         IntField("from_uid", 0),
         SignedIntField("to_uid", -1),
         IntField("freq_min", 0),
@@ -69,10 +69,10 @@ def build_request() -> DemoTransmitRequest:
     ).encode()
     frame = (
         SimEnvRadioFrame(
-            protocol_type=int(ProtocolType.LINK16),
-            cast_type=int(CastType.BROADCAST),
+            protocol_type=int(ProtocolType.Link16),
+            cast_type=int(CastType.Broadcast),
             modulation_type=int(ModulationType.QPSK),
-            message_type=int(MessageType.HEARTBEAT),
+            message_type=int(MessageType.Heartbeat),
             from_uid=message.from_uid,
             to_uid=-1,
             freq_min=960_000_000,
@@ -84,10 +84,10 @@ def build_request() -> DemoTransmitRequest:
     return DemoTransmitRequest(
         from_uid=message.from_uid,
         to_uid=-1,
-        protocol_type=ProtocolType.LINK16,
-        cast_type=CastType.BROADCAST,
+        protocol_type=ProtocolType.Link16,
+        cast_type=CastType.Broadcast,
         modulation_type=ModulationType.QPSK,
-        message_type=MessageType.HEARTBEAT,
+        message_type=MessageType.Heartbeat,
         freq_min=960_000_000,
         freq_max=963_000_000,
         payload=bytes(frame),

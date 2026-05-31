@@ -4,17 +4,17 @@ from .base import *
 
 class PositionMessage(Message):
     _message_type_map: ClassVar[Dict[ProtocolType, str]] = {
-        ProtocolType.LINK11: "M.81",
-        ProtocolType.LINK16: "J2.2"
+        ProtocolType.Link11: "M.81",
+        ProtocolType.Link16: "J2.2"
     }
     _message_key_map: ClassVar[Dict[ProtocolType, Tuple[str, str]]] = {
-        ProtocolType.LINK11: [
+        ProtocolType.Link11: [
             ("from_uid", "uid"),
             ("lon", "longitude"),
             ("lat", "latitude"),
             ("alt", "altitude")
         ],
-        ProtocolType.LINK16: [
+        ProtocolType.Link16: [
             ("from_uid", "uid"),
             ("lon", "longitude"),
             ("lat", "latitude"),
@@ -49,18 +49,18 @@ class PositionMessage(Message):
     
 class AirPositionMessage(PositionMessage):
     _message_type_map: ClassVar[Dict[ProtocolType, str]] = {
-        ProtocolType.LINK11: "M.82",
-        ProtocolType.LINK16: "J2.2"
+        ProtocolType.Link11: "M.82",
+        ProtocolType.Link16: "J2.2"
     }
 
 class SurfacePositionMessage(PositionMessage):
     _message_type_map: ClassVar[Dict[ProtocolType, str]] = {
-        ProtocolType.LINK11: "M.83",
-        ProtocolType.LINK16: "J2.3"
+        ProtocolType.Link11: "M.83",
+        ProtocolType.Link16: "J2.3"
     }
 
 class GroundPositionMessage(PositionMessage):
     _message_type_map: ClassVar[Dict[ProtocolType, str]] = {
-        ProtocolType.LINK11: "M.81",
-        ProtocolType.LINK16: "J2.6"
+        ProtocolType.Link11: "M.81",
+        ProtocolType.Link16: "J2.6"
     }

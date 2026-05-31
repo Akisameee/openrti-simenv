@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Optional, Annotated, Literal, Union, Type
+from typing import Optional, Annotated, Literal, Union, Type, Any, Dict
 
 from .types.base import HLADataType
 from .base import HLAAnnotation, HLAClassRoot, HLAinteractionRoot, HLAobjectRoot
@@ -77,19 +77,23 @@ class HLARecordFieldAnnotation(HLAAnnotation):
 
 
 @dataclass
-class HLAVariantRecordAnnotation(HLAAnnotation):
-    discriminant: str
-    data_type: Type[HLADataType]
-    encoding: HLAVariantRecordEncodingType = "HLAvariantRecord"
-    semantics: Optional[str] = None
-
-
-@dataclass
 class HLAVariantAlternativeAnnotation(HLAAnnotation):
     name: str
     data_type: Type[HLADataType]
     enumerator: Optional[str] = None
     semantics: Optional[str] = None
+
+
+@dataclass
+class HLAVariantRecordAnnotation(HLAAnnotation):
+    discriminant: str
+    alternatives: Dict[Any, HLAVariantAlternativeAnnotation]
+    encoding: HLAVariantRecordEncodingType = "HLAvariantRecord"
+    semantics: Optional[str] = None
+
+    @property
+    def data_type(self) -> Type[HLADataType]:
+        return type(next(iter(self.alternatives)))
 
 
 HLAVariableArrayCardinalityType = Literal["Dynamic"]

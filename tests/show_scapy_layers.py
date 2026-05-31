@@ -5,19 +5,19 @@ from scapy.fields import ByteEnumField, IntField, ShortField
 
 
 MESSAGE_TYPES = {
-    0: "HEARTBEAT",
-    1: "ALLEY_POSITION",
-    2: "ENEMY_POSITION",
-    3: "TASK",
-    4: "TOPOLOGY",
+    0: "Heartbeat",
+    1: "AlleyPosition",
+    2: "EnemyPosition",
+    3: "Task",
+    4: "Topology",
 }
 
 PROTOCOL_TYPES = {
-    0: "BASE",
-    1: "UNKNOWN",
-    2: "LINK11",
-    3: "LINK16",
-    4: "CONVERTER",
+    0: "Base",
+    1: "Unknown",
+    2: "Link11",
+    3: "Link16",
+    4: "Converter",
 }
 
 

@@ -67,42 +67,25 @@ class HLAFixedRecord(HLABaseModel):
 
 class HLAVariantRecord(HLABaseModel):
     __hla_meta__: ClassVar[HLAVariantRecordAnnotation]
-    __hla_alternatives__: ClassVar[Dict[Any, HLAVariantAlternativeAnnotation]] = {}
     _hla_codec: ClassVar[HLACodec]
 
     discriminant: Any
     value: Any
 
     @classmethod
-    def _normalize_discriminant(cls, discriminant: Any) -> Any:
-        data_type = cls.__hla_meta__.data_type
-        if isinstance(discriminant, data_type):
-            return discriminant
-        if isinstance(discriminant, str):
-            try:
-                return data_type[discriminant]
-            except KeyError:
-                return discriminant
-        try:
-            return data_type(discriminant)
-        except (TypeError, ValueError):
-            return discriminant
-
-    @classmethod
     def _get_alternative(cls, discriminant: Any) -> HLAVariantAlternativeAnnotation:
-        alternative = cls.__hla_alternatives__.get(discriminant)
+        alternative = cls.__hla_meta__.alternatives.get(discriminant)
         if alternative is not None:
             return alternative
         if hasattr(discriminant, "__int__"):
-            alternative = cls.__hla_alternatives__.get(int(discriminant))
+            alternative = cls.__hla_meta__.alternatives.get(int(discriminant))
             if alternative is not None:
                 return alternative
         raise ValueError(f"unsupported variant discriminant: {discriminant!r}")
 
     @model_validator(mode="after")
     def normalize_value(self) -> "HLAVariantRecord":
-        discriminant = self._normalize_discriminant(self.discriminant)
-        alternative = self._get_alternative(discriminant)
+        alternative = self._get_alternative(self.discriminant)
         value_type = alternative.data_type
         value = self.value
         if not isinstance(value, value_type):
@@ -110,13 +93,16 @@ class HLAVariantRecord(HLABaseModel):
                 value = value_type.model_validate(value)
             else:
                 value = value_type(value)
-        self.set_attr_fast("discriminant", discriminant)
         self.set_attr_fast("value", value)
         return self
 
     @classmethod
     def __pydantic_init_subclass__(cls: Type["HLAVariantRecord"], **kwargs: Any):
         super().__pydantic_init_subclass__(**kwargs)
+        data_type = cls.__hla_meta__.data_type
+        cls.__annotations__["discriminant"] = data_type
+        cls.model_fields["discriminant"].annotation = data_type
+        cls.model_rebuild(force=True)
         cls._hla_codec = compile_codec(cls)
         FOMRegistry.variants[cls.__name__] = cls
 
@@ -146,7 +132,7 @@ class HLAVariantRecord(HLABaseModel):
         ET.SubElement(node, "name").text = cls.__name__
         ET.SubElement(node, "discriminant").text = variant_meta.discriminant
         ET.SubElement(node, "dataType").text = variant_meta.data_type.__name__
-        for discriminant, alternative in cls.__hla_alternatives__.items():
+        for discriminant, alternative in variant_meta.alternatives.items():
             alt = ET.SubElement(node, "alternative")
             ET.SubElement(alt, "enumerator").text = cls._alternative_enumerator(
                 discriminant,

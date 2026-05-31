@@ -128,7 +128,7 @@ class SimpleTopologyManager(BaseTopologyManager):
         return mst
 
     def on_receive_heartbeat(self, heartbeat_message: HeartbeatMessage) -> None:
-        if not self.unit.alive or self.unit.data.type != UnitType.COMMAND:
+        if not self.unit.alive or self.unit.data.type != UnitType.Command:
             return
         unit_data = self.unit.federate.unit_datas.uid_map[heartbeat_message.from_uid]
         if unit_data is None or not unit_data.alive or unit_data.team != self.unit.data.team:
@@ -152,7 +152,7 @@ class SimpleTopologyManager(BaseTopologyManager):
         ]
         freq_ranges = []
         for protocol_type in candidate_protocol_types:
-            if protocol_type in {ProtocolType.BASE, ProtocolType.UNKNOWN, ProtocolType.CONVERTER}:
+            if protocol_type in {ProtocolType.Base, ProtocolType.Unknown, ProtocolType.Converter}:
                 continue
             freq_ranges = [
                 freq_range for freq_range in self.unit.team_config.freq_ranges
@@ -190,7 +190,7 @@ class SimpleTopologyManager(BaseTopologyManager):
         return known_unit_datas
 
     def update(self) -> Optional[TopologyMessage]:
-        if not self.unit.alive or self.unit.data.type != UnitType.COMMAND:
+        if not self.unit.alive or self.unit.data.type != UnitType.Command:
             return None
         if self.unit.federate.time < self.last_update_time + self.unit.config.topology_update_interval:
             return None
@@ -223,7 +223,7 @@ class SimpleTopologyManager(BaseTopologyManager):
         self.unit.router.send_on_txid(
             self.networking_txid,
             json.dumps({
-                "message_type": MessageType.TOPOLOGY.name,
+                "message_type": MessageType.Topology.name,
                 "payload": payload_dict,
             }).encode(),
             start_time,

@@ -1,7 +1,9 @@
 from pydantic import BaseModel, model_validator, ConfigDict, Field
+import json
 import time
 import logging
 from functools import cached_property
+from pathlib import Path
 from typing import *
 
 from sim_env.base import *
@@ -16,28 +18,28 @@ BLUE_SPAWN_POSITION = (118.4, 25.5, 1000.0)
 FREQ_RANGES = [
     FrequencyRange(
         name="LINK11_HF", freq_min=2e6, freq_max=29.9999e6,
-        protocol_type=ProtocolType.LINK11, split_interval=1e5, n_split=64
+        protocol_type=ProtocolType.Link11, split_interval=1e5, n_split=64
     ),
     FrequencyRange(
         name="LINK11_UHF", freq_min=225e6, freq_max=399.975e6,
-        protocol_type=ProtocolType.LINK11, split_interval=1e6, n_split=64
+        protocol_type=ProtocolType.Link11, split_interval=1e6, n_split=64
     ),
     FrequencyRange(
         name="LINK16_UHF", freq_min=960e6, freq_max=1215e6,
-        protocol_type=ProtocolType.LINK16, split_interval=3e6, n_split=64
+        protocol_type=ProtocolType.Link16, split_interval=3e6, n_split=64
     ),
 ]
 
 NETWORKING_FREQ_BANDS = {
-    Team.RED: FrequencyBand.from_midpoint(29_700_000, 100_000),
-    Team.BLUE: FrequencyBand.from_midpoint(29_850_000, 100_000),
+    Team.Red: FrequencyBand.from_midpoint(29_700_000, 100_000),
+    Team.Blue: FrequencyBand.from_midpoint(29_850_000, 100_000),
 }
 
 class TeamConfig(BaseModel):
     link_update_interval: float = Field(10.0, description="链路更新间隔")
     heartbeat_interval: float = Field(5.0, description="心跳间隔")
     networking_freq_band: FrequencyBand = Field(
-        default_factory=lambda: NETWORKING_FREQ_BANDS[Team.RED].model_copy(),
+        default_factory=lambda: NETWORKING_FREQ_BANDS[Team.Red].model_copy(),
         description="组网系统工作频段"
     )
     freq_ranges: List[FrequencyRange] = Field(default_factory=lambda: [
@@ -113,6 +115,95 @@ class SimulationConfig(BaseModel):
     enable_protocol_sim: bool = Field(True, description="是否启用协议模拟服务")
     task_assign_address: str = Field("10.10.20.15:9200", description="任务分配服务地址")
     topology_construction_address: str = Field("10.10.20.15:34561", description="拓扑构建服务地址")
+
+    @classmethod
+    def _expand_env_refs(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        data = dict(data)
+        antenna_patterns = data.pop("antenna_patterns", None)
+        if not antenna_patterns:
+            return data
+
+        def expand_radio_patterns(radios: Any) -> Any:
+            if not isinstance(radios, list):
+                return radios
+            expanded = []
+            for radio in radios:
+                if not isinstance(radio, dict):
+                    expanded.append(radio)
+                    continue
+                antenna_pattern = radio.get("antenna_pattern")
+                if not isinstance(antenna_pattern, int):
+                    expanded.append(radio)
+                    continue
+                radio = dict(radio)
+                radio["antenna_pattern"] = antenna_patterns[antenna_pattern]
+                expanded.append(radio)
+            return expanded
+
+        data["radio_transmitters"] = expand_radio_patterns(data.get("radio_transmitters"))
+        data["radio_receivers"] = expand_radio_patterns(data.get("radio_receivers"))
+        return data
+
+    @staticmethod
+    def _compact_env_refs(env_dict: Dict[str, Any]) -> Dict[str, Any]:
+        antenna_patterns = env_dict.get("antenna_patterns", [])
+        if not antenna_patterns:
+            for radios in (env_dict.get("radio_transmitters"), env_dict.get("radio_receivers")):
+                if not isinstance(radios, list):
+                    continue
+                for radio in radios:
+                    if not isinstance(radio, dict):
+                        continue
+                    antenna_pattern = radio.get("antenna_pattern")
+                    if isinstance(antenna_pattern, dict) and antenna_pattern not in antenna_patterns:
+                        antenna_patterns.append(antenna_pattern)
+            env_dict["antenna_patterns"] = antenna_patterns
+        pattern_indices = {
+            json.dumps(pattern, sort_keys=True): index
+            for index, pattern in enumerate(antenna_patterns)
+        }
+        empty_freq_band = {"freq_min": 0, "freq_max": 0}
+        default_attitude = {"roll": 0.0, "pitch": 0.0, "yaw": 0.0}
+
+        def compact_radio(radios: Any) -> None:
+            if not isinstance(radios, list):
+                return
+            for radio in radios:
+                if not isinstance(radio, dict):
+                    continue
+                antenna_pattern = radio.get("antenna_pattern")
+                if isinstance(antenna_pattern, dict):
+                    pattern_key = json.dumps(antenna_pattern, sort_keys=True)
+                    if pattern_key in pattern_indices:
+                        radio["antenna_pattern"] = pattern_indices[pattern_key]
+                if radio.get("freq_band") == empty_freq_band:
+                    radio.pop("freq_band")
+                if radio.get("attitude") == default_attitude:
+                    radio.pop("attitude")
+
+        compact_radio(env_dict.get("radio_transmitters"))
+        compact_radio(env_dict.get("radio_receivers"))
+        return env_dict
+
+    @classmethod
+    def from_env_dict(cls, data: Dict[str, Any]) -> "SimulationConfig":
+        return cls.model_validate(cls._expand_env_refs(data))
+
+    @classmethod
+    def from_env_file(cls, path: str | Path) -> "SimulationConfig":
+        with Path(path).open("r", encoding="utf-8") as file:
+            env_dict = json.load(file)
+        return cls.from_env_dict(env_dict)
+
+    def to_env_dict(self) -> Dict[str, Any]:
+        env_dict = self.model_dump(mode="json", exclude_none=False)
+        return self._compact_env_refs(env_dict)
+
+    def to_env_file(self, path: str | Path) -> None:
+        with Path(path).open("w", encoding="utf-8") as file:
+            json.dump(self.to_env_dict(), file, indent=4, ensure_ascii=False)
 
     @property
     def freq_ranges(self) -> List[FrequencyRange]:

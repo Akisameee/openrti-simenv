@@ -9,16 +9,16 @@ from sim_env.base import *
 from ..utils import NamedEnumMixin
 
 # class CastType(NamedEnumMixin, HLAIntEnumDataType):
-#     UNICAST = 0
-#     MULTICAST = 1
-#     BROADCAST = 2
+#     Unicast = 0
+#     Multicast = 1
+#     Broadcast = 2
 
 class MessageType(NamedEnumMixin, HLAIntEnumDataType):
-    HEARTBEAT = 0
-    ALLEY_POSITION = 1
-    ENEMY_POSITION = 2
-    TASK = 3
-    TOPOLOGY = 4
+    Heartbeat = 0
+    AlleyPosition = 1
+    EnemyPosition = 2
+    Task = 3
+    Topology = 4
 
 class Message(BaseModel):
     _message_type_map: ClassVar[Dict[ProtocolType, str]] = {}
@@ -58,8 +58,8 @@ class Message(BaseModel):
 
 class PassiveReconMessage(Message):
     _message_type_map: ClassVar[Dict[ProtocolType, str]] = {
-        ProtocolType.LINK11: "M.4",
-        ProtocolType.LINK16: "J12.0"
+        ProtocolType.Link11: "M.4",
+        ProtocolType.Link16: "J12.0"
     }
     timestamp: List[float]
     from_uid: List[int]

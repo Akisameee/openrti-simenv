@@ -5,37 +5,33 @@ from .utils import ensure_min_alt
 from ..utils import CylinderRegion
 
 SPAWN_POS = {
-    Team.RED: Position.from_lla(118.6, 25.5, 1000.0),
-    Team.BLUE: Position.from_lla(118.4, 25.5, 1000.0)
+    Team.Red: Position.from_lla(118.6, 25.5, 1000.0),
+    Team.Blue: Position.from_lla(118.4, 25.5, 1000.0)
 }
 
 SPAWN_RADIUS = {
-    Team.RED: 10000.0, Team.BLUE: 10000.0
+    Team.Red: 10000.0, Team.Blue: 10000.0
 }
 
 FREQ_RANGES = [
     FrequencyRange(
         name="LINK11_HF", freq_min=2e6, freq_max=29.9999e6,
-        protocol_type=ProtocolType.LINK11, split_interval=1e5, n_split=64
+        protocol_type=ProtocolType.Link11, split_interval=1e5, n_split=64
     ),
     FrequencyRange(
         name="LINK11_UHF", freq_min=225e6, freq_max=399.975e6,
-        protocol_type=ProtocolType.LINK11, split_interval=1e6, n_split=64
+        protocol_type=ProtocolType.Link11, split_interval=1e6, n_split=64
     ),
     FrequencyRange(
         name="LINK16_UHF", freq_min=960e6, freq_max=1215e6,
-        protocol_type=ProtocolType.LINK16, split_interval=3e6, n_split=64
+        protocol_type=ProtocolType.Link16, split_interval=3e6, n_split=64
     ),
 ]
 
 N_UNITS = {
-    Team.RED: (15, 10, 10, 5),
-    Team.BLUE: (15, 10, 10, 5)
+    Team.Red: (15, 10, 10, 5),
+    Team.Blue: (15, 10, 10, 5)
 }
-
-def default_attitude() -> Dict[str, float]:
-    return Attitude.from_rpy(0.0, 0.0, 0.0).model_dump(mode="json")
-
 
 def omni_pattern() -> Dict[str, Any]:
     return AntennaPatternVariantStruct.omni(
@@ -70,27 +66,23 @@ def get_radio_dicts(
         transmitters.append({
             "host_uid": host_uid,
             "id": radio_id,
-            "freq_band": (
-                networking_freq_band if is_networking else FrequencyBand.empty()
-            ).model_dump(mode="json"),
             "transmitted_power": 5.0 if is_networking else 15.0,
             "modulation_type": (
                 ModulationType.BPSK.name if is_networking else ModulationType.QPSK.name
             ),
-            "attitude": default_attitude(),
-            "antenna_pattern": omni_pattern() if is_networking else beam_pattern(),
+            "antenna_pattern": 0 if is_networking else 1,
         })
+        if is_networking:
+            transmitters[-1]["freq_band"] = networking_freq_band.model_dump(mode="json")
     for index, radio_id in enumerate(rxids):
         is_networking = index == 0
         receivers.append({
             "host_uid": host_uid,
             "id": radio_id,
-            "freq_band": (
-                networking_freq_band if is_networking else FrequencyBand.empty()
-            ).model_dump(mode="json"),
-            "attitude": default_attitude(),
-            "antenna_pattern": omni_pattern() if is_networking else beam_pattern(),
+            "antenna_pattern": 0 if is_networking else 1,
         })
+        if is_networking:
+            receivers[-1]["freq_band"] = networking_freq_band.model_dump(mode="json")
     return txids, rxids, transmitters, receivers
 
 def generate_init_env(
@@ -110,7 +102,7 @@ def generate_init_env(
     team_config_dicts: Dict[str, Dict[str, Any]] = {}
     next_txid = 0
     next_rxid = 0
-    for team in [Team.RED, Team.BLUE]:
+    for team in [Team.Red, Team.Blue]:
         networking_freq_band = NETWORKING_FREQ_BANDS[team].model_copy()
         team_config = {
             "freq_ranges": [freq_range.model_dump(mode="json") for freq_range in freq_ranges],
@@ -137,7 +129,7 @@ def generate_init_env(
         cmd_unit_dict = {
             "uid": uid,
             "team": team.name,
-            "type": UnitType.COMMAND.name,
+            "type": UnitType.Command.name,
             "pose": ensure_min_alt(Pose.from_pos(spawn_pos), min_alt).model_dump(),
             "txids": txids,
             "rxids": rxids,
@@ -153,7 +145,7 @@ def generate_init_env(
         )
         for n_unit, unit_type in zip(
             team_n_units[team],
-            (UnitType.RECON, UnitType.STRIKE, UnitType.JAM, UnitType.COMM)
+            (UnitType.Recon, UnitType.Strike, UnitType.Jam, UnitType.Comm)
         ):
             for idx in range(n_unit):
                 unit_uid = uid + idx
@@ -183,11 +175,11 @@ def generate_init_env(
         cmd_unit_dict["all_tasks"] = [
             {
                 "lifetime": None,
-                "type": "RECON",
+                "type": "Recon",
                 "tid": 0,
                 "target_uid": next(
                     unit_dict for unit_dict in units_dict
-                    if unit_dict["team"] == t.name and unit_dict["type"] == "COMMAND"
+                    if unit_dict["team"] == t.name and unit_dict["type"] == "Command"
                 )["uid"],
                 "position": spawn_pos.model_dump(),
                 "resources": {"recon": 1},
@@ -198,6 +190,7 @@ def generate_init_env(
         "time": 0.0,
         **env_config_kwargs,
         "team_configs": team_config_dicts,
+        "antenna_patterns": [omni_pattern(), beam_pattern()],
         "unit_datas": units_dict,
         "radio_transmitters": radio_transmitter_dicts,
         "radio_receivers": radio_receiver_dicts,

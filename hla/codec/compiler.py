@@ -53,7 +53,7 @@ def _compile_codec(data_type: HLADataTypeClass) -> HLACodec:
     if isinstance(variant_meta, HLAVariantRecordAnnotation):
         alternatives = {
             discriminant: compile_codec(alternative.data_type)
-            for discriminant, alternative in data_type.__hla_alternatives__.items()
+            for discriminant, alternative in variant_meta.alternatives.items()
         }
         return VariantRecordCodec(
             data_type,

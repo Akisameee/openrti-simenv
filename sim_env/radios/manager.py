@@ -106,7 +106,7 @@ class RadioManager:
         signal_rx_gain_db = rx.get_rx_gain(from_unit.pose, to_unit.pose)
 
         # 获取干扰传播路径
-        interf_str = ""
+        # interf_str = ""
         interf_tx_powers_dbm, interf_path_losses_db, interf_rx_gains_db, interf_power_factors = [], [], [], []
         for interf_unit, interf_tx, interf_pending, interf_path in self.iter_interference_paths(
             to_unit, rx, signal_pending
@@ -125,14 +125,14 @@ class RadioManager:
             interf_rx_gains_db.append(interf_rx_gain_db)
             interf_path_losses_db.append(interf_path_loss_db)
             interf_power_factors.append(freq_overlap_ratio * time_overlap_ratio)
-            interf_str += (
-                f"[INTERF {interf_unit.name}] "
-                f"txid: {interf_tx.id}, "
-                f"tx_power: {interf_tx_power_dbm:.3f}(dBm), "
-                f"rx_gain: {interf_rx_gain_db:.3f}(dB), "
-                f"path_loss: {interf_path_loss_db:.3f}(dB), "
-                f"power_factor: {freq_overlap_ratio * time_overlap_ratio:.3f}\n"
-            )
+            # interf_str += (
+            #     f"[INTERF {interf_unit.name}] "
+            #     f"txid: {interf_tx.id}, "
+            #     f"tx_power: {interf_tx_power_dbm:.3f}(dBm), "
+            #     f"rx_gain: {interf_rx_gain_db:.3f}(dB), "
+            #     f"path_loss: {interf_path_loss_db:.3f}(dB), "
+            #     f"power_factor: {freq_overlap_ratio * time_overlap_ratio:.3f}\n"
+            # )
 
         sinr = calculate_sinr_ratio(
             signal_tx_power_dbm=signal_tx_power_dbm,
@@ -144,20 +144,19 @@ class RadioManager:
             interf_path_losses_db=np.array(interf_path_losses_db),
             interf_power_factors=np.array(interf_power_factors),
         )
-            
-        logging.info(
-            "[%s->%s]\n%s"
-            "[SIGNAL] distance: %.3f(m), tx_power: %.3f(dBm), "
-            "rx_gain: %.3f(dB), path_loss: %.3f(dB), sinr: %s",
-            from_unit.name,
-            to_unit.name,
-            interf_str,
-            from_unit.pose.distance(to_unit.pose),
-            signal_tx_power_dbm,
-            signal_rx_gain_db,
-            signal_path_loss_db,
-            sinr,
-        )
+        # logging.info(
+        #     "[%s->%s]\n%s"
+        #     "[SIGNAL] distance: %.3f(m), tx_power: %.3f(dBm), "
+        #     "rx_gain: %.3f(dB), path_loss: %.3f(dB), sinr: %s",
+        #     from_unit.name,
+        #     to_unit.name,
+        #     interf_str,
+        #     from_unit.pose.distance(to_unit.pose),
+        #     signal_tx_power_dbm,
+        #     signal_rx_gain_db,
+        #     signal_path_loss_db,
+        #     sinr,
+        # )
         return sinr
 
     def get_ber(self, modulation_type: "ModulationType", sinr: float) -> float:

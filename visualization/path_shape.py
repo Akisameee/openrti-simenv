@@ -48,12 +48,12 @@ class PathShape:
         if self.is_networking_link:
             opacity = 0.1 + 0.2 * activity
             pygame.draw.line(
-                self.surface, Color.BLACK.with_opacity(opacity),
+                self.surface, Color.Black.with_opacity(opacity),
                 screen_pos_from, screen_pos_to, 1
             )
         else:
             opacity = 0.3 + 0.6 * activity
             pygame.draw.line(
-                self.surface, Color.BLACK.with_opacity(opacity),
+                self.surface, Color.Black.with_opacity(opacity),
                 screen_pos_from, screen_pos_to, 2
             )

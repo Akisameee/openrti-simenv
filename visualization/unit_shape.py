@@ -17,11 +17,11 @@ class UnitShape:
     @property
     def color(self) -> Color:
         if not self.unit_data:
-            return Color.BLACK
+            return Color.Black
         if self.unit_data.alive:
             return TEAM_COLORS[self.unit_data.team]
         else:
-            return Color.GRAY
+            return Color.Gray
 
     @classmethod
     def after_reflect_init(cls, visualizer: 'PygameVisualizer', unit_data: UnitData) -> None:
@@ -54,7 +54,7 @@ class UnitShape:
         end_x = screen_x + arrow_length * math.cos(azimuth)
         end_y = screen_y - arrow_length * math.sin(azimuth)
         pygame.draw.line(
-            surface, Color.BLACK.value,
+            surface, Color.Black.value,
             (screen_x, screen_y), (end_x, end_y), 2
         )
 
@@ -87,7 +87,7 @@ class UnitShape:
         self.draw_shape(self.visualizer.screen, unit_screen_pos)
         if self.unit_data.alive:
             self.draw_yaw(self.visualizer.screen, unit_screen_pos)
-            # if self.unit_data.type != UnitType.JAM:
+            # if self.unit_data.type != UnitType.Jam:
             #     self.draw_range(self.visualizer.screen, unit_screen_pos)
             if self.unit_data in self.visualizer.selected_units:
                 self.draw_selected(self.visualizer.screen, unit_screen_pos)

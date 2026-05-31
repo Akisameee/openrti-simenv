@@ -25,8 +25,8 @@ class GridShape:
         self.bottom_margin = 30  # 底部边距（避免经度标注被遮挡）
         self.right_margin = 10   # 右侧边距（避免纬度标注超出屏幕）
         self.target_line_count = 10 # 目标经纬线数量
-        self.line_color = Color.GRAY
-        self.text_color = Color.BLACK
+        self.line_color = Color.Gray
+        self.text_color = Color.Black
 
     def _get_regular_interval(self, span: float, target_count: int) -> float:
         """计算规整的网格间隔（优先取0.01/0.02/0.05/0.1/0.2等易读值）"""

@@ -1,5 +1,3 @@
-import json
-
 from .base import *
 from sim_env.geos import AsterGDEMQuerier
 
@@ -9,6 +7,6 @@ def ensure_min_alt(position: Position, min_altitude: float) -> Position:
     return position
 
 def get_env(name: str) -> Dict[str, Any]:
-    with open(f"sim_env/configs/init_envs/{name}.json", "r") as f:
-        env_dict = json.load(f)
-    return env_dict
+    return SimulationConfig.from_env_file(
+        f"sim_env/configs/init_envs/{name}.json"
+    ).model_dump(exclude_none=False)

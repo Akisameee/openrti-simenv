@@ -16,20 +16,20 @@ from ..mobility import Pose
 
 class UnitType(NamedEnumMixin, HLAIntEnumDataType):
     """单元类型枚举"""
-    BASE = 1
-    COMM = 2
-    JAM = 3
-    RECON = 4
-    STRIKE = 5
-    COMMAND = 6
+    Base = 1
+    Comm = 2
+    Jam = 3
+    Recon = 4
+    Strike = 5
+    Command = 6
 
 class UnitState(NamedEnumMixin, HLAIntEnumDataType):
     """单元状态枚举"""
-    IDLE = 0
-    MOVING = 1
+    Idle = 0
+    Moving = 1
     RTB = 2
-    EXECUTING = 3
-    DESTROYED = 4
+    Executing = 3
+    Destroyed = 4
 
 RadioIds = HLAvariableArray[HLAinteger32BE]
 
@@ -53,17 +53,17 @@ class UnitData(HLAObject, meta_field=HLAObjectClassAnnotation()):
         UnitType,
         order="Receive",
         semantics="节点类型"
-    )] = Field(default=UnitType.BASE)
+    )] = Field(default=UnitType.Base)
     state: Annotated[UnitState, HLAAttributeAnnotation(
         UnitState,
         order="Receive",
         semantics="节点状态"
-    )] = Field(default=UnitState.IDLE)
+    )] = Field(default=UnitState.Idle)
     protocol_type: Annotated[ProtocolType, HLAAttributeAnnotation(
         ProtocolType,
         order="Receive",
         semantics="链路协议类型"
-    )] = Field(default=ProtocolType.BASE)
+    )] = Field(default=ProtocolType.Base)
     pose: Annotated[Pose, HLAAttributeAnnotation(
         Pose,
         order="Receive",
@@ -96,4 +96,4 @@ class UnitData(HLAObject, meta_field=HLAObjectClassAnnotation()):
 
     @property
     def alive(self) -> bool:
-        return self.state != UnitState.DESTROYED
+        return self.state != UnitState.Destroyed

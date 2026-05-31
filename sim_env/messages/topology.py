@@ -9,11 +9,11 @@ from ..radios.base import FrequencyBand
 
 class HeartbeatMessage(Message):
     _message_type_map: ClassVar[Dict[ProtocolType, str]] = {
-        ProtocolType.BASE: "HEARTBEAT",
-        ProtocolType.UNKNOWN: "HEARTBEAT",
-        ProtocolType.LINK11: "HEARTBEAT",
-        ProtocolType.LINK16: "HEARTBEAT",
-        ProtocolType.CONVERTER: "HEARTBEAT",
+        ProtocolType.Base: "Heartbeat",
+        ProtocolType.Unknown: "Heartbeat",
+        ProtocolType.Link11: "Heartbeat",
+        ProtocolType.Link16: "Heartbeat",
+        ProtocolType.Converter: "Heartbeat",
     }
     from_uid: int
     lon: float
@@ -43,11 +43,11 @@ class TopologyLink(BaseModel):
 
 class TopologyMessage(Message):
     _message_type_map: ClassVar[Dict[ProtocolType, str]] = {
-        ProtocolType.BASE: "TOPOLOGY",
-        ProtocolType.UNKNOWN: "TOPOLOGY",
-        ProtocolType.LINK11: "TOPOLOGY",
-        ProtocolType.LINK16: "TOPOLOGY",
-        ProtocolType.CONVERTER: "TOPOLOGY",
+        ProtocolType.Base: "Topology",
+        ProtocolType.Unknown: "Topology",
+        ProtocolType.Link11: "Topology",
+        ProtocolType.Link16: "Topology",
+        ProtocolType.Converter: "Topology",
     }
     topology: Dict[int, List[TopologyLink]] = Field(default_factory=dict)
 

@@ -21,13 +21,13 @@ from ..interactions import ReceiveSignal
 
 class BaseUnit:
     """基础单元类"""
-    type: UnitType = UnitType.BASE
-    protocol_type: ProtocolType = ProtocolType.BASE
+    type: UnitType = UnitType.Base
+    protocol_type: ProtocolType = ProtocolType.Base
     available_task_types: List[TaskType] = [
-        TaskType.MOVE,
-        TaskType.RECON,
-        TaskType.STRIKE,
-        TaskType.JAM
+        TaskType.Move,
+        TaskType.Recon,
+        TaskType.Strike,
+        TaskType.Jam
     ]
     _registry: Dict[UnitType, Type["BaseUnit"]] = {}
 
@@ -84,7 +84,7 @@ class BaseUnit:
     @property
     def alive(self) -> bool:
         """是否存活"""
-        return self.hp > 0 and self.state != UnitState.DESTROYED
+        return self.hp > 0 and self.state != UnitState.Destroyed
     
     @property
     def current_task(self) -> Optional[Task]:
@@ -152,7 +152,7 @@ class BaseUnit:
         return self.data.state
 
     def set_state(self, new_state: UnitState):
-        if self.data.state == UnitState.DESTROYED:
+        if self.data.state == UnitState.Destroyed:
             print(f"{self.data.name} 已被摧毁, 状态转换失败")
             return
         old_state = self.data.state
@@ -176,14 +176,14 @@ class BaseUnit:
     #         self._handle_mobility_update()
     #         yield self.federate.timeout(self.federate.config.update_interval)
 
-    #     self.state = UnitState.DESTROYED
+    #     self.state = UnitState.Destroyed
     #     self.logger.info(f"{self.name} 已被摧毁")
 
     def update(self) -> None:
         if self.step_handler: self.step_handler()
         else: self.step_idle()
         if not self.alive:
-            self.set_state(UnitState.DESTROYED)
+            self.set_state(UnitState.Destroyed)
             logging.info("%s 已被摧毁", self.data.name)
         timestep = int(self.federate.time / self.config.update_interval)
         if timestep % self.heartbeat_count == self.data.uid % self.heartbeat_count:
@@ -193,13 +193,13 @@ class BaseUnit:
     def get_switch_state(self) -> UnitState:
         """切换状态"""
         if self.check_enter_moving(self.state):
-            return UnitState.MOVING
+            return UnitState.Moving
         if self.check_enter_executing(self.state):
-            return UnitState.EXECUTING
+            return UnitState.Executing
         # if self.check_enter_rtb(self.state):
         #     return UnitState.RTB
         else:
-            return UnitState.IDLE
+            return UnitState.Idle
 
     # --- IDLE 状态 ---
     def on_enter_idle(self, old_state: UnitState):
@@ -225,7 +225,7 @@ class BaseUnit:
 
     # --- RTB 状态 ---
     def check_enter_rtb(self, old_state: UnitState) -> bool:
-        return self.type != UnitType.COMMAND and \
+        return self.type != UnitType.Command and \
             self.command_uid not in self.networking_alley_uids and \
             self.command_uid in self.allies_pos
 
@@ -262,7 +262,7 @@ class BaseUnit:
 
     # --- DESTROYED 状态 ---
     def on_enter_destroyed(self, old_state: UnitState):
-        if old_state == UnitState.DESTROYED:
+        if old_state == UnitState.Destroyed:
             return
         for record in self.records:
             record.destroy()
@@ -328,7 +328,7 @@ class BaseUnit:
         self.router.send_on_txid(
             self.topology_manager.networking_txid,
             json.dumps({
-                "message_type": MessageType.HEARTBEAT.name,
+                "message_type": MessageType.Heartbeat.name,
                 "payload": heartbeat_message.model_dump(mode="json"),
             }).encode(),
             start_time,
@@ -353,14 +353,14 @@ class BaseUnit:
         message_type = MessageType[payload["message_type"]]
         sender = self.federate.unit_datas.uid_map[packet.from_uid]
         protocol_type = sender.protocol_type if sender is not None else self.data.protocol_type
-        if message_type == MessageType.HEARTBEAT:
+        if message_type == MessageType.Heartbeat:
             heartbeat_message = self.topology_manager.heartbeat_message_cls.from_payload(
                 protocol_type,
                 "",
                 payload["payload"]
             )
             self.topology_manager.on_receive_heartbeat(heartbeat_message)
-        elif message_type == MessageType.TOPOLOGY:
+        elif message_type == MessageType.Topology:
             if sender is not None and sender.team != self.data.team:
                 return
             topology_message = self.topology_manager.topology_message_cls.from_payload(
@@ -476,7 +476,7 @@ class BaseUnit:
     #         alt=message.alt
     #     )
 
-    #     if self.state == UnitState.EXECUTING and self.current_task:
+    #     if self.state == UnitState.Executing and self.current_task:
     #         if self.current_task.target_uid == message.from_uid:
     #             self.current_task.__dict__["position"] = enemy_position
     #             self.current_route.update_target(enemy_position)
@@ -508,7 +508,7 @@ class BaseUnit:
 
     # def handle_task_message(self, packet: Packet) -> None:
     #     """处理命令消息"""
-    #     assert packet.message_type == MessageType.TASK
+    #     assert packet.message_type == MessageType.Task
     #     assert isinstance(packet.message, TaskMessage)
     #     if packet.message.exec_uid == self.uid:
     #         if packet.message.tid in [task.tid for task in self.tasks]:
@@ -539,7 +539,7 @@ class BaseUnit:
     #             )
     #         )
     #         self.tasks.add(task)
-    #         self.state = UnitState.EXECUTING
+    #         self.state = UnitState.Executing
     #     else:
     #         self.relay_packet(packet)
     
@@ -561,7 +561,7 @@ class BaseUnit:
     #         return
     #     if packet.message_type == MessageType.POSITION:
     #         self.handle_position_message(packet)
-    #     elif packet.message_type == MessageType.TASK:
+    #     elif packet.message_type == MessageType.Task:
     #         self.handle_task_message(packet)
     #     else:
     #         raise ValueError(f"无效的消息类型: {packet.message_type}")
@@ -573,17 +573,17 @@ class BaseUnit:
     #         self.action(packet)
 
     # def set_destroyed(self) -> None:
-    #     self.state = UnitState.DESTROYED
+    #     self.state = UnitState.Destroyed
     
     # def set_idle(self) -> None:
-    #     self.state = UnitState.IDLE
+    #     self.state = UnitState.Idle
 
     # def remove(self) -> None:
-    #     self.state = UnitState.DESTROYED
+    #     self.state = UnitState.Destroyed
     #     if self.uid in self.env.team_graphs[self.team]:
     #         self.env.team_graphs[self.team].remove_node(self.uid)
     #     del self.env.units[self.uid]
-    #     if self.type == UnitType.COMMAND:
+    #     if self.type == UnitType.Command:
     #         del self.env.command_units[self.team]
     
     # def to_dict(self, mode: Literal["full", "minimal"] = "full") -> dict[str, Any]:
