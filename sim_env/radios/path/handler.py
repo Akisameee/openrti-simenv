@@ -9,7 +9,7 @@ from hla import HLAFederate
 
 from .base import RadioPath, RadioPathKey, RadioRxPathKey
 from ..base import FrequencyBand
-from ..frequency_index import FrequencyTileIndex
+from ..utils import FrequencyTileIndex
 from ..utils import contains_identity, remove_identity
 from ...utils import LRUContainer
 

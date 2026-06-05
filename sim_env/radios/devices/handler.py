@@ -20,7 +20,7 @@ from rti1516e import AttributeHandle, ObjectInstanceHandle
 
 from hla import HLAFederate
 from .base import EmbeddedRadioDevice
-from ..frequency_index import FrequencyTileIndex
+from ..utils import FrequencyTileIndex
 from ..utils import remove_identity
 
 if TYPE_CHECKING:

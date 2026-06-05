@@ -154,7 +154,7 @@ class TransmitFederate(HLAFederate):
             self._process_ready_radio_signals()
             target_time = min(
                 self.time + self.config.update_interval,
-                self.radio_signals.next_signal_end_time or float("inf"),
+                self.radio_signals.next_end_time or float("inf"),
             )
             if target_time > self.config.max_run_time:
                 break

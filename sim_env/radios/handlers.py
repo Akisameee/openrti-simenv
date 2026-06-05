@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import heapq
 from typing import TYPE_CHECKING, Iterable, Iterator
 
-from .frequency_index import FrequencyTileIndex
+from .utils import FrequencyTileIndex
 
 if TYPE_CHECKING:
     from ..interactions import RadioSignal
@@ -108,7 +108,7 @@ class RadioSignalHandler:
         heapq.heappush(self.start_heap, (pending.start_time, id(pending), pending))
 
     @property
-    def next_signal_end_time(self) -> float | None:
+    def next_end_time(self) -> float | None:
         if self.next_emit_idx >= len(self.pending_by_end):
             return None
         return self.pending_by_end[self.next_emit_idx].end_time
