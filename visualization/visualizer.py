@@ -27,6 +27,7 @@ from visualization.unit_shape import *
 from visualization.path_shape import *
 from visualization.grids import *
 from visualization.contours import *
+from visualization.interface import InterfacePanel
 from visualization.utils import blit_midleft, blit_topright
 
 
@@ -55,6 +56,9 @@ class PygameVisualizer(MonitorFederate):
         self.large_font = pygame.font.SysFont('Arial', 32)
         self.pause_indicator_shape = PlayTriangleShape()
         self.termination_indicator_shape = StopSquareShape()
+        self.interface_panel = InterfacePanel(self)
+        self.entities_surface = pygame.Surface((width, height))
+        self.scene_surface = pygame.Surface((width, height))
 
         # 坐标转换参数
         lon_center = sum(unit_data.pose.lon for unit_data in config.unit_datas) / len(config.unit_datas)
@@ -111,32 +115,40 @@ class PygameVisualizer(MonitorFederate):
 
         # 上次更新时间
         self.last_update_time = 0
-        self.last_window_params = self.window_params
-        self.drag_dirty = True
+        self.last_offset_x = self.offset_x
+        self.last_offset_y = self.offset_y
+        self.last_scale = self.scale
+        # 底图脏状态由拖动/缩放细分，等高线会根据二者选择增量绘制策略
+        self.drag_dirty = False
         self.zoom_dirty = True
+        # 单位和传播路径层
+        self.entities_dirty = True
+        # 选择框、状态文本和暂停/终止图标层
         self.overlay_dirty = True
 
         pygame.display.update()
 
     @property
-    def view_dirty(self) -> bool:
+    def underlay_dirty(self) -> bool:
         return self.drag_dirty or self.zoom_dirty
 
-    @property
-    def frame_dirty(self) -> bool:
-        return self.view_dirty or self.overlay_dirty or self.has_active_path_flash()
-
-    @property
-    def window_params(self) -> Tuple[float, float, float]:
-        return self.offset_x, self.offset_y, self.scale
+    @underlay_dirty.setter
+    def underlay_dirty(self, value: bool) -> None:
+        self.drag_dirty = value
+        self.zoom_dirty = value
 
     @property
     def dx(self) -> float:
-        return self.offset_x - self.last_window_params[0]
+        return self.offset_x - self.last_offset_x
 
     @property
     def dy(self) -> float:
-        return self.offset_y - self.last_window_params[1]
+        return self.offset_y - self.last_offset_y
+
+    def commit_view_state(self) -> None:
+        self.last_offset_x = self.offset_x
+        self.last_offset_y = self.offset_y
+        self.last_scale = self.scale
 
     def ll_to_screen(self, lon: float, lat: float) -> Tuple[int, int]:
         """将经纬度坐标投影到屏幕坐标"""
@@ -300,6 +312,8 @@ class PygameVisualizer(MonitorFederate):
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 return False
+            if self.interface_panel.handle_event(event):
+                continue
             elif event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     return False
@@ -503,64 +517,71 @@ class PygameVisualizer(MonitorFederate):
             if path_shape:
                 path_shape.flash(flash_until)
                 self.last_path_flash_until = max(self.last_path_flash_until, flash_until)
-        self.overlay_dirty = True
+        self.entities_dirty = True
 
     def has_active_path_flash(self) -> bool:
         return time.monotonic() < self.last_path_flash_until
 
     def render(self) -> None:
         """渲染一帧"""
-        current_window_params = self.window_params
-        if current_window_params != self.last_window_params:
-            if current_window_params[2] != self.last_window_params[2]:
-                self.zoom_dirty = True
-            else:
-                self.drag_dirty = True
+        self.interface_panel.update()
+        if self.has_active_path_flash():
+            self.entities_dirty = True
+        updated = False
 
-        if not self.frame_dirty:
-            return
+        if self.underlay_dirty:
+            self.screen.fill(Color.White.value)
+            # 绘制等高线
+            self.contour_shape.draw()
+            # 绘制网格背景
+            self.grid_shape.draw()
+            self.underlay_dirty = False
+            self.entities_dirty = True
+            self.commit_view_state()
 
-        # 清屏
-        self.screen.fill(Color.White.value)
+        if self.entities_dirty:
+            self.screen.fill(Color.White.value)
+            self.contour_shape.draw()
+            self.grid_shape.draw()
+            # 绘制所有传播路径
+            self.path_surface.fill((0, 0, 0, 0))
+            for path_shape in self.path_shapes.values():
+                try: path_shape.draw()
+                except: pass
+            self.screen.blit(self.path_surface, (0, 0))
+            # 绘制所有单位
+            for unit_shape in self.unit_shapes.values():
+                try: unit_shape.draw()
+                except Exception as e: logging.error(e)
+            self.entities_surface.blit(self.screen, (0, 0))
+            self.entities_dirty = False
+            self.overlay_dirty = True
 
-        # 绘制等高线
-        self.contour_shape.draw()
-        # 绘制网格背景
-        self.grid_shape.draw()
+        if self.overlay_dirty:
+            self.screen.blit(self.entities_surface, (0, 0))
+            self.draw_selection_box()
+            self.draw_legend()
+            self.draw_simulation_info()
+            if self.terminated:
+                self.draw_termination_indicator()
+            elif self.paused:
+                self.draw_pause_indicator()
+            self.scene_surface.blit(self.screen, (0, 0))
+            self.overlay_dirty = False
+            self.interface_panel.dirty = True
+            updated = True
 
-        # 绘制所有传播路径
-        self.path_surface.fill((0, 0, 0, 0))
-        for path_shape in self.path_shapes.values():
-            try: path_shape.draw()
-            except: pass
-        self.screen.blit(self.path_surface, (0, 0))
-        # 绘制所有单位
-        for unit_shape in self.unit_shapes.values():
-            try: unit_shape.draw()
-            except Exception as e: logging.error(e)
+        if self.interface_panel.dirty:
+            self.screen.blit(self.scene_surface, (0, 0))
+            self.interface_panel.draw(self.screen)
+            updated = True
 
-        # 绘制选择框（如果正在拖拽）
-        self.draw_selection_box()
-
-        # 绘制UI元素
-        self.draw_legend()
-        self.draw_simulation_info()
-
-        if self.terminated:
-            self.draw_termination_indicator()
-        elif self.paused:
-            self.draw_pause_indicator()
-
-        # 更新显示
-        self.overlay_dirty = False
-        self.drag_dirty = False
-        self.zoom_dirty = False
-        self.last_window_params = current_window_params
-        pygame.display.update()
+        if updated:
+            pygame.display.update()
 
     def reflectAttributeValues(self, *args, **kwargs) -> None:
         super().reflectAttributeValues(*args, **kwargs)
-        self.overlay_dirty = True
+        self.entities_dirty = True
 
     def timeAdvanceGrant(self, time: float) -> None:
         super().timeAdvanceGrant(time)
@@ -573,12 +594,12 @@ class PygameVisualizer(MonitorFederate):
     def add_unit(self, data: UnitData):
         super().add_unit(data)
         UnitShape.after_reflect_init(self, data)
-        self.overlay_dirty = True
+        self.entities_dirty = True
 
     def add_radio_path(self, data: RadioPath):
         super().add_radio_path(data)
         PathShape.after_reflect_init(self, data)
-        self.overlay_dirty = True
+        self.entities_dirty = True
 
     def _rti_register(self) -> None:
         super()._rti_register()
@@ -592,9 +613,7 @@ class PygameVisualizer(MonitorFederate):
         try:
             while not self.terminated and any(f.process.is_alive() for f in self.federates.values()):
                 self.evoke_all_callbacks()
-                if self.paused:
-                    time.sleep(1.0 / self.fps)
-                else:
+                if not self.paused:
                     if self.time_granted:
                         target_time = self.time + self.config.update_interval
                         if self.speed_monitor.wait_for_speed_limit(

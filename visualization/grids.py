@@ -46,7 +46,7 @@ class GridShape:
     
     def draw(self) -> None:
         """绘制适配缩放的经纬网格"""
-        if not self.visualizer.view_dirty:
+        if not self.visualizer.underlay_dirty:
             self.visualizer.screen.blit(self.surface, (0, 0))
             return 
         
