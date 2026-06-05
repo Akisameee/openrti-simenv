@@ -44,7 +44,7 @@ class UnitDataFederateProtocol(Protocol):
     units: Dict[int, "BaseUnit"]
 
 
-class SetWaypointRequest(HLAInteraction, meta_field=HLAInteractionClassAnnotation(order="Receive")):
+class SetWaypoint(HLAInteraction, meta_field=HLAInteractionClassAnnotation(order="Receive")):
     uids: Annotated[List[int], HLAParameterAnnotation(HLAvariableArray[HLAinteger32BE])]
     waypoint: Annotated[Position, HLAParameterAnnotation(Position)]
     @classmethod
@@ -64,7 +64,7 @@ class SetWaypointRequest(HLAInteraction, meta_field=HLAInteractionClassAnnotatio
         if uids: logging.info("设置路径点: %s -> %s", uids, instance.waypoint)
 
 
-class AddWaypointRequest(HLAInteraction, meta_field=HLAInteractionClassAnnotation(order="Receive")):
+class AddWaypoint(HLAInteraction, meta_field=HLAInteractionClassAnnotation(order="Receive")):
     uids: Annotated[List[int], HLAParameterAnnotation(HLAvariableArray[HLAinteger32BE])]
     waypoint: Annotated[Position, HLAParameterAnnotation(Position)]
     @classmethod

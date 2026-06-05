@@ -24,7 +24,7 @@ from .radios import (
 from .units import UnitData, UnitDataHandler
 
 if TYPE_CHECKING:
-    from .configs import SimulationConfig
+    from .schemas import SimulationConfig
 
 
 class TransmitFederate(HLAFederate):

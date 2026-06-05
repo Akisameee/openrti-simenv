@@ -46,7 +46,7 @@ from .frequency import (
 )
 
 def numba_warm_up() -> None:
-    from ..configs import SimulationConfig
+    from ..schemas import SimulationConfig
     from ..geos import AsterGDEMQuerier
     from ..mobility import Position
     from .core import calculate_ber, calculate_success_probability

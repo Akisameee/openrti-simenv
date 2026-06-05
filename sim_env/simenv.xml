@@ -497,7 +497,7 @@
                 <order>TimeStamp</order>
             </interactionClass>
             <interactionClass>
-                <name>SetWaypointRequest</name>
+                <name>SetWaypoint</name>
                 <sharing>PublishSubscribe</sharing>
                 <transportation>HLAreliable</transportation>
                 <order>Receive</order>
@@ -511,7 +511,7 @@
                 </parameter>
             </interactionClass>
             <interactionClass>
-                <name>AddWaypointRequest</name>
+                <name>AddWaypoint</name>
                 <sharing>PublishSubscribe</sharing>
                 <transportation>HLAreliable</transportation>
                 <order>Receive</order>

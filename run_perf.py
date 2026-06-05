@@ -4,7 +4,7 @@ import time
 from pathlib import Path
 
 from hla import FOMRegistry
-from sim_env.configs import SimulationConfig, get_env
+from sim_env.schemas import PlayRequest, SimulationConfig, TerminateRequest
 from sim_env.monitor_federate import MonitorFederate
 from tests.cprofile_profiler import (
     install_multiprocess_cprofile,
@@ -17,7 +17,7 @@ class PerfMonitorFederate(MonitorFederate):
     def _run(self) -> None:
         self.initialize()
         self.wait_sync_point("InitComplete")
-        self.play()
+        self.play(PlayRequest())
 
         run_until = self.config.max_run_time
         while any(f.process.is_alive() for f in self.federates.values()) and self.time < run_until:
@@ -25,7 +25,7 @@ class PerfMonitorFederate(MonitorFederate):
             target_time = min(self.time + self.config.update_interval, run_until)
             self.time_advance(target_time)
 
-        self.terminate()
+        self.terminate(TerminateRequest())
         deadline = time.time() + 10.0
         while any(f.process.is_alive() for f in self.federates.values()) and time.time() < deadline:
             self.evoke_all_callbacks()
@@ -64,7 +64,7 @@ def main() -> None:
     )
 
     FOMRegistry.generate_xml(args.fom_path)
-    config = SimulationConfig(**get_env(args.env))
+    config = SimulationConfig.from_env_file(f"resources/init_envs/{args.env}.json")
     config.max_run_time = args.time
 
     monitor = PerfMonitorFederate(

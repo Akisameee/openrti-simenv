@@ -1,6 +1,5 @@
 from pydantic import BaseModel, model_validator, ConfigDict, Field
 import json
-import time
 import logging
 from functools import cached_property
 from pathlib import Path
@@ -11,9 +10,6 @@ from sim_env.units import *
 from sim_env.mobility import *
 from sim_env.radios import *
 from sim_env.radios import FrequencyBand, FrequencyRange
-
-RED_SPAWN_POSITION = (118.6, 25.5, 1000.0)
-BLUE_SPAWN_POSITION = (118.4, 25.5, 1000.0)
 
 FREQ_RANGES = [
     FrequencyRange(
@@ -111,6 +107,8 @@ class SimulationConfig(BaseModel):
     
     federation_name: str = Field("SimEnv", description="联邦名称")
     rtinode_address: str = Field("rti://127.0.0.1:14321", description="RTI 节点地址")
+    fom_path: str = Field("./sim_env/simenv.xml", description="FOM 文件路径")
+    auto_start: bool = Field(False, description="初始化后是否自动开始运行")
     protocol_sim_address: str = Field("10.10.20.15:9000", description="协议模拟服务地址")
     enable_protocol_sim: bool = Field(True, description="是否启用协议模拟服务")
     task_assign_address: str = Field("10.10.20.15:9200", description="任务分配服务地址")

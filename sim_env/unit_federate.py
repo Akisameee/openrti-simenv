@@ -16,7 +16,7 @@ import multiprocessing
 from multiprocessing.synchronize import Event as MPEvent
 from typing import TYPE_CHECKING, Dict, List, Set, Tuple, Optional, Union
 if TYPE_CHECKING:
-    from .configs import SimulationConfig
+    from .schemas import SimulationConfig
 
 from hla import HLAFederate
 from .units import UnitData, UnitDataHandler, BaseUnit
@@ -28,8 +28,8 @@ from .radios import (
 )
 from .interactions import (
     TerminationEvent,
-    SetWaypointRequest,
-    AddWaypointRequest,
+    SetWaypoint,
+    AddWaypoint,
     ArrivedTarget,
     RadioSignal,
     ReceiveSignal
@@ -139,10 +139,10 @@ class UnitFederate(HLAFederate):
         
         self.register_interaction(TerminationEvent, publish=False, subscribe=True)
         self.bind_receive_interaction(TerminationEvent, TerminationEvent.on_receive)
-        self.register_interaction(SetWaypointRequest, publish=False, subscribe=True)
-        self.bind_receive_interaction(SetWaypointRequest, SetWaypointRequest.on_receive)
-        self.register_interaction(AddWaypointRequest, publish=False, subscribe=True)
-        self.bind_receive_interaction(AddWaypointRequest, AddWaypointRequest.on_receive)
+        self.register_interaction(SetWaypoint, publish=False, subscribe=True)
+        self.bind_receive_interaction(SetWaypoint, SetWaypoint.on_receive)
+        self.register_interaction(AddWaypoint, publish=False, subscribe=True)
+        self.bind_receive_interaction(AddWaypoint, AddWaypoint.on_receive)
         self.register_interaction(ArrivedTarget, publish=False, subscribe=True)
         self.bind_receive_interaction(ArrivedTarget, ArrivedTarget.on_receive)
 

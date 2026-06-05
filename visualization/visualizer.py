@@ -14,7 +14,14 @@ from sim_env.mobility import *
 from sim_env.units import *
 from sim_env.radios import RadioPath, RadioPathHandler
 from sim_env.geos import LLBBox
-from sim_env.configs import SimulationConfig
+from sim_env.schemas import (
+    AddWaypointRequest,
+    PauseRequest,
+    PlayRequest,
+    SetWaypointRequest,
+    SimulationConfig,
+    TerminateRequest,
+)
 from visualization.base import *
 from visualization.unit_shape import *
 from visualization.path_shape import *
@@ -304,8 +311,8 @@ class PygameVisualizer(MonitorFederate):
                     self.camera_follow = False
                     self.overlay_dirty = True
                 elif event.key == pygame.K_SPACE:
-                    if self.paused: self.play()
-                    else: self.pause()
+                    if self.paused: self.play(PlayRequest())
+                    else: self.pause(PauseRequest())
                     self.overlay_dirty = True
 
             elif event.type == pygame.MOUSEBUTTONDOWN:
@@ -410,9 +417,15 @@ class PygameVisualizer(MonitorFederate):
             target_lon, target_lat, alt
         )
         if (pygame.key.get_mods() & pygame.KMOD_CTRL):
-            self.add_waypoint([data.uid for data in self.selected_units], target_position)
+            self.add_waypoint(AddWaypointRequest(
+                uids=[data.uid for data in self.selected_units],
+                waypoint=target_position,
+            ))
         else:
-            self.set_waypoint([data.uid for data in self.selected_units], target_position)
+            self.set_waypoint(SetWaypointRequest(
+                uids=[data.uid for data in self.selected_units],
+                waypoint=target_position,
+            ))
 
     def drag_map(self, current_pos: Tuple[int, int]) -> None:
         """拖拽地图移动"""
@@ -553,8 +566,8 @@ class PygameVisualizer(MonitorFederate):
         super().timeAdvanceGrant(time)
         self.overlay_dirty = True
 
-    def terminate(self) -> None:
-        super().terminate()
+    def terminate(self, request: TerminateRequest) -> None:
+        super().terminate(request)
         self.overlay_dirty = True
 
     def add_unit(self, data: UnitData):
@@ -591,7 +604,7 @@ class PygameVisualizer(MonitorFederate):
                             self.time_advance(target_time, wait=False)
 
                 running = self.handle_events()
-                if not running: self.terminate()
+                if not running: self.terminate(TerminateRequest())
 
                 self.render()
                 self.clock.tick(self.fps)

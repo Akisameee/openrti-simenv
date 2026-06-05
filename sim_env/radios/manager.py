@@ -3,7 +3,7 @@ import random
 from functools import lru_cache
 from typing import TYPE_CHECKING, Dict, Iterator, List, Optional, Tuple
 if TYPE_CHECKING:
-    from ..configs import SimulationConfig
+    from ..schemas import SimulationConfig
     from ..units.base import UnitData
     from ..interactions import RadioSignal
     from .base import FrequencyBand, ModulationType

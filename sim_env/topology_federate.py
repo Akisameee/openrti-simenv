@@ -23,7 +23,7 @@ from .radios.path import RadioPathKey
 from .units import UnitData, UnitDataHandler
 
 if TYPE_CHECKING:
-    from .configs import SimulationConfig
+    from .schemas import SimulationConfig
 
 
 class TopologyFederate(HLAFederate):

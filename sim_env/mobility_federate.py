@@ -16,7 +16,7 @@ import multiprocessing
 from multiprocessing.synchronize import Event as MPEvent
 from typing import TYPE_CHECKING, Dict, List, Set, Tuple, Optional, Callable
 if TYPE_CHECKING:
-    from .configs import SimulationConfig
+    from .schemas import SimulationConfig
 
 from hla import HLAFederate
 from .units.base import UnitData

@@ -17,13 +17,21 @@ from typing import Deque, Dict, List, Tuple, Set, Any, Optional, Type
 
 from hla import HLAFederate
 from .interactions import (
-    SetWaypointRequest,
-    AddWaypointRequest,
+    SetWaypoint,
+    AddWaypoint,
     RadioSignal,
 )
 from .base import Team
-from .mobility import Pose
-from .configs import SimulationConfig
+from .schemas import (
+    AddWaypointRequest,
+    EmitSignalRequest,
+    PauseRequest,
+    PlayRequest,
+    SetSpeedLimitRequest,
+    SetWaypointRequest,
+    SimulationConfig,
+    TerminateRequest,
+)
 from .units import UnitData, UnitType, UnitDataHandler
 from .radios import (
     RadioPath,
@@ -198,41 +206,50 @@ class MonitorFederate(HLAFederate):
         if not self.paused:
             self.speed_monitor.sample(self.time)
 
-    def play(self) -> None:
+    def play(self, request: PlayRequest) -> None:
         if self.paused:
             self.paused = False
             self.speed_monitor.resume(self.time)
             logging.info("仿真环境开始运行")
 
-    def pause(self) -> None:
+    def pause(self, request: PauseRequest) -> None:
         if not self.paused:
             self.paused = True
             self.speed_monitor.pause()
             logging.info("仿真环境暂停运行")
 
-    def set_speed_limit(self, speed_limit: Optional[float]) -> None:
-        self.speed_monitor.set_speed_limit(speed_limit)
+    def set_speed_limit(self, request: SetSpeedLimitRequest) -> None:
+        self.speed_monitor.set_speed_limit(request.speed_limit)
 
-    def terminate(self) -> None:
+    def terminate(self, request: TerminateRequest) -> None:
         if not self.terminated:
             self.terminated = True
             self.stop_event.set()
 
-    def set_waypoint(self, uids: List[int], waypoint: Pose) -> None:
-        interaction = SetWaypointRequest(
-            uids=uids,
-            waypoint=waypoint
+    def set_waypoint(self, request: SetWaypointRequest) -> None:
+        interaction = SetWaypoint(
+            uids=request.uids,
+            waypoint=request.waypoint
         )
         self.send(interaction)
 
-    def add_waypoint(self, uids: List[int], waypoint: Pose) -> None:
-        interaction = AddWaypointRequest(
-            uids=uids,
-            waypoint=waypoint
+    def add_waypoint(self, request: AddWaypointRequest) -> None:
+        interaction = AddWaypoint(
+            uids=request.uids,
+            waypoint=request.waypoint
         )
         self.send(interaction)
 
-    def emit_signal(self, signal: RadioSignal, start_time: float) -> None:
+    def emit_signal(self, request: EmitSignalRequest) -> None:
+        signal = RadioSignal.model_construct_fast(
+            duration=request.duration,
+            from_uid=request.from_uid,
+            from_txid=request.from_txid,
+            freq_band=request.freq_band,
+            modulation_type=request.modulation_type,
+            payload=request.payload.to_bytes(),
+        )
+        start_time = self.time if request.start_time is None else request.start_time
         self.send(signal, target_time=start_time)
 
     def add_unit(self, data: UnitData) -> None:
@@ -281,8 +298,8 @@ class MonitorFederate(HLAFederate):
         self.bind_remove_instance(RadioReceiver, self.radio_receivers.on_remove)
         self.bind_reflect_attributes(RadioReceiver, self.radio_receivers.on_reflect)
 
-        self.register_interaction(SetWaypointRequest, publish=True, subscribe=False)
-        self.register_interaction(AddWaypointRequest, publish=True, subscribe=False)
+        self.register_interaction(SetWaypoint, publish=True, subscribe=False)
+        self.register_interaction(AddWaypoint, publish=True, subscribe=False)
         self.register_interaction(RadioSignal, publish=True, subscribe=False)
 
     def _start_federates(
