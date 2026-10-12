@@ -1,8 +1,10 @@
 from .base import (
     CastType,
+    MESSAGE_REGISTRY,
     MessageType,
     Message,
     Packet,
+    register_message,
 )
 
 from .positions import (
@@ -24,9 +26,11 @@ from .topology import (
 
 __all__ = [
     "CastType",
+    "MESSAGE_REGISTRY",
     "MessageType",
     "Message",
     "Packet",
+    "register_message",
     "PositionMessage",
     "AirPositionMessage",
     "SurfacePositionMessage",

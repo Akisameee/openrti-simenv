@@ -1,12 +1,21 @@
+import argparse
+import logging
+
 from hla import FOMRegistry
 from sim_env.schemas import SimulationConfig
 from visualization import PygameVisualizer
 
 if __name__ == '__main__':
-    FOMRegistry.generate_xml("./sim_env/simenv.xml")
-    visualizer = PygameVisualizer(
-        config=SimulationConfig.from_env_file("resources/init_envs/offline_41_41.json"),
-        # config=SimulationConfig.from_env_file("resources/init_envs/offline_501_501.json"),
-        fom_path="./sim_env/simenv.xml"
+    parser = argparse.ArgumentParser(description="启动仿真可视化")
+    parser.add_argument(
+        "--config",
+        default="resources/init_envs/offline_41_41.json",
+        help="仿真场景配置文件",
     )
+    args = parser.parse_args()
+    config = SimulationConfig.from_env_file(args.config)
+    logging.getLogger().setLevel(config.log_level)
+    logging.info("加载场景: %s", args.config)
+    FOMRegistry.generate_xml(config.fom_path)
+    visualizer = PygameVisualizer(config=config, fom_path=config.fom_path)
     visualizer._run()

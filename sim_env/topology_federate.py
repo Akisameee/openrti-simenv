@@ -1,11 +1,8 @@
 from rti1516e import AttributeHandle
 import logging
-import multiprocessing
 import threading
 from multiprocessing.synchronize import Event as MPEvent
 from typing import TYPE_CHECKING, Dict, Iterable, Optional, Set, Type, Union
-
-from hla import HLAFederate
 
 from .geos import AsterGDEMQuerier
 from .radios import (
@@ -20,28 +17,23 @@ from .radios import (
     RadioTransmitterHandler,
 )
 from .radios.path import RadioPathKey
+from .runtime import SimulationFederate
 from .units import UnitData, UnitDataHandler
 
 if TYPE_CHECKING:
     from .schemas import SimulationConfig
 
 
-class TopologyFederate(HLAFederate):
+class TopologyFederate(SimulationFederate):
     def __init__(
         self,
         fid: int,
         config: "SimulationConfig",
         barrier: Optional[threading.Barrier] = None,
         stop_event: Optional[MPEvent] = None,
-        *args,
         **kwargs
     ) -> None:
-        self.fid = fid
-        self.config = config
-        super().__init__(
-            name=f"{config.federation_name}_TopologyFederate_{fid}",
-            rtinode_address=config.rtinode_address,
-        )
+        super().__init__(fid, config, barrier, stop_event, **kwargs)
 
         self.unit_datas: UnitDataHandler = UnitDataHandler(
             after_reflect=self.after_unit_reflect
@@ -58,10 +50,10 @@ class TopologyFederate(HLAFederate):
         )
         self.radio_paths: RadioPathHandler = RadioPathHandler(freq_ranges=config.freq_ranges)
 
-        self.barrier = barrier
-        self.terminated: bool = False
-        self.stop_event = stop_event
         self.unit_updates: int = 0
+        self.n_radio_path_updates = 0
+        self.max_radio_path_updates = 0
+        self.total_radio_path_updates = 0
         self.querier = AsterGDEMQuerier()
         self.radio_manager = RadioManager(self.querier, config)
 
@@ -304,74 +296,47 @@ class TopologyFederate(HLAFederate):
 
         self.register_class(RadioPath, publish="*", subscribe=None)
 
-    def initialize(self) -> None:
-        self.connect()
-        logging.info("已连接")
-        self.handle = self.join_federation(self.config.federation_name)
-        logging.info("已加入联邦: %s", self.config.federation_name)
+    @property
+    def idle_advance_interval(self) -> float:
+        return self.config.topology_update_interval
 
-        self._rti_register()
-        if self.barrier:
-            self.barrier.wait()
+    def configure_scheduler(self) -> None:
+        self.scheduler.call_every(
+            self.config.topology_update_interval,
+            lambda: None,
+            start_time=self.time + self.config.topology_update_interval,
+        )
 
-        self.wait_sync_point("InitSync")
-        self.evoke_all_callbacks()
+    def on_advance_requested(self, target_time: float) -> None:
+        self.reconcile_paths()
+        self.n_radio_path_updates = 0
+        self.max_radio_path_updates = len(self.radio_paths)
+        self.total_radio_path_updates = 0
 
-        self.enable_time_constrained()
-        self.enable_time_regulation(self.config.lookahead)
-        self.evoke_all_callbacks()
-        logging.info("初始化完成")
+    def on_advance_wait(self) -> bool:
+        if self.n_radio_path_updates >= self.max_radio_path_updates:
+            if self.unit_updates == 0:
+                return False
+            self.n_radio_path_updates = 0
+            self.max_radio_path_updates = len(self.radio_paths)
+            self.unit_updates = 0
+
+        radio_path = self.radio_paths.get_least_recent_updated()
+        if radio_path is None:
+            return False
+        self.update_radio_path(radio_path)
+        self.n_radio_path_updates += 1
+        self.total_radio_path_updates += 1
+        return True
+
+    def on_time_advanced(self) -> None:
+        logging.info(
+            "已推进到 %.4fs, 更新传播路径 %d 次, 当前传播路径 %d 条",
+            self.time,
+            self.total_radio_path_updates,
+            len(self.radio_paths),
+        )
 
     def cleanup(self) -> None:
         from .geos.tiles import AsterGDEMTile
         AsterGDEMTile.unlink_owned()
-
-    def _run(self) -> None:
-        self.initialize()
-        self.wait_sync_point("InitComplete")
-
-        while not self.terminated and not self.should_stop:
-            self.evoke_all_callbacks()
-            target_time = self.time + self.config.topology_update_interval
-            if target_time > self.config.max_run_time:
-                break
-            
-            self.time_advance(target_time, wait=False)
-            self.reconcile_paths()
-
-            n_radio_path_updates, max_radio_path_updates, total_radio_path_updates = 0, len(self.radio_paths), 0
-            while not self.time_granted and not self.should_stop:
-                if n_radio_path_updates >= max_radio_path_updates:
-                    if self.unit_updates == 0:
-                        self.evoke_all_callbacks(0.01)
-                        continue
-                    n_radio_path_updates, max_radio_path_updates = 0, len(self.radio_paths)
-                    self.unit_updates = 0
-                else:
-                    radio_path = self.radio_paths.get_least_recent_updated()
-                    if radio_path is not None:
-                        self.update_radio_path(radio_path)
-                        n_radio_path_updates += 1
-                        total_radio_path_updates += 1
-                    self.evoke_all_callbacks()
-            
-            logging.info(
-                "已推进到 %.4fs, 更新传播路径 %d 次, 当前传播路径 %d 条",
-                self.time, total_radio_path_updates, len(self.radio_paths)
-            )
-
-    @classmethod
-    def run(
-        cls,
-        fid: int,
-        config: "SimulationConfig",
-        barrier: Optional[threading.Barrier] = None,
-        stop_event: Optional[MPEvent] = None,
-    ) -> multiprocessing.Process:
-        return super().run(
-            fid=fid,
-            config=config,
-            barrier=barrier,
-            stop_event=stop_event,
-            name=f"{config.federation_name}_TopologyFederate_{fid}",
-        )

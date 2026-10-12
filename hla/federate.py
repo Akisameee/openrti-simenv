@@ -15,7 +15,7 @@ import logging
 import multiprocessing
 from multiprocessing.synchronize import Event as MPEvent
 from pathlib import Path
-from typing import Dict, Optional, Set, Tuple, Union, List, Type, Any, Callable, Literal
+from typing import Dict, Optional, Set, Tuple, Union, List, Type, Any, Callable, Literal, TypeVar, cast
 
 from .object import HLAObject
 from .interaction import HLAInteraction
@@ -48,7 +48,8 @@ DiscoverInstanceHandler = Callable[["HLAFederate", ObjectInstanceHandle, str], N
 RemoveInstanceHandler = Callable[["HLAFederate", ObjectInstanceHandle], None]
 ReflectAttributesHandler = Callable[["HLAFederate", ObjectInstanceHandle, Dict[AttributeHandle, bytes]], None]
 ProvideAttributesHandler = Callable[["HLAFederate", ObjectInstanceHandle, Dict[AttributeHandle, bytes]], None]
-ReceiveInteractionHandler = Callable[["HLAFederate", Dict[ParameterHandle, bytes], Optional[float]], None]
+ReceiveInteractionHandler = Callable[[HLAInteraction, Optional[float]], None]
+InteractionT = TypeVar("InteractionT", bound=HLAInteraction)
 
 class HLAFederate:
     def __init__(
@@ -78,7 +79,10 @@ class HLAFederate:
         self._remove_instance_handlers: Dict[ObjectClassHandle, RemoveInstanceHandler] = {}
         self._reflect_attributes_handlers: Dict[ObjectClassHandle, ReflectAttributesHandler] = {}
         self._provide_attributes_handlers: Dict[ObjectClassHandle, ProvideAttributesHandler] = {}
-        self._receive_interaction_handlers: Dict[InteractionClassHandle, ReceiveInteractionHandler] = {}
+        self._receive_interaction_handlers: Dict[
+            InteractionClassHandle,
+            Tuple[Type[HLAInteraction], ReceiveInteractionHandler],
+        ] = {}
 
         self._divestiture_if_wanted: Dict[ObjectInstanceHandle, Set[AttributeHandle]] = {}
         self._aquisition_if_available: Dict[ObjectInstanceHandle, Set[AttributeHandle]] = {}
@@ -168,7 +172,7 @@ class HLAFederate:
     def receiveInteraction(
         self,
         theInteraction: InteractionClassHandle,
-        theParameterValues: Dict[AttributeHandle, bytes],
+        theParameterValues: Dict[ParameterHandle, bytes],
         theUserSuppliedTag: List[bytes],
         sentOrder: int,
         theType: int,
@@ -177,9 +181,10 @@ class HLAFederate:
         theHandle: Optional[MessageRetractionHandle],
         theReceiveInfo: Dict
     ) -> None:
-        handler = self._receive_interaction_handlers.get(theInteraction)
-        if handler is not None:
-            handler(self, theParameterValues, theTime)
+        binding = self._receive_interaction_handlers.get(theInteraction)
+        if binding is not None:
+            interaction_cls, handler = binding
+            handler(interaction_cls.from_attrs(theParameterValues), theTime)
 
     def provideAttributeValueUpdate(
         self,
@@ -301,8 +306,15 @@ class HLAFederate:
     def bind_provide_attributes(self, cls: Type[HLAObject], handler: ProvideAttributesHandler) -> None:
         self._provide_attributes_handlers[cls._handle] = handler
 
-    def bind_receive_interaction(self, cls: Type[HLAInteraction], handler: ReceiveInteractionHandler) -> None:
-        self._receive_interaction_handlers[cls._handle] = handler
+    def bind_receive_interaction(
+        self,
+        cls: Type[InteractionT],
+        handler: Callable[[InteractionT, Optional[float]], None],
+    ) -> None:
+        self._receive_interaction_handlers[cls._handle] = (
+            cls,
+            cast(ReceiveInteractionHandler, handler),
+        )
 
     # --- Python Interfaces ---
     def connect(self) -> None:

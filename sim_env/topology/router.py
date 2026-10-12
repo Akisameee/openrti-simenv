@@ -1,8 +1,6 @@
 from collections import deque
 from typing import TYPE_CHECKING, Dict, Iterable, List, Optional, Set
 
-from ..interactions import RadioSignal
-
 if TYPE_CHECKING:
     from ..units import BaseUnit
 
@@ -57,28 +55,3 @@ class TopologyRouter:
                 continue
             seen.add(txid)
             yield txid
-        
-    def send_on_txid(
-        self,
-        txid: int,
-        payload: bytes,
-        start_time: float,
-    ) -> None:
-        transmitter = self.unit.federate.radio_transmitters.get_radio(txid)
-        if transmitter is None:
-            raise KeyError(f"找不到发射机 {txid}")
-        if transmitter.host_uid != self.unit.data.uid:
-            raise ValueError(f"发射机 {txid} 不属于节点 {self.unit.data.uid}")
-        self.unit.federate.send(
-            transmitter.get_signal(payload),
-            target_time=start_time
-        )
-
-    def send_to_uids(
-        self,
-        to_uids: Iterable[int],
-        payload: bytes,
-        start_time: float,
-    ) -> None:
-        for txid in self.iter_txids(to_uids):
-            self.send_on_txid(txid, payload, start_time)

@@ -86,9 +86,31 @@ def beam_pattern() -> Dict[str, Any]:
 def get_radio_dicts(
     host_uid: int,
     networking_freq_band: FrequencyBand,
+    freq_ranges: List[FrequencyRange],
     txids: List[int],
     rxids: List[int],
-) -> Tuple[List[int], List[int], List[Dict[str, Any]], List[Dict[str, Any]]]:
+) -> Tuple[
+    List[int],
+    List[int],
+    List[Dict[str, Any]],
+    List[Dict[str, Any]],
+    List[ProtocolType],
+]:
+    networking_protocol = next(
+        (
+            freq_range.protocol_type for freq_range in freq_ranges
+            if freq_range.freq_min <= networking_freq_band.freq_min
+            and freq_range.freq_max >= networking_freq_band.freq_max
+        ),
+        None,
+    )
+    if networking_protocol is None:
+        raise ValueError(f"组网频段 {networking_freq_band} 不属于任何协议频段")
+    protocol_types = [networking_protocol]
+    protocol_types.extend(
+        freq_ranges[(index - 1) % len(freq_ranges)].protocol_type
+        for index in range(1, max(len(txids), len(rxids)))
+    )
     transmitters: List[Dict[str, Any]] = []
     receivers: List[Dict[str, Any]] = []
     for index, radio_id in enumerate(txids):
@@ -96,6 +118,7 @@ def get_radio_dicts(
         transmitters.append({
             "host_uid": host_uid,
             "id": radio_id,
+            "protocol_type": protocol_types[index].name,
             "transmitted_power": 5.0 if is_networking else 15.0,
             "modulation_type": (
                 ModulationType.BPSK.name if is_networking else ModulationType.QPSK.name
@@ -109,11 +132,21 @@ def get_radio_dicts(
         receivers.append({
             "host_uid": host_uid,
             "id": radio_id,
+            "protocol_type": protocol_types[index].name,
             "antenna_pattern": 0 if is_networking else 1,
         })
         if is_networking:
             receivers[-1]["freq_band"] = networking_freq_band.model_dump(mode="json")
-    return txids, rxids, transmitters, receivers
+    return txids, rxids, transmitters, receivers, protocol_types
+
+
+def get_unit_protocol_type(protocol_types: List[ProtocolType]) -> ProtocolType:
+    unique_types = set(protocol_types)
+    if ProtocolType.Link11 in unique_types and ProtocolType.Link16 in unique_types:
+        return ProtocolType.Converter
+    if len(unique_types) == 1:
+        return next(iter(unique_types))
+    return ProtocolType.Unknown
 
 
 def generate_init_env(
@@ -142,6 +175,10 @@ def generate_init_env(
         if team_config_kwargs is not None:
             team_config.update(team_config_kwargs[team])
         networking_freq_band = FrequencyBand.model_validate(team_config["networking_freq_band"])
+        team_freq_ranges = [
+            FrequencyRange.model_validate(freq_range)
+            for freq_range in team_config["freq_ranges"]
+        ]
         team_config_dicts[team.name] = team_config
 
         spawn_pos = team_spawn_pos[team]
@@ -149,9 +186,10 @@ def generate_init_env(
         rxids = list(range(next_rxid, next_rxid + 4))
         next_txid += len(txids)
         next_rxid += len(rxids)
-        txids, rxids, transmitters, receivers = get_radio_dicts(
+        txids, rxids, transmitters, receivers, protocol_types = get_radio_dicts(
             uid,
             networking_freq_band,
+            team_freq_ranges,
             txids,
             rxids,
         )
@@ -161,6 +199,7 @@ def generate_init_env(
             "uid": uid,
             "team": team.name,
             "type": UnitType.Command.name,
+            "protocol_type": get_unit_protocol_type(protocol_types).name,
             "pose": ensure_min_alt(Pose.from_pos(spawn_pos), min_alt).model_dump(),
             "txids": txids,
             "rxids": rxids,
@@ -185,9 +224,10 @@ def generate_init_env(
                 rxids = list(range(next_rxid, next_rxid + 4))
                 next_txid += len(txids)
                 next_rxid += len(rxids)
-                txids, rxids, transmitters, receivers = get_radio_dicts(
+                txids, rxids, transmitters, receivers, protocol_types = get_radio_dicts(
                     unit_uid,
                     networking_freq_band,
+                    team_freq_ranges,
                     txids,
                     rxids,
                 )
@@ -197,6 +237,7 @@ def generate_init_env(
                     "uid": unit_uid,
                     "team": team.name,
                     "type": unit_type.name,
+                    "protocol_type": get_unit_protocol_type(protocol_types).name,
                     "pose": ensure_min_alt(spawn_region.rand_pose(), min_alt).model_dump(),
                     "txids": txids,
                     "rxids": rxids,

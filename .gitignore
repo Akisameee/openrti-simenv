@@ -2,6 +2,7 @@
 .vscode
 .github
 .VSCodeCounter
+.tmp
 **/__pycache__/
 .idea
 **.cache

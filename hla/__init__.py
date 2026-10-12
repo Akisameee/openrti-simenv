@@ -45,7 +45,6 @@ from .object import (
 
 from .interaction import (
     HLAInteraction,
-    HLAInteractionHandler
 )
 
 from .xml_builder import (
@@ -85,7 +84,6 @@ __all__ = [
     "HLAVariantRecord",
     "HLAObject",
     "HLAInteraction",
-    "HLAInteractionHandler",
 
     "FOMRegistry",
 ]

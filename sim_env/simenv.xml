@@ -332,6 +332,17 @@
                         <semantics>无线电设备标识</semantics>
                     </attribute>
                     <attribute>
+                        <name>protocol_type</name>
+                        <dataType>ProtocolType</dataType>
+                        <updateType>Static</updateType>
+                        <ownership>DivestAcquire</ownership>
+                        <sharing>PublishSubscribe</sharing>
+                        <dimensions>NA</dimensions>
+                        <transportation>HLAreliable</transportation>
+                        <order>Receive</order>
+                        <semantics>无线电设备协议类型</semantics>
+                    </attribute>
+                    <attribute>
                         <name>freq_band</name>
                         <dataType>FrequencyBand</dataType>
                         <updateType>Static</updateType>
@@ -570,15 +581,19 @@
                 <transportation>HLAreliable</transportation>
                 <order>TimeStamp</order>
                 <parameter>
-                    <name>time</name>
-                    <dataType>HLAfloat64BE</dataType>
-                </parameter>
-                <parameter>
                     <name>from_uid</name>
                     <dataType>HLAinteger32BE</dataType>
                 </parameter>
                 <parameter>
+                    <name>from_txid</name>
+                    <dataType>HLAinteger32BE</dataType>
+                </parameter>
+                <parameter>
                     <name>receive_uid</name>
+                    <dataType>HLAinteger32BE</dataType>
+                </parameter>
+                <parameter>
+                    <name>receive_rxid</name>
                     <dataType>HLAinteger32BE</dataType>
                 </parameter>
                 <parameter>

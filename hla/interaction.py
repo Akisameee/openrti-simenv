@@ -6,26 +6,13 @@ from rti1516e import (
     MessageRetractionHandle
 )
 import xml.etree.ElementTree as ET
-from typing import TYPE_CHECKING, Dict, Optional, Set, Tuple, List, TypeVar, ClassVar, Type, Union, Protocol, runtime_checkable
-if TYPE_CHECKING:
-    from .federate import HLAFederate
+from typing import Dict, Optional, Set, Tuple, List, TypeVar, ClassVar, Type, Union
 
 from .base import HLABaseModel
 from .types import HLADataType
 from .annotation import HLAInteractionClassAnnotation, HLAParameterAnnotation
 from .record import HLAFixedRecord
 from .xml_builder import FOMRegistry
-
-
-@runtime_checkable
-class HLAInteractionHandler(Protocol):
-    def on_receive(
-        self,
-        federate: "HLAFederate",
-        attr_values: Dict[ParameterHandle, bytes],
-        time: Optional[float],
-    ) -> None: ...
-
 
 T = TypeVar("T", bound="HLAInteraction")
 

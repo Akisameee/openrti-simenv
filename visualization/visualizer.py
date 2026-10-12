@@ -507,7 +507,7 @@ class PygameVisualizer(MonitorFederate):
     def draw_termination_indicator(self) -> None:
         self.termination_indicator_shape.draw(self.screen, (self.width // 2, self.height // 2))
 
-    def queue_radio_signal(self, signal: RadioSignal, start_time: float) -> None:
+    def queue_radio_signal(self, signal: RadioSignal, start_time: Optional[float]) -> None:
         flash_until = time.monotonic() + self.path_flash_duration
         for radio_path in self.radio_paths.get_rx_paths(
             signal.from_uid,
@@ -604,7 +604,7 @@ class PygameVisualizer(MonitorFederate):
     def _rti_register(self) -> None:
         super()._rti_register()
         self.register_interaction(RadioSignal, publish=False, subscribe=True)
-        self.bind_receive_interaction(RadioSignal, RadioSignal.on_receive)
+        self.bind_receive_interaction(RadioSignal, self.queue_radio_signal)
 
     def _run(self) -> None:
         self.initialize()

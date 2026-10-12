@@ -1,5 +1,3 @@
-import random
-import json
 import logging
 from enum import Enum
 from collections import deque
@@ -11,18 +9,17 @@ if TYPE_CHECKING:
 from sim_env.mobility import *
 from sim_env.base import *
 from sim_env.messages import *
+from sim_env.protocols import ProtocolManager, ReceivedFrame
 from sim_env.radios import *
 from sim_env.topology.base import BaseTopologyManager
 from sim_env.topology.manager import SimpleTopologyManager
 from sim_env.topology.router import TopologyRouter
 from sim_env.utils import *
 from .base import *
-from ..interactions import ReceiveSignal
 
 class BaseUnit:
     """基础单元类"""
     type: UnitType = UnitType.Base
-    protocol_type: ProtocolType = ProtocolType.Base
     available_task_types: List[TaskType] = [
         TaskType.Move,
         TaskType.Recon,
@@ -54,6 +51,19 @@ class BaseUnit:
         self._alley_uids = None
         self.topology_manager: BaseTopologyManager = SimpleTopologyManager(self)
         self.router = TopologyRouter(self)
+        self.protocol_manager = ProtocolManager(
+            self,
+            federate.scheduler,
+            federate.emit_radio_signal,
+        )
+        self.protocol_manager.bind_message(
+            MessageType.Heartbeat,
+            self._on_heartbeat_message,
+        )
+        self.protocol_manager.bind_message(
+            MessageType.Topology,
+            self._on_topology_message,
+        )
         self.active_incident_edges: Set[Tuple[int, int]] = set()
         self.radio_map: Dict[Tuple[int, int], Tuple[int, int]] = {}
         self.transceiver_ids: List[Tuple[int, int]] = list(zip(
@@ -78,8 +88,6 @@ class BaseUnit:
 
         # self.packet_queue: simpy.Store = simpy.Store(env)
         # self.relay_records: RecordDeque[PacketRecord] = RecordDeque(env)
-        self.heartbeat_count = int(self.team_config.heartbeat_interval / self.config.update_interval)
-        
 
     @property
     def alive(self) -> bool:
@@ -185,10 +193,6 @@ class BaseUnit:
         if not self.alive:
             self.set_state(UnitState.Destroyed)
             logging.info("%s 已被摧毁", self.data.name)
-        timestep = int(self.federate.time / self.config.update_interval)
-        if timestep % self.heartbeat_count == self.data.uid % self.heartbeat_count:
-            self.heartbeat()
-        self.topology_manager.update()
 
     def get_switch_state(self) -> UnitState:
         """切换状态"""
@@ -317,7 +321,6 @@ class BaseUnit:
 
     def heartbeat(self) -> None:
         """心跳函数"""
-        start_time = self.federate.time + self.config.lookahead + self.data.uid / 1000
         heartbeat_message = HeartbeatMessage(
             from_uid=self.data.uid,
             lon=self.data.pose.lon,
@@ -325,51 +328,70 @@ class BaseUnit:
             alt=self.data.pose.alt,
         )
         self.topology_manager.on_receive_heartbeat(heartbeat_message)
-        self.router.send_on_txid(
+        self.protocol_manager.send(
+            heartbeat_message,
             self.topology_manager.networking_txid,
-            json.dumps({
-                "message_type": MessageType.Heartbeat.name,
-                "payload": heartbeat_message.model_dump(mode="json"),
-            }).encode(),
-            start_time,
+            self.federate.time + self.config.lookahead,
         )
 
-    def on_receive_heartbeat(self, packet: ReceiveSignal) -> None:
-        payload = json.loads(packet.payload.decode())
-        if "payload" in payload:
-            payload = payload["payload"]
-        sender = self.federate.unit_datas.uid_map[packet.from_uid]
-        protocol_type = sender.protocol_type if sender is not None else self.data.protocol_type
-        heartbeat_message = self.topology_manager.heartbeat_message_cls.from_payload(
-            protocol_type,
-            "",
-            payload
+    def update_topology(self) -> None:
+        topology_message = self.topology_manager.update()
+        if topology_message is None:
+            return
+        self.protocol_manager.send(
+            topology_message,
+            self.topology_manager.networking_txid,
+            self.federate.time + self.config.lookahead,
         )
-        self.topology_manager.on_receive_heartbeat(heartbeat_message)
-        logging.debug("接收到心跳: %s", packet)
 
-    def on_receive_packet(self, packet: ReceiveSignal) -> None:
-        payload = json.loads(packet.payload.decode())
-        message_type = MessageType[payload["message_type"]]
-        sender = self.federate.unit_datas.uid_map[packet.from_uid]
-        protocol_type = sender.protocol_type if sender is not None else self.data.protocol_type
-        if message_type == MessageType.Heartbeat:
-            heartbeat_message = self.topology_manager.heartbeat_message_cls.from_payload(
-                protocol_type,
-                "",
-                payload["payload"]
-            )
-            self.topology_manager.on_receive_heartbeat(heartbeat_message)
-        elif message_type == MessageType.Topology:
-            if sender is not None and sender.team != self.data.team:
-                return
-            topology_message = self.topology_manager.topology_message_cls.from_payload(
-                protocol_type,
-                "",
-                payload["payload"]
-            )
-            self.topology_manager.on_receive_topology(topology_message)
-        logging.debug("接收到数据: %s", packet)
+    def send_message_to_uids(
+        self,
+        message: Message,
+        to_uids: Iterable[int],
+        start_time: float,
+    ) -> None:
+        for txid in self.router.iter_txids(to_uids):
+            self.protocol_manager.send(message, txid, start_time)
+
+    def _on_heartbeat_message(
+        self,
+        message: Message,
+        frame: ReceivedFrame,
+    ) -> None:
+        self.topology_manager.on_receive_heartbeat(cast(HeartbeatMessage, message))
+        logging.debug("接收到心跳: %s", frame)
+
+    def _on_topology_message(
+        self,
+        message: Message,
+        frame: ReceivedFrame,
+    ) -> None:
+        sender = self.federate.unit_datas.uid_map[frame.from_uid]
+        if sender is not None and sender.team != self.data.team:
+            return
+        self.topology_manager.on_receive_topology(cast(TopologyMessage, message))
+        logging.debug("接收到拓扑: %s", frame)
+
+    def _get_freq_protocol_type(self, freq_band: FrequencyBand) -> ProtocolType:
+        protocol_types = {
+            freq_range.protocol_type
+            for freq_range in self.team_config.freq_ranges
+            if freq_range.freq_min <= freq_band.freq_min
+            and freq_range.freq_max >= freq_band.freq_max
+        }
+        if len(protocol_types) != 1:
+            raise ValueError(f"频段 {freq_band} 无法映射到唯一协议")
+        return protocol_types.pop()
+
+    def _get_radio_pair_protocol(self, radio_ids: Tuple[int, int]) -> ProtocolType:
+        txid, rxid = radio_ids
+        transmitter = self.federate.radio_transmitters.get_radio(txid)
+        receiver = self.federate.radio_receivers.get_radio(rxid)
+        if transmitter is None or receiver is None:
+            raise KeyError(f"{self.data.name} 找不到收发机 {txid}/{rxid}")
+        if transmitter.protocol_type != receiver.protocol_type:
+            raise ValueError(f"收发机 {txid}/{rxid} 的协议类型不一致")
+        return transmitter.protocol_type
 
     def apply_topology_message(self, topology_message: TopologyMessage) -> None:
         desired_links = {
@@ -377,39 +399,42 @@ class BaseUnit:
             for link in topology_message.topology.get(self.data.uid, [])
         }
         used_radio_ids = set()
-        changed = False
 
         for edge in list(self.radio_map.keys()):
             to_uid = edge[1]
             if to_uid in desired_links:
-                used_radio_ids.add(self.radio_map[edge])
-                continue
+                radio_ids = self.radio_map[edge]
+                protocol_type = self._get_freq_protocol_type(desired_links[to_uid])
+                if self._get_radio_pair_protocol(radio_ids) == protocol_type:
+                    used_radio_ids.add(radio_ids)
+                    continue
             txid, rxid = self.radio_map.pop(edge)
             self.topology_manager.unset_radio_channel(txid, rxid)
             self.active_incident_edges.discard(edge)
-            changed = True
             logging.debug("%s 释放拓扑链路 %s 的收发机 %s/%s", self.data.name, edge, txid, rxid)
 
         for to_uid, freq_band in sorted(desired_links.items()):
             edge = (self.data.uid, to_uid)
+            protocol_type = self._get_freq_protocol_type(freq_band)
             radio_ids = self.radio_map.get(edge)
             if radio_ids is None:
                 radio_ids = next(
                     (
                         ids for ids in self.transceiver_ids
                         if ids not in used_radio_ids
+                        and self._get_radio_pair_protocol(ids) == protocol_type
                     ),
                     None
                 )
                 if radio_ids is None:
                     logging.warning(
-                        "%s 没有空闲收发机来应用拓扑链路 %s",
+                        "%s 没有空闲的 %s 收发机来应用拓扑链路 %s",
                         self.data.name,
+                        protocol_type.name,
                         edge,
                     )
                     continue
                 self.radio_map[edge] = radio_ids
-                changed = True
                 logging.debug("%s 为拓扑链路 %s 分配收发机 %s/%s", self.data.name, edge, *radio_ids)
 
             txid, rxid = radio_ids
@@ -426,12 +451,10 @@ class BaseUnit:
                 or receiver.freq_band != freq_band
             ):
                 self.topology_manager.set_radio_channel(txid, rxid, freq_band)
-                changed = True
 
             peer_unit = self.federate.unit_datas.uid_map[to_uid]
             if peer_unit is not None:
                 self.topology_manager.point_radio_channel(txid, rxid, peer_unit.pose)
-                changed = True
 
             used_radio_ids.add(radio_ids)
             self.active_incident_edges.add(edge)

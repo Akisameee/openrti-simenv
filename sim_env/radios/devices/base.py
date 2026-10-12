@@ -9,6 +9,7 @@ from hla import (
     HLAinteger32BE,
 )
 
+from sim_env.base import ProtocolType
 from sim_env.mobility import Attitude
 from ..base import FrequencyBand
 from ..core import beam_gain
@@ -38,6 +39,11 @@ class EmbeddedRadioDevice(
         HLAinteger32BE,
         order="Receive",
         semantics="无线电设备标识"
+    )]
+    protocol_type: Annotated[ProtocolType, HLAAttributeAnnotation(
+        ProtocolType,
+        order="Receive",
+        semantics="无线电设备协议类型"
     )]
     freq_band: Annotated[FrequencyBand, HLAAttributeAnnotation(
         FrequencyBand,

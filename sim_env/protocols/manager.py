@@ -1,0 +1,227 @@
+import logging
+from typing import TYPE_CHECKING, Callable, ClassVar
+
+from ..base import ProtocolType
+from ..messages import Message, MessageType
+from ..radios import RadioReceiver, RadioTransmitter
+from ..runtime.scheduler import LogicalTimeScheduler
+from .base import ProtocolComponent, ProtocolContext, ReceivedFrame, ScheduledFrame
+from .semantic import SemanticJsonProtocolComponent
+
+if TYPE_CHECKING:
+    from ..interactions import RadioSignal
+    from ..units import BaseUnit
+
+
+MessageHandler = Callable[[Message, ReceivedFrame], None]
+ComponentFactory = Callable[[ProtocolType, ProtocolContext], ProtocolComponent]
+
+
+class ProtocolManager:
+    component_factories: ClassVar[dict[ProtocolType, ComponentFactory]] = {
+        protocol_type: SemanticJsonProtocolComponent
+        for protocol_type in ProtocolType
+    }
+
+    def __init__(
+        self,
+        unit: "BaseUnit",
+        scheduler: LogicalTimeScheduler,
+        send_signal: Callable[["RadioSignal", float], None],
+    ) -> None:
+        self.unit = unit
+        self.scheduler = scheduler
+        self._send_signal = send_signal
+        self.components: dict[ProtocolType, ProtocolComponent] = {}
+        # 实际发射机 ID 到负责编码和时序的协议组件。
+        self.tx_components: dict[int, ProtocolComponent] = {}
+        # 实际接收机 ID 到负责解码和分发的协议组件。
+        self.rx_components: dict[int, ProtocolComponent] = {}
+        self._transmitters: dict[int, RadioTransmitter] = {}
+        # 语义消息类型到 Unit 业务处理器。
+        self._message_handlers: dict[MessageType, MessageHandler] = {}
+        self.context = ProtocolContext(
+            time_provider=lambda: self.unit.federate.time,
+            lookahead_provider=lambda: self.unit.config.lookahead,
+            scheduler=scheduler,
+            owner=unit.data.uid,
+            frame_scheduler=self._schedule_frame,
+            message_deliverer=self._deliver_message,
+        )
+
+    @classmethod
+    def register_component(
+        cls,
+        protocol_type: ProtocolType,
+        factory: ComponentFactory,
+    ) -> None:
+        cls.component_factories[protocol_type] = factory
+
+    def bind_message(self, message_type: MessageType, handler: MessageHandler) -> None:
+        if message_type in self._message_handlers:
+            raise ValueError(f"Duplicate message handler: {message_type.name}")
+        self._message_handlers[message_type] = handler
+
+    @property
+    def ready(self) -> bool:
+        return (
+            set(self.tx_components) == set(self.unit.data.txids)
+            and set(self.rx_components) == set(self.unit.data.rxids)
+        )
+
+    def validate(self) -> None:
+        if len(set(self.unit.data.txids)) != len(self.unit.data.txids):
+            raise ValueError(f"Unit {self.unit.data.uid} declares duplicate transmitter IDs")
+        if len(set(self.unit.data.rxids)) != len(self.unit.data.rxids):
+            raise ValueError(f"Unit {self.unit.data.uid} declares duplicate receiver IDs")
+        if not self.ready:
+            missing_txids = set(self.unit.data.txids) - set(self.tx_components)
+            missing_rxids = set(self.unit.data.rxids) - set(self.rx_components)
+            raise ValueError(
+                f"Unit {self.unit.data.uid} is missing radios: "
+                f"tx={sorted(missing_txids)}, rx={sorted(missing_rxids)}"
+            )
+
+    def _get_component(self, protocol_type: ProtocolType) -> ProtocolComponent:
+        component = self.components.get(protocol_type)
+        if component is None:
+            try:
+                factory = self.component_factories[protocol_type]
+            except KeyError as exc:
+                raise ValueError(f"Unsupported protocol type: {protocol_type.name}") from exc
+            component = factory(protocol_type, self.context)
+            self.components[protocol_type] = component
+        return component
+
+    def add_transmitter(self, transmitter: RadioTransmitter) -> None:
+        self._validate_device(transmitter, self.unit.data.txids, "transmitter")
+        existing = self.tx_components.get(transmitter.id)
+        if existing is not None:
+            raise ValueError(f"Duplicate transmitter mapping: {transmitter.id}")
+        component = self._get_component(transmitter.protocol_type)
+        self._validate_paired_protocol(transmitter.id, component, True)
+        self.tx_components[transmitter.id] = component
+        self._transmitters[transmitter.id] = transmitter
+        component.txids.add(transmitter.id)
+
+    def add_receiver(self, receiver: RadioReceiver) -> None:
+        self._validate_device(receiver, self.unit.data.rxids, "receiver")
+        existing = self.rx_components.get(receiver.id)
+        if existing is not None:
+            raise ValueError(f"Duplicate receiver mapping: {receiver.id}")
+        component = self._get_component(receiver.protocol_type)
+        self._validate_paired_protocol(receiver.id, component, False)
+        self.rx_components[receiver.id] = component
+        component.rxids.add(receiver.id)
+
+    def remove_transmitter(self, transmitter: RadioTransmitter) -> None:
+        component = self.tx_components.pop(transmitter.id, None)
+        self._transmitters.pop(transmitter.id, None)
+        if component is not None:
+            component.txids.discard(transmitter.id)
+
+    def remove_receiver(self, receiver: RadioReceiver) -> None:
+        component = self.rx_components.pop(receiver.id, None)
+        if component is not None:
+            component.rxids.discard(receiver.id)
+
+    def send(
+        self,
+        message: Message,
+        txid: int,
+        start_time: float,
+        slot_end_time: float | None = None,
+    ) -> None:
+        try:
+            component = self.tx_components[txid]
+        except KeyError as exc:
+            raise KeyError(f"Unknown transmitter: {txid}") from exc
+        component.schedule_message(message, txid, start_time, slot_end_time)
+
+    def receive(self, frame: ReceivedFrame) -> None:
+        component = self.rx_components.get(frame.receive_rxid)
+        if component is None:
+            logging.warning(
+                "%s 收到未知接收机 %s 的协议帧",
+                self.unit.data.name,
+                frame.receive_rxid,
+            )
+            return
+        component.receive(frame)
+
+    def _schedule_frame(self, frame: ScheduledFrame) -> None:
+        current_time = self.context.time
+        lookahead = self.context.lookahead
+        if frame.start_time < current_time + lookahead:
+            raise ValueError(
+                f"frame start time {frame.start_time} violates lookahead at {current_time}"
+            )
+        emit_time = frame.start_time - lookahead
+        transmitter = self._transmitters.get(frame.txid)
+        if transmitter is None:
+            raise KeyError(f"Unknown transmitter: {frame.txid}")
+        if frame.slot_end_time is not None:
+            end_time = frame.start_time + transmitter.get_transmit_duration(frame.payload)
+            if end_time > frame.slot_end_time:
+                raise ValueError(
+                    f"frame on transmitter {frame.txid} exceeds slot end {frame.slot_end_time}"
+                )
+        self.scheduler.call_at(
+            emit_time,
+            lambda: self._dispatch_frame(frame),
+            owner=self.unit.data.uid,
+        )
+
+    def _dispatch_frame(self, frame: ScheduledFrame) -> None:
+        transmitter = self._transmitters.get(frame.txid)
+        if transmitter is None:
+            raise KeyError(f"Unknown transmitter: {frame.txid}")
+        signal = transmitter.get_signal(frame.payload)
+        if (
+            frame.slot_end_time is not None
+            and frame.start_time + signal.duration > frame.slot_end_time
+        ):
+            raise ValueError(
+                f"frame on transmitter {frame.txid} exceeds slot end {frame.slot_end_time}"
+            )
+        self._send_signal(signal, frame.start_time)
+
+    def _deliver_message(self, message: Message, frame: ReceivedFrame) -> None:
+        handler = self._message_handlers.get(message.message_type)
+        if handler is None:
+            logging.warning(
+                "%s 没有 %s 消息处理器",
+                self.unit.data.name,
+                message.message_type.name,
+            )
+            return
+        handler(message, frame)
+
+    def _validate_device(
+        self,
+        device: RadioTransmitter | RadioReceiver,
+        radio_ids: list[int],
+        kind: str,
+    ) -> None:
+        if device.host_uid != self.unit.data.uid:
+            raise ValueError(f"{kind} {device.id} does not belong to unit {self.unit.data.uid}")
+        if device.id not in radio_ids:
+            raise ValueError(f"{kind} {device.id} is not declared by unit {self.unit.data.uid}")
+
+    def _validate_paired_protocol(
+        self,
+        radio_id: int,
+        component: ProtocolComponent,
+        is_transmitter: bool,
+    ) -> None:
+        own_ids = self.unit.data.txids if is_transmitter else self.unit.data.rxids
+        peer_ids = self.unit.data.rxids if is_transmitter else self.unit.data.txids
+        index = own_ids.index(radio_id)
+        if index >= len(peer_ids):
+            return
+        peer_map = self.rx_components if is_transmitter else self.tx_components
+        peer_component = peer_map.get(peer_ids[index])
+        if peer_component is not None and peer_component.protocol_type != component.protocol_type:
+            raise ValueError(
+                f"TX/RX protocol mismatch at unit {self.unit.data.uid}, index {index}"
+            )

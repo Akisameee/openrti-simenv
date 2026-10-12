@@ -1,6 +1,6 @@
-import json
 import logging
 import random
+from collections import Counter
 from itertools import combinations
 from typing import Dict, Iterable, Iterator, List, Optional, Tuple
 
@@ -8,7 +8,7 @@ import networkx as nx
 from networkx.utils import UnionFind
 
 from ..base import ProtocolType
-from ..messages import HeartbeatMessage, MessageType, TopologyLink, TopologyMessage
+from ..messages import HeartbeatMessage, TopologyLink, TopologyMessage
 from ..mobility import Pose
 from ..radios import FrequencyBand
 from ..units.base import UnitData, UnitType
@@ -26,20 +26,37 @@ class SimpleTopologyManager(BaseTopologyManager):
         self.heartbeat_positions: Dict[int, Pose] = {}
         self.topology_message: TopologyMessage = self.topology_message_cls()
         self.topology_graph = nx.Graph(team=self.unit.data.team.name)
-        self.last_update_time: float = float("-inf")
         self._freq_pool_cache: Dict[str, List[FrequencyBand]] = {}
 
     def get_transceiver_count(self, unit_data: UnitData) -> int:
-        return max(0, min(len(unit_data.txids), len(unit_data.rxids)) - 1)
+        return sum(self.get_transceiver_protocol_counts(unit_data).values())
+
+    def get_transceiver_protocol_counts(self, unit_data: UnitData) -> Counter[ProtocolType]:
+        protocol_counts: Counter[ProtocolType] = Counter()
+        for txid, rxid in zip(unit_data.txids[1:], unit_data.rxids[1:]):
+            transmitter = self.unit.federate.radio_transmitters.get_radio(txid)
+            receiver = self.unit.federate.radio_receivers.get_radio(rxid)
+            if transmitter is None or receiver is None:
+                continue
+            if transmitter.protocol_type != receiver.protocol_type:
+                raise ValueError(f"收发机 {txid}/{rxid} 的协议类型不一致")
+            protocol_counts[transmitter.protocol_type] += 1
+        return protocol_counts
 
     def is_link_compatible(
         self,
         unit_data_from: UnitData,
         unit_data_to: UnitData
     ) -> bool:
-        return unit_data_from.alive and unit_data_to.alive and \
-            unit_data_from.protocol_type.support(unit_data_to.protocol_type) and \
-            unit_data_from.team == unit_data_to.team
+        if not unit_data_from.alive or not unit_data_to.alive:
+            return False
+        if unit_data_from.team != unit_data_to.team:
+            return False
+        if not unit_data_from.protocol_type.support(unit_data_to.protocol_type):
+            return False
+        from_protocols = self.get_transceiver_protocol_counts(unit_data_from)
+        to_protocols = self.get_transceiver_protocol_counts(unit_data_to)
+        return bool(from_protocols.keys() & to_protocols.keys())
 
     def iter_compatible_pairs(
         self,
@@ -78,6 +95,7 @@ class SimpleTopologyManager(BaseTopologyManager):
                 unit_data.uid,
                 unit_data=unit_data,
                 max_degree=self.get_transceiver_count(unit_data),
+                protocol_counts=self.get_transceiver_protocol_counts(unit_data),
             )
 
         for unit_data_from, unit_data_to in self.iter_compatible_pairs(known_units):
@@ -89,6 +107,10 @@ class SimpleTopologyManager(BaseTopologyManager):
                 unit_data_to.uid,
                 weight=distance,
                 distance=distance,
+                protocol_types=(
+                    self.get_transceiver_protocol_counts(unit_data_from).keys()
+                    & self.get_transceiver_protocol_counts(unit_data_to).keys()
+                ),
             )
         return graph
 
@@ -107,6 +129,10 @@ class SimpleTopologyManager(BaseTopologyManager):
             for node, data in graph.nodes(data=True)
         }
         degree_count = {node: 0 for node in graph.nodes()}
+        protocol_counts = {
+            node: Counter(data.get("protocol_counts", {}))
+            for node, data in graph.nodes(data=True)
+        }
         union_find = UnionFind(graph.nodes())
 
         for u, v, data in edges:
@@ -117,9 +143,23 @@ class SimpleTopologyManager(BaseTopologyManager):
             if union_find[u] == union_find[v]:
                 continue
 
-            mst.add_edge(u, v, **data)
+            protocol_type = next(
+                (
+                    protocol_type
+                    for protocol_type in sorted(data.get("protocol_types", ()), key=lambda item: item.value)
+                    if protocol_counts[u][protocol_type] > 0
+                    and protocol_counts[v][protocol_type] > 0
+                ),
+                None,
+            )
+            if protocol_type is None:
+                continue
+
+            mst.add_edge(u, v, **data, protocol_type=protocol_type)
             degree_count[u] += 1
             degree_count[v] += 1
+            protocol_counts[u][protocol_type] -= 1
+            protocol_counts[v][protocol_type] -= 1
             union_find.union(u, v)
 
             if mst.number_of_edges() == graph.number_of_nodes() - 1:
@@ -141,28 +181,29 @@ class SimpleTopologyManager(BaseTopologyManager):
         self.topology_message = topology_message
         self.unit.apply_topology_message(topology_message)
 
-    def get_transceiver_freq_band(self, unit_data_from: UnitData, unit_data_to: UnitData) -> FrequencyBand:
+    def get_transceiver_freq_band(
+        self,
+        unit_data_from: UnitData,
+        unit_data_to: UnitData,
+        protocol_type: ProtocolType,
+    ) -> FrequencyBand:
         edge_data = self.topology_graph.get_edge_data(unit_data_from.uid, unit_data_to.uid)
         if edge_data is not None and "freq_band" in edge_data:
-            return edge_data["freq_band"]
+            freq_band = edge_data["freq_band"]
+            if any(
+                freq_range.protocol_type == protocol_type
+                and freq_range.freq_min <= freq_band.freq_min
+                and freq_range.freq_max >= freq_band.freq_max
+                for freq_range in self.unit.team_config.freq_ranges
+            ):
+                return freq_band
 
-        candidate_protocol_types = [
-            unit_data_from.protocol_type,
-            unit_data_to.protocol_type,
+        freq_ranges = [
+            freq_range for freq_range in self.unit.team_config.freq_ranges
+            if freq_range.protocol_type == protocol_type
         ]
-        freq_ranges = []
-        for protocol_type in candidate_protocol_types:
-            if protocol_type in {ProtocolType.Base, ProtocolType.Unknown, ProtocolType.Converter}:
-                continue
-            freq_ranges = [
-                freq_range for freq_range in self.unit.team_config.freq_ranges
-                if freq_range.protocol_type == protocol_type
-            ]
-            if freq_ranges:
-                break
-
         if not freq_ranges:
-            freq_ranges = list(self.unit.team_config.freq_ranges)
+            raise ValueError(f"没有 {protocol_type.name} 对应的可用频段")
 
         freq_range = random.choice(freq_ranges)
         if freq_range.name not in self._freq_pool_cache:
@@ -192,10 +233,6 @@ class SimpleTopologyManager(BaseTopologyManager):
     def update(self) -> Optional[TopologyMessage]:
         if not self.unit.alive or self.unit.data.type != UnitType.Command:
             return None
-        if self.unit.federate.time < self.last_update_time + self.unit.config.topology_update_interval:
-            return None
-
-        self.last_update_time = self.unit.federate.time
         known_unit_datas = self.build_known_unit_datas()
         available_graph = self.build_available_graph(known_unit_datas)
         topology_graph = self.degree_constrained_kruskal(available_graph)
@@ -207,7 +244,8 @@ class SimpleTopologyManager(BaseTopologyManager):
         for from_uid, to_uid in sorted(topology_graph.edges()):
             from_unit = topology_graph.nodes[from_uid]["unit_data"]
             to_unit = topology_graph.nodes[to_uid]["unit_data"]
-            freq_band = self.get_transceiver_freq_band(from_unit, to_unit)
+            protocol_type = topology_graph.edges[from_uid, to_uid]["protocol_type"]
+            freq_band = self.get_transceiver_freq_band(from_unit, to_unit, protocol_type)
             topology_graph.edges[from_uid, to_uid]["freq_band"] = freq_band
             topology[from_uid].append(
                 TopologyLink(to_uid=to_uid, freq_band=freq_band)
@@ -218,16 +256,6 @@ class SimpleTopologyManager(BaseTopologyManager):
 
         topology_message = self.topology_message_cls(topology=topology)
         self.topology_message = topology_message
-        _, payload_dict = topology_message.to_payload(self.unit.data.protocol_type)
-        start_time = self.unit.federate.time + self.unit.config.lookahead + self.unit.data.uid / 1000
-        self.unit.router.send_on_txid(
-            self.networking_txid,
-            json.dumps({
-                "message_type": MessageType.Topology.name,
-                "payload": payload_dict,
-            }).encode(),
-            start_time,
-        )
         logging.info(
             "%s 广播拓扑消息, nodes=%d edges=%d",
             self.unit.data.name,
