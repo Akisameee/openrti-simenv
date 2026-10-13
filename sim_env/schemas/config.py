@@ -10,19 +10,20 @@ from sim_env.units import *
 from sim_env.mobility import *
 from sim_env.radios import *
 from sim_env.radios import FrequencyBand, FrequencyRange
+from sim_env.protocols.tdma import FixedTDMASchedule
 
 FREQ_RANGES = [
     FrequencyRange(
-        name="LINK11_HF", freq_min=2e6, freq_max=29.9999e6,
-        protocol_type=ProtocolType.Link11, split_interval=1e5, n_split=64
+        name="BASE_HF", freq_min=2e6, freq_max=29.9999e6,
+        protocol_type=ProtocolType.Base, split_interval=1e5, n_split=64
     ),
     FrequencyRange(
-        name="LINK11_UHF", freq_min=225e6, freq_max=399.975e6,
-        protocol_type=ProtocolType.Link11, split_interval=1e6, n_split=64
+        name="BASE_UHF_LOW", freq_min=225e6, freq_max=399.975e6,
+        protocol_type=ProtocolType.Base, split_interval=1e6, n_split=64
     ),
     FrequencyRange(
-        name="LINK16_UHF", freq_min=960e6, freq_max=1215e6,
-        protocol_type=ProtocolType.Link16, split_interval=3e6, n_split=64
+        name="BASE_UHF_HIGH", freq_min=960e6, freq_max=1215e6,
+        protocol_type=ProtocolType.Base, split_interval=3e6, n_split=64
     ),
 ]
 
@@ -32,6 +33,9 @@ NETWORKING_FREQ_BANDS = {
 }
 
 class TeamConfig(BaseModel):
+    tdma: Dict[ProtocolType, FixedTDMASchedule] = Field(
+        default_factory=dict, description="各协议的固定 TDMA 时间表，未配置时不启用"
+    )
     link_update_interval: float = Field(10.0, description="链路更新间隔")
     heartbeat_interval: float = Field(5.0, description="心跳间隔")
     networking_freq_band: FrequencyBand = Field(
@@ -113,6 +117,26 @@ class SimulationConfig(BaseModel):
     enable_protocol_sim: bool = Field(True, description="是否启用协议模拟服务")
     task_assign_address: str = Field("10.10.20.15:9200", description="任务分配服务地址")
     topology_construction_address: str = Field("10.10.20.15:34561", description="拓扑构建服务地址")
+
+    @model_validator(mode="after")
+    def validate_tdma(self) -> "SimulationConfig":
+        units = {unit.uid: unit for unit in self.unit_datas}
+        for team, team_config in self.team_configs.items():
+            for protocol, schedule in team_config.tdma.items():
+                owners = {owner for owner in schedule.slots if owner is not None}
+                transmitters = [
+                    radio for radio in self.radio_transmitters
+                    if radio.host_uid in units
+                    and units[radio.host_uid].team == team
+                    and radio.protocol_type == protocol
+                ]
+                tx_owners = {radio.host_uid for radio in transmitters}
+                if owners != tx_owners:
+                    raise ValueError(
+                        f"TDMA {team.name}/{protocol.name}: slot owners {sorted(owners)} "
+                        f"must match transmitter owners {sorted(tx_owners)}"
+                    )
+        return self
 
     @classmethod
     def _expand_env_refs(cls, data: Any) -> Any:

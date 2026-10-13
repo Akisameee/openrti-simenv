@@ -94,7 +94,7 @@ class SimulationFederate(HLAFederate):
 
     def _next_advance_time(self) -> float:
         scheduled_time = self.scheduler.next_time
-        interval_time = self.time + self.idle_advance_interval
+        interval_time = min(self.time + self.idle_advance_interval, self.config.max_run_time)
         if scheduled_time is None:
             return interval_time
         return min(interval_time, scheduled_time)
@@ -113,7 +113,7 @@ class SimulationFederate(HLAFederate):
             self.evoke_all_callbacks()
             self.scheduler.run_due(self.time)
             target_time = self._next_advance_time()
-            if target_time > self.config.max_run_time:
+            if self.time >= self.config.max_run_time:
                 logging.info(
                     "[scheduler] STOP time=%.9f next=%.9f end=%.9f",
                     self.time, target_time, self.config.max_run_time,

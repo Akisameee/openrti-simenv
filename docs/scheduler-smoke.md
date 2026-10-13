@@ -47,7 +47,7 @@ uv run run_visualization.py --config resources/init_envs/scheduler.json > /tmp/s
 | `REPEAT` | 周期回调成功返回后安排下一次执行，handle 保持不变 |
 | `CANCEL` | 取消事件；本静态场景不主动触发取消 |
 | `FAILED` | 回调抛异常，后面带堆栈 |
-| `STOP` | 下一个推进目标超过 max_run_time，成员结束调度循环 |
+| `STOP` | 到达 max_run_time，成员结束调度循环 |
 
 优先确认：
 
@@ -59,8 +59,8 @@ uv run run_visualization.py --config resources/init_envs/scheduler.json > /tmp/s
    后续心跳应能在两个更新时刻之间执行；不能仅凭周期 update 在跑就认定收发调度正常。
 4. 同一进程 GRANT 的 granted 不倒退；正常按时执行的 EXECUTE 应有 late=0
    （日志显示到小数点后九位）。若非零，保留附近 REQUEST/GRANT/SCHEDULE 日志定位。
-5. 各成员接近或到达 5 秒时出现 STOP，无 FAILED 或其他异常。
-   现有推进循环在下一个目标超界时退出，最后授时不一定恰好是 5 秒。
+5. 各成员到达 5 秒时出现 STOP，无 FAILED 或其他异常。
+   推进目标超界时先截到结束时间，避免传输成员提前退出并漏掉末尾消息。
 
 这是人工观察用的小场景，未自动断言测试通过，也没有覆盖取消、优先级和所有边界情况。
 接收仍经过原来的传播/信噪比逻辑，不能要求每个心跳都成功接收。

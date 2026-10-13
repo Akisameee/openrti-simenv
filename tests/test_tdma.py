@@ -1,0 +1,233 @@
+import unittest
+from unittest.mock import patch
+from types import SimpleNamespace
+
+from sim_env.base import ProtocolType
+from sim_env.messages import HeartbeatMessage
+from sim_env.protocols.base import ProtocolContext, ScheduledFrame
+from sim_env.protocols.manager import ProtocolManager
+from sim_env.protocols.baseline import BaseProtocolComponent
+from sim_env.protocols.tdma import FixedTDMAProtocolComponent, FixedTDMASchedule
+from sim_env.runtime import SimulationFederate
+from sim_env.runtime.scheduler import LogicalTimeScheduler
+
+
+class TDMAHarness:
+    def __init__(self, owner=1, duration=0.05, schedule=None, lookahead=0.03125):
+        self.time = 0.0
+        self.lookahead = lookahead
+        self.duration = duration
+        self.scheduler = LogicalTimeScheduler()
+        self.sent = []
+        self.context = ProtocolContext(
+            time_provider=lambda: self.time,
+            lookahead_provider=lambda: self.lookahead,
+            scheduler=self.scheduler,
+            owner=owner,
+            frame_scheduler=self.schedule_frame,
+            message_deliverer=lambda message, frame: None,
+        )
+        self.component = FixedTDMAProtocolComponent(
+            BaseProtocolComponent(ProtocolType.Base, self.context),
+            schedule or FixedTDMASchedule(epoch=1.0, slot_duration=0.125, slots=[1, 2]),
+            owner,
+            lambda txid, payload: self.duration,
+        )
+        self.component.txids.add(owner)
+        self.owner = owner
+
+    def schedule_frame(self, frame):
+        if frame.start_time < self.time + self.lookahead:
+            raise AssertionError('frame violates lookahead when scheduled')
+        self.sent.append(frame)
+
+    def send(self, count=1, start_time=None):
+        for _ in range(count):
+            self.component.schedule_message(
+                HeartbeatMessage(from_uid=self.owner, lon=118.6, lat=25.5, alt=1000.0),
+                self.owner,
+                self.time + self.lookahead if start_time is None else start_time,
+            )
+
+    def advance(self, target):
+        self.time = target
+
+
+class FixedTDMATests(unittest.TestCase):
+    def test_future_frames_submit_immediately_without_scheduler_events(self):
+        harness = TDMAHarness()
+        harness.send(2)
+        self.assertEqual(harness.time, 0.0)
+        self.assertEqual([frame.start_time for frame in harness.sent], [1.0, 1.05])
+        self.assertIsNone(harness.scheduler.next_time)
+
+    def test_arrival_before_cutoff_fills_reserved_slot(self):
+        harness = TDMAHarness()
+        harness.send()
+        harness.advance(0.5)
+        harness.send(2)
+        self.assertEqual([frame.start_time for frame in harness.sent], [1.0, 1.05, 1.25])
+        self.assertIsNone(harness.scheduler.next_time)
+
+    def test_reserved_slot_respects_later_message_earliest_start(self):
+        harness = TDMAHarness(duration=0.03125)
+        harness.send()
+        harness.send(start_time=1.0625)
+        self.assertEqual([frame.start_time for frame in harness.sent], [1.0, 1.0625])
+
+    def test_future_head_preserves_fifo(self):
+        harness = TDMAHarness()
+        harness.send(start_time=2.0)
+        harness.send()
+        self.assertEqual([frame.start_time for frame in harness.sent], [2.0, 2.05])
+
+    def test_transmitters_share_slot_capacity(self):
+        harness = TDMAHarness()
+        harness.component.txids.add(2)
+        harness.send()
+        harness.component.schedule_message(
+            HeartbeatMessage(from_uid=1, lon=118.6, lat=25.5, alt=1000.0),
+            2, harness.lookahead,
+        )
+        self.assertEqual([frame.txid for frame in harness.sent], [1, 2])
+        self.assertEqual([frame.start_time for frame in harness.sent], [1.0, 1.05])
+
+    def test_owners_use_distinct_slots(self):
+        a, b = TDMAHarness(1), TDMAHarness(2)
+        for harness in (a, b):
+            harness.send()
+            harness.advance(1.5)
+        self.assertEqual(a.sent[0].start_time, 1.0)
+        self.assertEqual(b.sent[0].start_time, 1.125)
+        self.assertLessEqual(a.sent[0].start_time + a.duration, b.sent[0].start_time)
+
+    def test_fifo_packs_frames_and_reserves_next_slot(self):
+        harness = TDMAHarness()
+        harness.send(3)
+        harness.advance(1.5)
+        self.assertEqual([frame.start_time for frame in harness.sent], [1.0, 1.05, 1.25])
+        for frame in harness.sent:
+            self.assertLessEqual(frame.start_time + harness.duration, frame.slot_end_time)
+
+    def test_exact_fit(self):
+        harness = TDMAHarness(duration=0.125)
+        harness.send(2)
+        harness.advance(1.5)
+        self.assertEqual([frame.start_time for frame in harness.sent], [1.0, 1.25])
+
+    def test_late_arrival_waits_for_next_owned_slot(self):
+        harness = TDMAHarness()
+        harness.time = 0.98
+        harness.send()
+        harness.advance(1.5)
+        self.assertEqual(harness.sent[0].start_time, 1.25)
+
+    def test_exact_cutoff_boundary_can_send(self):
+        harness = TDMAHarness()
+        harness.time = 1.0 - harness.lookahead
+        harness.send()
+        harness.advance(1.0)
+        self.assertEqual(harness.sent[0].start_time, 1.0)
+
+    def test_arrival_after_cutoff_cannot_reuse_reserved_slot(self):
+        harness = TDMAHarness()
+        harness.send()
+        harness.advance(0.98)
+        harness.send()
+        harness.advance(1.5)
+        self.assertEqual([frame.start_time for frame in harness.sent], [1.0, 1.25])
+
+    def test_future_message_respects_earliest_start(self):
+        harness = TDMAHarness()
+        harness.send(start_time=1.1)
+        harness.advance(1.5)
+        self.assertEqual(harness.sent[0].start_time, 1.25)
+
+    def test_oversize_frame_fails_without_submission(self):
+        harness = TDMAHarness(duration=0.2)
+        with self.assertRaises(ValueError):
+            harness.send()
+        self.assertIsNone(harness.scheduler.next_time)
+
+    def test_failed_submission_does_not_consume_slot_capacity(self):
+        harness = TDMAHarness()
+        harness.send()
+        with patch.object(harness.context, 'schedule_frame', side_effect=RuntimeError('submission failed')):
+            with self.assertRaisesRegex(RuntimeError, 'submission failed'):
+                harness.send()
+        harness.send()
+        self.assertEqual([frame.start_time for frame in harness.sent], [1.0, 1.05])
+        self.assertIsNone(harness.scheduler.next_time)
+
+    def test_reset_preserves_submitted_reservations(self):
+        harness = TDMAHarness()
+        harness.send(3)
+        harness.component.reset()
+        harness.scheduler.cancel_owner(harness.owner)
+        harness.time = 0.5
+        harness.send()
+        self.assertEqual([frame.start_time for frame in harness.sent], [1.0, 1.05, 1.25, 1.3])
+
+    def test_suspension_does_not_retract_submitted_frames(self):
+        harness = TDMAHarness()
+        harness.send(3)
+        harness.component.reset()
+        harness.scheduler.cancel_owner(harness.owner)
+        self.assertEqual([frame.start_time for frame in harness.sent], [1.0, 1.05, 1.25])
+        self.assertIsNone(harness.scheduler.next_time)
+
+    def test_repeated_owner_and_idle_slots(self):
+        harness = TDMAHarness(
+            duration=0.125,
+            schedule=FixedTDMASchedule(epoch=1.0, slot_duration=0.125, slots=[1, None, 1, 2]),
+        )
+        harness.send(3)
+        harness.advance(2.0)
+        self.assertEqual([frame.start_time for frame in harness.sent], [1.0, 1.25, 1.5])
+
+    def test_changed_bitrate_cannot_overlap_reserved_frames(self):
+        manager = ProtocolManager.__new__(ProtocolManager)
+        manager._transmitters = {1: SimpleNamespace(get_signal=lambda payload: SimpleNamespace(duration=0.06))}
+        sent = []
+        manager._send_signal = lambda signal, time: sent.append(signal)
+        frame = ScheduledFrame(start_time=1.0, txid=1, payload=b"x", slot_end_time=1.125, duration=0.05)
+        with self.assertRaises(ValueError):
+            manager._dispatch_frame(frame)
+        self.assertEqual(sent, [])
+
+    def test_decimal_slots_use_absolute_time_and_legal_lookahead(self):
+        harness = TDMAHarness(
+            duration=0.06, lookahead=0.03,
+            schedule=FixedTDMASchedule(epoch=0.2, slot_duration=0.1, slots=[1, None, 2]),
+        )
+        harness.send(20)
+        harness.advance(7.0)
+        self.assertEqual(len(harness.sent), 20)
+        for index, frame in enumerate(harness.sent):
+            self.assertEqual(frame.start_time, 0.2 + (index * 3) * 0.1)
+
+    def test_invalid_schedule_rejected(self):
+        for fields in (
+            {'slots': []}, {'slots': [None]}, {'slot_duration': 0},
+            {'slot_duration': float('nan')}, {'epoch': -1}, {'slots': [-1]},
+        ):
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                FixedTDMASchedule(**({'slot_duration': 0.125, 'slots': [1]} | fields))
+
+    def test_unassigned_sender_rejected(self):
+        harness = TDMAHarness(owner=3)
+        with self.assertRaises(ValueError):
+            harness.component.validate()
+
+    def test_final_advance_is_clipped_without_skipping_pending_event(self):
+        federate = SimulationFederate.__new__(SimulationFederate)
+        federate.config = SimpleNamespace(update_interval=0.125, max_run_time=5.0)
+        federate.time = 4.88
+        federate.scheduler = LogicalTimeScheduler()
+        self.assertEqual(federate._next_advance_time(), 5.0)
+        federate.scheduler.call_at(4.94, lambda: None)
+        self.assertEqual(federate._next_advance_time(), 4.94)
+
+
+if __name__ == '__main__':
+    unittest.main()

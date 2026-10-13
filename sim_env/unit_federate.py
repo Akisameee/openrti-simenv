@@ -257,6 +257,7 @@ class UnitFederate(SimulationFederate):
             self._schedule_unit(unit)
 
     def _suspend_unit(self, unit: BaseUnit) -> None:
+        unit.protocol_manager.reset()
         self.scheduler.cancel_owner(unit.data.uid)
         self._scheduled_units.discard(unit.data.uid)
 

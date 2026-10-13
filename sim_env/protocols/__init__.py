@@ -1,6 +1,7 @@
 from .base import ProtocolComponent, ProtocolContext, ReceivedFrame, ScheduledFrame
 from .manager import ProtocolManager
-from .semantic import SemanticJsonProtocolComponent
+from .baseline import BaseProtocolComponent
+from .link16 import Link16ProtocolComponent
 
 __all__ = [
     "ProtocolComponent",
@@ -8,5 +9,6 @@ __all__ = [
     "ProtocolManager",
     "ReceivedFrame",
     "ScheduledFrame",
-    "SemanticJsonProtocolComponent",
+    "BaseProtocolComponent",
+    "Link16ProtocolComponent",
 ]

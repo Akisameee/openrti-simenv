@@ -13,6 +13,7 @@ class ScheduledFrame:
     txid: int
     payload: bytes
     slot_end_time: float | None = None
+    duration: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,6 +52,7 @@ class ProtocolContext:
         return self._lookahead_provider()
 
     def schedule_frame(self, frame: ScheduledFrame) -> None:
+        """立即提交帧，实际发射时间由 frame.start_time 的 HLA 时间戳指定。"""
         self._frame_scheduler(frame)
 
     def call_at(
@@ -96,6 +98,12 @@ class ProtocolComponent(ABC):
         self.context = context
         self.txids: set[int] = set()
         self.rxids: set[int] = set()
+
+    def validate(self) -> None:
+        pass
+
+    def reset(self) -> None:
+        pass
 
     def schedule_message(
         self,

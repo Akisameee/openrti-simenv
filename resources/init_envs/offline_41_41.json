@@ -19,26 +19,26 @@
             },
             "freq_ranges": [
                 {
-                    "name": "LINK11_HF",
+                    "name": "BASE_HF",
                     "freq_min": 2000000.0,
                     "freq_max": 29999900.0,
-                    "protocol_type": "Link11",
+                    "protocol_type": "Base",
                     "split_interval": 100000.0,
                     "n_split": 64
                 },
                 {
-                    "name": "LINK11_UHF",
+                    "name": "BASE_UHF_LOW",
                     "freq_min": 225000000.0,
                     "freq_max": 399975000.0,
-                    "protocol_type": "Link11",
+                    "protocol_type": "Base",
                     "split_interval": 1000000.0,
                     "n_split": 64
                 },
                 {
-                    "name": "LINK16_UHF",
+                    "name": "BASE_UHF_HIGH",
                     "freq_min": 960000000.0,
                     "freq_max": 1215000000.0,
-                    "protocol_type": "Link16",
+                    "protocol_type": "Base",
                     "split_interval": 3000000.0,
                     "n_split": 64
                 }
@@ -61,26 +61,26 @@
             },
             "freq_ranges": [
                 {
-                    "name": "LINK11_HF",
+                    "name": "BASE_HF",
                     "freq_min": 2000000.0,
                     "freq_max": 29999900.0,
-                    "protocol_type": "Link11",
+                    "protocol_type": "Base",
                     "split_interval": 100000.0,
                     "n_split": 64
                 },
                 {
-                    "name": "LINK11_UHF",
+                    "name": "BASE_UHF_LOW",
                     "freq_min": 225000000.0,
                     "freq_max": 399975000.0,
-                    "protocol_type": "Link11",
+                    "protocol_type": "Base",
                     "split_interval": 1000000.0,
                     "n_split": 64
                 },
                 {
-                    "name": "LINK16_UHF",
+                    "name": "BASE_UHF_HIGH",
                     "freq_min": 960000000.0,
                     "freq_max": 1215000000.0,
-                    "protocol_type": "Link16",
+                    "protocol_type": "Base",
                     "split_interval": 3000000.0,
                     "n_split": 64
                 }
@@ -102,7 +102,7 @@
             "team": "Red",
             "type": "Command",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.6,
                 "lat": 25.5,
@@ -138,7 +138,7 @@
             "team": "Red",
             "type": "Recon",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.61468591106961,
                 "lat": 25.47117755027945,
@@ -174,7 +174,7 @@
             "team": "Red",
             "type": "Recon",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.6556663184775,
                 "lat": 25.449389215955428,
@@ -210,7 +210,7 @@
             "team": "Red",
             "type": "Recon",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.59916973035813,
                 "lat": 25.517033506439542,
@@ -246,7 +246,7 @@
             "team": "Red",
             "type": "Recon",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.54000119654056,
                 "lat": 25.43669155330618,
@@ -282,7 +282,7 @@
             "team": "Red",
             "type": "Recon",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.54845675504475,
                 "lat": 25.44934591236578,
@@ -318,7 +318,7 @@
             "team": "Red",
             "type": "Recon",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.68772925378396,
                 "lat": 25.480894479335305,
@@ -354,7 +354,7 @@
             "team": "Red",
             "type": "Recon",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.57299103183307,
                 "lat": 25.46116775430123,
@@ -390,7 +390,7 @@
             "team": "Red",
             "type": "Recon",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.5497869066356,
                 "lat": 25.452780182194367,
@@ -426,7 +426,7 @@
             "team": "Red",
             "type": "Recon",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.52193507909314,
                 "lat": 25.451452661725636,
@@ -462,7 +462,7 @@
             "team": "Red",
             "type": "Recon",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.62475355600466,
                 "lat": 25.570538069611505,
@@ -498,7 +498,7 @@
             "team": "Red",
             "type": "Recon",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.61213676142268,
                 "lat": 25.54789095440713,
@@ -534,7 +534,7 @@
             "team": "Red",
             "type": "Recon",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.58426747307627,
                 "lat": 25.56614110767712,
@@ -570,7 +570,7 @@
             "team": "Red",
             "type": "Recon",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.65090934434531,
                 "lat": 25.487637880910526,
@@ -606,7 +606,7 @@
             "team": "Red",
             "type": "Recon",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.56965344645144,
                 "lat": 25.446265228421545,
@@ -642,7 +642,7 @@
             "team": "Red",
             "type": "Recon",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.59438129144962,
                 "lat": 25.47266975081056,
@@ -678,7 +678,7 @@
             "team": "Red",
             "type": "Strike",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.57195023015477,
                 "lat": 25.41407602652478,
@@ -714,7 +714,7 @@
             "team": "Red",
             "type": "Strike",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.57116436847944,
                 "lat": 25.561008637355542,
@@ -750,7 +750,7 @@
             "team": "Red",
             "type": "Strike",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.63621327894919,
                 "lat": 25.43898344773367,
@@ -786,7 +786,7 @@
             "team": "Red",
             "type": "Strike",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.67807384888843,
                 "lat": 25.53330176574544,
@@ -822,7 +822,7 @@
             "team": "Red",
             "type": "Strike",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.6298604277171,
                 "lat": 25.42606332459975,
@@ -858,7 +858,7 @@
             "team": "Red",
             "type": "Strike",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.6542600518451,
                 "lat": 25.531937016213398,
@@ -894,7 +894,7 @@
             "team": "Red",
             "type": "Strike",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.57607081379174,
                 "lat": 25.55413211445767,
@@ -930,7 +930,7 @@
             "team": "Red",
             "type": "Strike",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.65617677717445,
                 "lat": 25.434996222130877,
@@ -966,7 +966,7 @@
             "team": "Red",
             "type": "Strike",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.5923723410495,
                 "lat": 25.415408180067484,
@@ -1002,7 +1002,7 @@
             "team": "Red",
             "type": "Strike",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.53957646170242,
                 "lat": 25.560379486651943,
@@ -1038,7 +1038,7 @@
             "team": "Red",
             "type": "Jam",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.57342930501532,
                 "lat": 25.49126063317421,
@@ -1074,7 +1074,7 @@
             "team": "Red",
             "type": "Jam",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.53874547584063,
                 "lat": 25.47921726423924,
@@ -1110,7 +1110,7 @@
             "team": "Red",
             "type": "Jam",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.51576772030204,
                 "lat": 25.52810710168735,
@@ -1146,7 +1146,7 @@
             "team": "Red",
             "type": "Jam",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.66109765479396,
                 "lat": 25.476311270855785,
@@ -1182,7 +1182,7 @@
             "team": "Red",
             "type": "Jam",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.6877302645859,
                 "lat": 25.46100239265537,
@@ -1218,7 +1218,7 @@
             "team": "Red",
             "type": "Jam",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.62593630429586,
                 "lat": 25.44368595381731,
@@ -1254,7 +1254,7 @@
             "team": "Red",
             "type": "Jam",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.55670832740299,
                 "lat": 25.534265022360145,
@@ -1290,7 +1290,7 @@
             "team": "Red",
             "type": "Jam",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.62031574247388,
                 "lat": 25.50597278291397,
@@ -1326,7 +1326,7 @@
             "team": "Red",
             "type": "Jam",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.53329762419173,
                 "lat": 25.482260164482604,
@@ -1362,7 +1362,7 @@
             "team": "Red",
             "type": "Jam",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.67660855458388,
                 "lat": 25.519653822781166,
@@ -1398,7 +1398,7 @@
             "team": "Red",
             "type": "Comm",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.58152699028665,
                 "lat": 25.55181194543061,
@@ -1434,7 +1434,7 @@
             "team": "Red",
             "type": "Comm",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.59035634769268,
                 "lat": 25.43545989513656,
@@ -1470,7 +1470,7 @@
             "team": "Red",
             "type": "Comm",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.65717540955498,
                 "lat": 25.447664874439067,
@@ -1506,7 +1506,7 @@
             "team": "Red",
             "type": "Comm",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.58104689746443,
                 "lat": 25.545689916602004,
@@ -1542,7 +1542,7 @@
             "team": "Red",
             "type": "Comm",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.57835158448015,
                 "lat": 25.51935308332345,
@@ -1578,7 +1578,7 @@
             "team": "Blue",
             "type": "Command",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.4,
                 "lat": 25.5,
@@ -1614,7 +1614,7 @@
             "team": "Blue",
             "type": "Recon",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.3334916599477,
                 "lat": 25.547626325930707,
@@ -1650,7 +1650,7 @@
             "team": "Blue",
             "type": "Recon",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.47832654762696,
                 "lat": 25.463843041925717,
@@ -1686,7 +1686,7 @@
             "team": "Blue",
             "type": "Recon",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.46351188128203,
                 "lat": 25.430774697109495,
@@ -1722,7 +1722,7 @@
             "team": "Blue",
             "type": "Recon",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.43409613694168,
                 "lat": 25.555232391679432,
@@ -1758,7 +1758,7 @@
             "team": "Blue",
             "type": "Recon",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.48573956336544,
                 "lat": 25.486269944272127,
@@ -1794,7 +1794,7 @@
             "team": "Blue",
             "type": "Recon",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.4179738987509,
                 "lat": 25.51400190474184,
@@ -1830,7 +1830,7 @@
             "team": "Blue",
             "type": "Recon",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.40659321750557,
                 "lat": 25.53804285477138,
@@ -1866,7 +1866,7 @@
             "team": "Blue",
             "type": "Recon",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.44548055695347,
                 "lat": 25.53399566388693,
@@ -1902,7 +1902,7 @@
             "team": "Blue",
             "type": "Recon",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.4502349001978,
                 "lat": 25.487592317725642,
@@ -1938,7 +1938,7 @@
             "team": "Blue",
             "type": "Recon",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.4136077619019,
                 "lat": 25.51821015375204,
@@ -1974,7 +1974,7 @@
             "team": "Blue",
             "type": "Recon",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.47369738259312,
                 "lat": 25.44225404077379,
@@ -2010,7 +2010,7 @@
             "team": "Blue",
             "type": "Recon",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.38527323267793,
                 "lat": 25.456332314553663,
@@ -2046,7 +2046,7 @@
             "team": "Blue",
             "type": "Recon",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.32759874322842,
                 "lat": 25.49709204654328,
@@ -2082,7 +2082,7 @@
             "team": "Blue",
             "type": "Recon",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.49360382395955,
                 "lat": 25.524699065019337,
@@ -2118,7 +2118,7 @@
             "team": "Blue",
             "type": "Recon",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.48671851497919,
                 "lat": 25.474123951497518,
@@ -2154,7 +2154,7 @@
             "team": "Blue",
             "type": "Strike",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.3891993096687,
                 "lat": 25.49574383500994,
@@ -2190,7 +2190,7 @@
             "team": "Blue",
             "type": "Strike",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.36091083335354,
                 "lat": 25.47512232112894,
@@ -2226,7 +2226,7 @@
             "team": "Blue",
             "type": "Strike",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.429910662684,
                 "lat": 25.55487202271788,
@@ -2262,7 +2262,7 @@
             "team": "Blue",
             "type": "Strike",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.39060706283071,
                 "lat": 25.415787787926973,
@@ -2298,7 +2298,7 @@
             "team": "Blue",
             "type": "Strike",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.35816334123457,
                 "lat": 25.575554375570718,
@@ -2334,7 +2334,7 @@
             "team": "Blue",
             "type": "Strike",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.39607076652806,
                 "lat": 25.45900814627974,
@@ -2370,7 +2370,7 @@
             "team": "Blue",
             "type": "Strike",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.4839393540919,
                 "lat": 25.548116370883914,
@@ -2406,7 +2406,7 @@
             "team": "Blue",
             "type": "Strike",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.44790716989768,
                 "lat": 25.513885216010177,
@@ -2442,7 +2442,7 @@
             "team": "Blue",
             "type": "Strike",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.36184220928648,
                 "lat": 25.482634949939637,
@@ -2478,7 +2478,7 @@
             "team": "Blue",
             "type": "Strike",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.398125732586,
                 "lat": 25.497724930039606,
@@ -2514,7 +2514,7 @@
             "team": "Blue",
             "type": "Jam",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.48084643666883,
                 "lat": 25.517353747007125,
@@ -2550,7 +2550,7 @@
             "team": "Blue",
             "type": "Jam",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.47805705573906,
                 "lat": 25.48132718415575,
@@ -2586,7 +2586,7 @@
             "team": "Blue",
             "type": "Jam",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.39343729427043,
                 "lat": 25.42450717373609,
@@ -2622,7 +2622,7 @@
             "team": "Blue",
             "type": "Jam",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.48476585575668,
                 "lat": 25.518465109928012,
@@ -2658,7 +2658,7 @@
             "team": "Blue",
             "type": "Jam",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.37136575362848,
                 "lat": 25.534203326433104,
@@ -2694,7 +2694,7 @@
             "team": "Blue",
             "type": "Jam",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.4401560294797,
                 "lat": 25.501145303014162,
@@ -2730,7 +2730,7 @@
             "team": "Blue",
             "type": "Jam",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.42659039831845,
                 "lat": 25.46074749898198,
@@ -2766,7 +2766,7 @@
             "team": "Blue",
             "type": "Jam",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.45685234421022,
                 "lat": 25.454533932084672,
@@ -2802,7 +2802,7 @@
             "team": "Blue",
             "type": "Jam",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.44405560213133,
                 "lat": 25.463302418246432,
@@ -2838,7 +2838,7 @@
             "team": "Blue",
             "type": "Jam",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.32657444074081,
                 "lat": 25.508207038072168,
@@ -2874,7 +2874,7 @@
             "team": "Blue",
             "type": "Comm",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.37421904445347,
                 "lat": 25.451218922261862,
@@ -2910,7 +2910,7 @@
             "team": "Blue",
             "type": "Comm",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.34860181179369,
                 "lat": 25.46701975602246,
@@ -2946,7 +2946,7 @@
             "team": "Blue",
             "type": "Comm",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.32434803203837,
                 "lat": 25.53517311707877,
@@ -2982,7 +2982,7 @@
             "team": "Blue",
             "type": "Comm",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.40430703511286,
                 "lat": 25.476269459525444,
@@ -3018,7 +3018,7 @@
             "team": "Blue",
             "type": "Comm",
             "state": "Idle",
-            "protocol_type": "Converter",
+            "protocol_type": "Base",
             "pose": {
                 "lon": 118.44618515127178,
                 "lat": 25.553171581451277,
@@ -3053,7 +3053,7 @@
         {
             "host_uid": 0,
             "id": 0,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -3065,7 +3065,7 @@
         {
             "host_uid": 0,
             "id": 1,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3073,7 +3073,7 @@
         {
             "host_uid": 0,
             "id": 2,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3081,7 +3081,7 @@
         {
             "host_uid": 0,
             "id": 3,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3089,7 +3089,7 @@
         {
             "host_uid": 1,
             "id": 4,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -3101,7 +3101,7 @@
         {
             "host_uid": 1,
             "id": 5,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3109,7 +3109,7 @@
         {
             "host_uid": 1,
             "id": 6,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3117,7 +3117,7 @@
         {
             "host_uid": 1,
             "id": 7,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3125,7 +3125,7 @@
         {
             "host_uid": 2,
             "id": 8,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -3137,7 +3137,7 @@
         {
             "host_uid": 2,
             "id": 9,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3145,7 +3145,7 @@
         {
             "host_uid": 2,
             "id": 10,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3153,7 +3153,7 @@
         {
             "host_uid": 2,
             "id": 11,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3161,7 +3161,7 @@
         {
             "host_uid": 3,
             "id": 12,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -3173,7 +3173,7 @@
         {
             "host_uid": 3,
             "id": 13,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3181,7 +3181,7 @@
         {
             "host_uid": 3,
             "id": 14,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3189,7 +3189,7 @@
         {
             "host_uid": 3,
             "id": 15,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3197,7 +3197,7 @@
         {
             "host_uid": 4,
             "id": 16,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -3209,7 +3209,7 @@
         {
             "host_uid": 4,
             "id": 17,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3217,7 +3217,7 @@
         {
             "host_uid": 4,
             "id": 18,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3225,7 +3225,7 @@
         {
             "host_uid": 4,
             "id": 19,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3233,7 +3233,7 @@
         {
             "host_uid": 5,
             "id": 20,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -3245,7 +3245,7 @@
         {
             "host_uid": 5,
             "id": 21,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3253,7 +3253,7 @@
         {
             "host_uid": 5,
             "id": 22,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3261,7 +3261,7 @@
         {
             "host_uid": 5,
             "id": 23,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3269,7 +3269,7 @@
         {
             "host_uid": 6,
             "id": 24,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -3281,7 +3281,7 @@
         {
             "host_uid": 6,
             "id": 25,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3289,7 +3289,7 @@
         {
             "host_uid": 6,
             "id": 26,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3297,7 +3297,7 @@
         {
             "host_uid": 6,
             "id": 27,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3305,7 +3305,7 @@
         {
             "host_uid": 7,
             "id": 28,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -3317,7 +3317,7 @@
         {
             "host_uid": 7,
             "id": 29,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3325,7 +3325,7 @@
         {
             "host_uid": 7,
             "id": 30,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3333,7 +3333,7 @@
         {
             "host_uid": 7,
             "id": 31,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3341,7 +3341,7 @@
         {
             "host_uid": 8,
             "id": 32,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -3353,7 +3353,7 @@
         {
             "host_uid": 8,
             "id": 33,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3361,7 +3361,7 @@
         {
             "host_uid": 8,
             "id": 34,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3369,7 +3369,7 @@
         {
             "host_uid": 8,
             "id": 35,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3377,7 +3377,7 @@
         {
             "host_uid": 9,
             "id": 36,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -3389,7 +3389,7 @@
         {
             "host_uid": 9,
             "id": 37,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3397,7 +3397,7 @@
         {
             "host_uid": 9,
             "id": 38,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3405,7 +3405,7 @@
         {
             "host_uid": 9,
             "id": 39,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3413,7 +3413,7 @@
         {
             "host_uid": 10,
             "id": 40,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -3425,7 +3425,7 @@
         {
             "host_uid": 10,
             "id": 41,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3433,7 +3433,7 @@
         {
             "host_uid": 10,
             "id": 42,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3441,7 +3441,7 @@
         {
             "host_uid": 10,
             "id": 43,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3449,7 +3449,7 @@
         {
             "host_uid": 11,
             "id": 44,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -3461,7 +3461,7 @@
         {
             "host_uid": 11,
             "id": 45,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3469,7 +3469,7 @@
         {
             "host_uid": 11,
             "id": 46,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3477,7 +3477,7 @@
         {
             "host_uid": 11,
             "id": 47,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3485,7 +3485,7 @@
         {
             "host_uid": 12,
             "id": 48,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -3497,7 +3497,7 @@
         {
             "host_uid": 12,
             "id": 49,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3505,7 +3505,7 @@
         {
             "host_uid": 12,
             "id": 50,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3513,7 +3513,7 @@
         {
             "host_uid": 12,
             "id": 51,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3521,7 +3521,7 @@
         {
             "host_uid": 13,
             "id": 52,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -3533,7 +3533,7 @@
         {
             "host_uid": 13,
             "id": 53,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3541,7 +3541,7 @@
         {
             "host_uid": 13,
             "id": 54,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3549,7 +3549,7 @@
         {
             "host_uid": 13,
             "id": 55,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3557,7 +3557,7 @@
         {
             "host_uid": 14,
             "id": 56,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -3569,7 +3569,7 @@
         {
             "host_uid": 14,
             "id": 57,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3577,7 +3577,7 @@
         {
             "host_uid": 14,
             "id": 58,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3585,7 +3585,7 @@
         {
             "host_uid": 14,
             "id": 59,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3593,7 +3593,7 @@
         {
             "host_uid": 15,
             "id": 60,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -3605,7 +3605,7 @@
         {
             "host_uid": 15,
             "id": 61,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3613,7 +3613,7 @@
         {
             "host_uid": 15,
             "id": 62,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3621,7 +3621,7 @@
         {
             "host_uid": 15,
             "id": 63,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3629,7 +3629,7 @@
         {
             "host_uid": 16,
             "id": 64,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -3641,7 +3641,7 @@
         {
             "host_uid": 16,
             "id": 65,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3649,7 +3649,7 @@
         {
             "host_uid": 16,
             "id": 66,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3657,7 +3657,7 @@
         {
             "host_uid": 16,
             "id": 67,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3665,7 +3665,7 @@
         {
             "host_uid": 17,
             "id": 68,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -3677,7 +3677,7 @@
         {
             "host_uid": 17,
             "id": 69,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3685,7 +3685,7 @@
         {
             "host_uid": 17,
             "id": 70,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3693,7 +3693,7 @@
         {
             "host_uid": 17,
             "id": 71,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3701,7 +3701,7 @@
         {
             "host_uid": 18,
             "id": 72,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -3713,7 +3713,7 @@
         {
             "host_uid": 18,
             "id": 73,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3721,7 +3721,7 @@
         {
             "host_uid": 18,
             "id": 74,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3729,7 +3729,7 @@
         {
             "host_uid": 18,
             "id": 75,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3737,7 +3737,7 @@
         {
             "host_uid": 19,
             "id": 76,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -3749,7 +3749,7 @@
         {
             "host_uid": 19,
             "id": 77,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3757,7 +3757,7 @@
         {
             "host_uid": 19,
             "id": 78,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3765,7 +3765,7 @@
         {
             "host_uid": 19,
             "id": 79,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3773,7 +3773,7 @@
         {
             "host_uid": 20,
             "id": 80,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -3785,7 +3785,7 @@
         {
             "host_uid": 20,
             "id": 81,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3793,7 +3793,7 @@
         {
             "host_uid": 20,
             "id": 82,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3801,7 +3801,7 @@
         {
             "host_uid": 20,
             "id": 83,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3809,7 +3809,7 @@
         {
             "host_uid": 21,
             "id": 84,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -3821,7 +3821,7 @@
         {
             "host_uid": 21,
             "id": 85,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3829,7 +3829,7 @@
         {
             "host_uid": 21,
             "id": 86,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3837,7 +3837,7 @@
         {
             "host_uid": 21,
             "id": 87,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3845,7 +3845,7 @@
         {
             "host_uid": 22,
             "id": 88,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -3857,7 +3857,7 @@
         {
             "host_uid": 22,
             "id": 89,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3865,7 +3865,7 @@
         {
             "host_uid": 22,
             "id": 90,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3873,7 +3873,7 @@
         {
             "host_uid": 22,
             "id": 91,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3881,7 +3881,7 @@
         {
             "host_uid": 23,
             "id": 92,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -3893,7 +3893,7 @@
         {
             "host_uid": 23,
             "id": 93,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3901,7 +3901,7 @@
         {
             "host_uid": 23,
             "id": 94,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3909,7 +3909,7 @@
         {
             "host_uid": 23,
             "id": 95,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3917,7 +3917,7 @@
         {
             "host_uid": 24,
             "id": 96,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -3929,7 +3929,7 @@
         {
             "host_uid": 24,
             "id": 97,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3937,7 +3937,7 @@
         {
             "host_uid": 24,
             "id": 98,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3945,7 +3945,7 @@
         {
             "host_uid": 24,
             "id": 99,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3953,7 +3953,7 @@
         {
             "host_uid": 25,
             "id": 100,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -3965,7 +3965,7 @@
         {
             "host_uid": 25,
             "id": 101,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3973,7 +3973,7 @@
         {
             "host_uid": 25,
             "id": 102,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3981,7 +3981,7 @@
         {
             "host_uid": 25,
             "id": 103,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -3989,7 +3989,7 @@
         {
             "host_uid": 26,
             "id": 104,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -4001,7 +4001,7 @@
         {
             "host_uid": 26,
             "id": 105,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4009,7 +4009,7 @@
         {
             "host_uid": 26,
             "id": 106,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4017,7 +4017,7 @@
         {
             "host_uid": 26,
             "id": 107,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4025,7 +4025,7 @@
         {
             "host_uid": 27,
             "id": 108,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -4037,7 +4037,7 @@
         {
             "host_uid": 27,
             "id": 109,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4045,7 +4045,7 @@
         {
             "host_uid": 27,
             "id": 110,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4053,7 +4053,7 @@
         {
             "host_uid": 27,
             "id": 111,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4061,7 +4061,7 @@
         {
             "host_uid": 28,
             "id": 112,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -4073,7 +4073,7 @@
         {
             "host_uid": 28,
             "id": 113,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4081,7 +4081,7 @@
         {
             "host_uid": 28,
             "id": 114,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4089,7 +4089,7 @@
         {
             "host_uid": 28,
             "id": 115,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4097,7 +4097,7 @@
         {
             "host_uid": 29,
             "id": 116,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -4109,7 +4109,7 @@
         {
             "host_uid": 29,
             "id": 117,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4117,7 +4117,7 @@
         {
             "host_uid": 29,
             "id": 118,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4125,7 +4125,7 @@
         {
             "host_uid": 29,
             "id": 119,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4133,7 +4133,7 @@
         {
             "host_uid": 30,
             "id": 120,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -4145,7 +4145,7 @@
         {
             "host_uid": 30,
             "id": 121,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4153,7 +4153,7 @@
         {
             "host_uid": 30,
             "id": 122,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4161,7 +4161,7 @@
         {
             "host_uid": 30,
             "id": 123,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4169,7 +4169,7 @@
         {
             "host_uid": 31,
             "id": 124,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -4181,7 +4181,7 @@
         {
             "host_uid": 31,
             "id": 125,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4189,7 +4189,7 @@
         {
             "host_uid": 31,
             "id": 126,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4197,7 +4197,7 @@
         {
             "host_uid": 31,
             "id": 127,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4205,7 +4205,7 @@
         {
             "host_uid": 32,
             "id": 128,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -4217,7 +4217,7 @@
         {
             "host_uid": 32,
             "id": 129,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4225,7 +4225,7 @@
         {
             "host_uid": 32,
             "id": 130,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4233,7 +4233,7 @@
         {
             "host_uid": 32,
             "id": 131,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4241,7 +4241,7 @@
         {
             "host_uid": 33,
             "id": 132,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -4253,7 +4253,7 @@
         {
             "host_uid": 33,
             "id": 133,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4261,7 +4261,7 @@
         {
             "host_uid": 33,
             "id": 134,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4269,7 +4269,7 @@
         {
             "host_uid": 33,
             "id": 135,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4277,7 +4277,7 @@
         {
             "host_uid": 34,
             "id": 136,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -4289,7 +4289,7 @@
         {
             "host_uid": 34,
             "id": 137,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4297,7 +4297,7 @@
         {
             "host_uid": 34,
             "id": 138,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4305,7 +4305,7 @@
         {
             "host_uid": 34,
             "id": 139,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4313,7 +4313,7 @@
         {
             "host_uid": 35,
             "id": 140,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -4325,7 +4325,7 @@
         {
             "host_uid": 35,
             "id": 141,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4333,7 +4333,7 @@
         {
             "host_uid": 35,
             "id": 142,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4341,7 +4341,7 @@
         {
             "host_uid": 35,
             "id": 143,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4349,7 +4349,7 @@
         {
             "host_uid": 36,
             "id": 144,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -4361,7 +4361,7 @@
         {
             "host_uid": 36,
             "id": 145,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4369,7 +4369,7 @@
         {
             "host_uid": 36,
             "id": 146,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4377,7 +4377,7 @@
         {
             "host_uid": 36,
             "id": 147,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4385,7 +4385,7 @@
         {
             "host_uid": 37,
             "id": 148,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -4397,7 +4397,7 @@
         {
             "host_uid": 37,
             "id": 149,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4405,7 +4405,7 @@
         {
             "host_uid": 37,
             "id": 150,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4413,7 +4413,7 @@
         {
             "host_uid": 37,
             "id": 151,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4421,7 +4421,7 @@
         {
             "host_uid": 38,
             "id": 152,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -4433,7 +4433,7 @@
         {
             "host_uid": 38,
             "id": 153,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4441,7 +4441,7 @@
         {
             "host_uid": 38,
             "id": 154,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4449,7 +4449,7 @@
         {
             "host_uid": 38,
             "id": 155,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4457,7 +4457,7 @@
         {
             "host_uid": 39,
             "id": 156,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -4469,7 +4469,7 @@
         {
             "host_uid": 39,
             "id": 157,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4477,7 +4477,7 @@
         {
             "host_uid": 39,
             "id": 158,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4485,7 +4485,7 @@
         {
             "host_uid": 39,
             "id": 159,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4493,7 +4493,7 @@
         {
             "host_uid": 40,
             "id": 160,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -4505,7 +4505,7 @@
         {
             "host_uid": 40,
             "id": 161,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4513,7 +4513,7 @@
         {
             "host_uid": 40,
             "id": 162,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4521,7 +4521,7 @@
         {
             "host_uid": 40,
             "id": 163,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4529,7 +4529,7 @@
         {
             "host_uid": 41,
             "id": 164,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -4541,7 +4541,7 @@
         {
             "host_uid": 41,
             "id": 165,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4549,7 +4549,7 @@
         {
             "host_uid": 41,
             "id": 166,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4557,7 +4557,7 @@
         {
             "host_uid": 41,
             "id": 167,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4565,7 +4565,7 @@
         {
             "host_uid": 42,
             "id": 168,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -4577,7 +4577,7 @@
         {
             "host_uid": 42,
             "id": 169,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4585,7 +4585,7 @@
         {
             "host_uid": 42,
             "id": 170,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4593,7 +4593,7 @@
         {
             "host_uid": 42,
             "id": 171,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4601,7 +4601,7 @@
         {
             "host_uid": 43,
             "id": 172,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -4613,7 +4613,7 @@
         {
             "host_uid": 43,
             "id": 173,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4621,7 +4621,7 @@
         {
             "host_uid": 43,
             "id": 174,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4629,7 +4629,7 @@
         {
             "host_uid": 43,
             "id": 175,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4637,7 +4637,7 @@
         {
             "host_uid": 44,
             "id": 176,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -4649,7 +4649,7 @@
         {
             "host_uid": 44,
             "id": 177,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4657,7 +4657,7 @@
         {
             "host_uid": 44,
             "id": 178,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4665,7 +4665,7 @@
         {
             "host_uid": 44,
             "id": 179,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4673,7 +4673,7 @@
         {
             "host_uid": 45,
             "id": 180,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -4685,7 +4685,7 @@
         {
             "host_uid": 45,
             "id": 181,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4693,7 +4693,7 @@
         {
             "host_uid": 45,
             "id": 182,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4701,7 +4701,7 @@
         {
             "host_uid": 45,
             "id": 183,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4709,7 +4709,7 @@
         {
             "host_uid": 46,
             "id": 184,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -4721,7 +4721,7 @@
         {
             "host_uid": 46,
             "id": 185,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4729,7 +4729,7 @@
         {
             "host_uid": 46,
             "id": 186,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4737,7 +4737,7 @@
         {
             "host_uid": 46,
             "id": 187,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4745,7 +4745,7 @@
         {
             "host_uid": 47,
             "id": 188,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -4757,7 +4757,7 @@
         {
             "host_uid": 47,
             "id": 189,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4765,7 +4765,7 @@
         {
             "host_uid": 47,
             "id": 190,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4773,7 +4773,7 @@
         {
             "host_uid": 47,
             "id": 191,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4781,7 +4781,7 @@
         {
             "host_uid": 48,
             "id": 192,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -4793,7 +4793,7 @@
         {
             "host_uid": 48,
             "id": 193,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4801,7 +4801,7 @@
         {
             "host_uid": 48,
             "id": 194,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4809,7 +4809,7 @@
         {
             "host_uid": 48,
             "id": 195,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4817,7 +4817,7 @@
         {
             "host_uid": 49,
             "id": 196,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -4829,7 +4829,7 @@
         {
             "host_uid": 49,
             "id": 197,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4837,7 +4837,7 @@
         {
             "host_uid": 49,
             "id": 198,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4845,7 +4845,7 @@
         {
             "host_uid": 49,
             "id": 199,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4853,7 +4853,7 @@
         {
             "host_uid": 50,
             "id": 200,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -4865,7 +4865,7 @@
         {
             "host_uid": 50,
             "id": 201,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4873,7 +4873,7 @@
         {
             "host_uid": 50,
             "id": 202,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4881,7 +4881,7 @@
         {
             "host_uid": 50,
             "id": 203,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4889,7 +4889,7 @@
         {
             "host_uid": 51,
             "id": 204,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -4901,7 +4901,7 @@
         {
             "host_uid": 51,
             "id": 205,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4909,7 +4909,7 @@
         {
             "host_uid": 51,
             "id": 206,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4917,7 +4917,7 @@
         {
             "host_uid": 51,
             "id": 207,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4925,7 +4925,7 @@
         {
             "host_uid": 52,
             "id": 208,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -4937,7 +4937,7 @@
         {
             "host_uid": 52,
             "id": 209,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4945,7 +4945,7 @@
         {
             "host_uid": 52,
             "id": 210,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4953,7 +4953,7 @@
         {
             "host_uid": 52,
             "id": 211,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4961,7 +4961,7 @@
         {
             "host_uid": 53,
             "id": 212,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -4973,7 +4973,7 @@
         {
             "host_uid": 53,
             "id": 213,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4981,7 +4981,7 @@
         {
             "host_uid": 53,
             "id": 214,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4989,7 +4989,7 @@
         {
             "host_uid": 53,
             "id": 215,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -4997,7 +4997,7 @@
         {
             "host_uid": 54,
             "id": 216,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -5009,7 +5009,7 @@
         {
             "host_uid": 54,
             "id": 217,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5017,7 +5017,7 @@
         {
             "host_uid": 54,
             "id": 218,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5025,7 +5025,7 @@
         {
             "host_uid": 54,
             "id": 219,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5033,7 +5033,7 @@
         {
             "host_uid": 55,
             "id": 220,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -5045,7 +5045,7 @@
         {
             "host_uid": 55,
             "id": 221,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5053,7 +5053,7 @@
         {
             "host_uid": 55,
             "id": 222,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5061,7 +5061,7 @@
         {
             "host_uid": 55,
             "id": 223,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5069,7 +5069,7 @@
         {
             "host_uid": 56,
             "id": 224,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -5081,7 +5081,7 @@
         {
             "host_uid": 56,
             "id": 225,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5089,7 +5089,7 @@
         {
             "host_uid": 56,
             "id": 226,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5097,7 +5097,7 @@
         {
             "host_uid": 56,
             "id": 227,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5105,7 +5105,7 @@
         {
             "host_uid": 57,
             "id": 228,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -5117,7 +5117,7 @@
         {
             "host_uid": 57,
             "id": 229,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5125,7 +5125,7 @@
         {
             "host_uid": 57,
             "id": 230,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5133,7 +5133,7 @@
         {
             "host_uid": 57,
             "id": 231,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5141,7 +5141,7 @@
         {
             "host_uid": 58,
             "id": 232,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -5153,7 +5153,7 @@
         {
             "host_uid": 58,
             "id": 233,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5161,7 +5161,7 @@
         {
             "host_uid": 58,
             "id": 234,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5169,7 +5169,7 @@
         {
             "host_uid": 58,
             "id": 235,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5177,7 +5177,7 @@
         {
             "host_uid": 59,
             "id": 236,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -5189,7 +5189,7 @@
         {
             "host_uid": 59,
             "id": 237,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5197,7 +5197,7 @@
         {
             "host_uid": 59,
             "id": 238,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5205,7 +5205,7 @@
         {
             "host_uid": 59,
             "id": 239,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5213,7 +5213,7 @@
         {
             "host_uid": 60,
             "id": 240,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -5225,7 +5225,7 @@
         {
             "host_uid": 60,
             "id": 241,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5233,7 +5233,7 @@
         {
             "host_uid": 60,
             "id": 242,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5241,7 +5241,7 @@
         {
             "host_uid": 60,
             "id": 243,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5249,7 +5249,7 @@
         {
             "host_uid": 61,
             "id": 244,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -5261,7 +5261,7 @@
         {
             "host_uid": 61,
             "id": 245,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5269,7 +5269,7 @@
         {
             "host_uid": 61,
             "id": 246,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5277,7 +5277,7 @@
         {
             "host_uid": 61,
             "id": 247,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5285,7 +5285,7 @@
         {
             "host_uid": 62,
             "id": 248,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -5297,7 +5297,7 @@
         {
             "host_uid": 62,
             "id": 249,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5305,7 +5305,7 @@
         {
             "host_uid": 62,
             "id": 250,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5313,7 +5313,7 @@
         {
             "host_uid": 62,
             "id": 251,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5321,7 +5321,7 @@
         {
             "host_uid": 63,
             "id": 252,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -5333,7 +5333,7 @@
         {
             "host_uid": 63,
             "id": 253,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5341,7 +5341,7 @@
         {
             "host_uid": 63,
             "id": 254,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5349,7 +5349,7 @@
         {
             "host_uid": 63,
             "id": 255,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5357,7 +5357,7 @@
         {
             "host_uid": 64,
             "id": 256,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -5369,7 +5369,7 @@
         {
             "host_uid": 64,
             "id": 257,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5377,7 +5377,7 @@
         {
             "host_uid": 64,
             "id": 258,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5385,7 +5385,7 @@
         {
             "host_uid": 64,
             "id": 259,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5393,7 +5393,7 @@
         {
             "host_uid": 65,
             "id": 260,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -5405,7 +5405,7 @@
         {
             "host_uid": 65,
             "id": 261,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5413,7 +5413,7 @@
         {
             "host_uid": 65,
             "id": 262,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5421,7 +5421,7 @@
         {
             "host_uid": 65,
             "id": 263,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5429,7 +5429,7 @@
         {
             "host_uid": 66,
             "id": 264,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -5441,7 +5441,7 @@
         {
             "host_uid": 66,
             "id": 265,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5449,7 +5449,7 @@
         {
             "host_uid": 66,
             "id": 266,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5457,7 +5457,7 @@
         {
             "host_uid": 66,
             "id": 267,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5465,7 +5465,7 @@
         {
             "host_uid": 67,
             "id": 268,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -5477,7 +5477,7 @@
         {
             "host_uid": 67,
             "id": 269,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5485,7 +5485,7 @@
         {
             "host_uid": 67,
             "id": 270,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5493,7 +5493,7 @@
         {
             "host_uid": 67,
             "id": 271,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5501,7 +5501,7 @@
         {
             "host_uid": 68,
             "id": 272,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -5513,7 +5513,7 @@
         {
             "host_uid": 68,
             "id": 273,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5521,7 +5521,7 @@
         {
             "host_uid": 68,
             "id": 274,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5529,7 +5529,7 @@
         {
             "host_uid": 68,
             "id": 275,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5537,7 +5537,7 @@
         {
             "host_uid": 69,
             "id": 276,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -5549,7 +5549,7 @@
         {
             "host_uid": 69,
             "id": 277,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5557,7 +5557,7 @@
         {
             "host_uid": 69,
             "id": 278,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5565,7 +5565,7 @@
         {
             "host_uid": 69,
             "id": 279,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5573,7 +5573,7 @@
         {
             "host_uid": 70,
             "id": 280,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -5585,7 +5585,7 @@
         {
             "host_uid": 70,
             "id": 281,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5593,7 +5593,7 @@
         {
             "host_uid": 70,
             "id": 282,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5601,7 +5601,7 @@
         {
             "host_uid": 70,
             "id": 283,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5609,7 +5609,7 @@
         {
             "host_uid": 71,
             "id": 284,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -5621,7 +5621,7 @@
         {
             "host_uid": 71,
             "id": 285,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5629,7 +5629,7 @@
         {
             "host_uid": 71,
             "id": 286,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5637,7 +5637,7 @@
         {
             "host_uid": 71,
             "id": 287,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5645,7 +5645,7 @@
         {
             "host_uid": 72,
             "id": 288,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -5657,7 +5657,7 @@
         {
             "host_uid": 72,
             "id": 289,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5665,7 +5665,7 @@
         {
             "host_uid": 72,
             "id": 290,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5673,7 +5673,7 @@
         {
             "host_uid": 72,
             "id": 291,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5681,7 +5681,7 @@
         {
             "host_uid": 73,
             "id": 292,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -5693,7 +5693,7 @@
         {
             "host_uid": 73,
             "id": 293,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5701,7 +5701,7 @@
         {
             "host_uid": 73,
             "id": 294,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5709,7 +5709,7 @@
         {
             "host_uid": 73,
             "id": 295,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5717,7 +5717,7 @@
         {
             "host_uid": 74,
             "id": 296,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -5729,7 +5729,7 @@
         {
             "host_uid": 74,
             "id": 297,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5737,7 +5737,7 @@
         {
             "host_uid": 74,
             "id": 298,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5745,7 +5745,7 @@
         {
             "host_uid": 74,
             "id": 299,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5753,7 +5753,7 @@
         {
             "host_uid": 75,
             "id": 300,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -5765,7 +5765,7 @@
         {
             "host_uid": 75,
             "id": 301,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5773,7 +5773,7 @@
         {
             "host_uid": 75,
             "id": 302,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5781,7 +5781,7 @@
         {
             "host_uid": 75,
             "id": 303,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5789,7 +5789,7 @@
         {
             "host_uid": 76,
             "id": 304,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -5801,7 +5801,7 @@
         {
             "host_uid": 76,
             "id": 305,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5809,7 +5809,7 @@
         {
             "host_uid": 76,
             "id": 306,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5817,7 +5817,7 @@
         {
             "host_uid": 76,
             "id": 307,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5825,7 +5825,7 @@
         {
             "host_uid": 77,
             "id": 308,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -5837,7 +5837,7 @@
         {
             "host_uid": 77,
             "id": 309,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5845,7 +5845,7 @@
         {
             "host_uid": 77,
             "id": 310,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5853,7 +5853,7 @@
         {
             "host_uid": 77,
             "id": 311,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5861,7 +5861,7 @@
         {
             "host_uid": 78,
             "id": 312,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -5873,7 +5873,7 @@
         {
             "host_uid": 78,
             "id": 313,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5881,7 +5881,7 @@
         {
             "host_uid": 78,
             "id": 314,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5889,7 +5889,7 @@
         {
             "host_uid": 78,
             "id": 315,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5897,7 +5897,7 @@
         {
             "host_uid": 79,
             "id": 316,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -5909,7 +5909,7 @@
         {
             "host_uid": 79,
             "id": 317,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5917,7 +5917,7 @@
         {
             "host_uid": 79,
             "id": 318,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5925,7 +5925,7 @@
         {
             "host_uid": 79,
             "id": 319,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5933,7 +5933,7 @@
         {
             "host_uid": 80,
             "id": 320,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -5945,7 +5945,7 @@
         {
             "host_uid": 80,
             "id": 321,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5953,7 +5953,7 @@
         {
             "host_uid": 80,
             "id": 322,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5961,7 +5961,7 @@
         {
             "host_uid": 80,
             "id": 323,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5969,7 +5969,7 @@
         {
             "host_uid": 81,
             "id": 324,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -5981,7 +5981,7 @@
         {
             "host_uid": 81,
             "id": 325,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5989,7 +5989,7 @@
         {
             "host_uid": 81,
             "id": 326,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -5997,7 +5997,7 @@
         {
             "host_uid": 81,
             "id": 327,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1,
             "transmitted_power": 15.0,
             "modulation_type": "QPSK"
@@ -6007,7 +6007,7 @@
         {
             "host_uid": 0,
             "id": 0,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6017,25 +6017,25 @@
         {
             "host_uid": 0,
             "id": 1,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 0,
             "id": 2,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 0,
             "id": 3,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 1,
             "id": 4,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6045,25 +6045,25 @@
         {
             "host_uid": 1,
             "id": 5,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 1,
             "id": 6,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 1,
             "id": 7,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 2,
             "id": 8,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6073,25 +6073,25 @@
         {
             "host_uid": 2,
             "id": 9,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 2,
             "id": 10,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 2,
             "id": 11,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 3,
             "id": 12,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6101,25 +6101,25 @@
         {
             "host_uid": 3,
             "id": 13,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 3,
             "id": 14,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 3,
             "id": 15,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 4,
             "id": 16,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6129,25 +6129,25 @@
         {
             "host_uid": 4,
             "id": 17,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 4,
             "id": 18,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 4,
             "id": 19,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 5,
             "id": 20,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6157,25 +6157,25 @@
         {
             "host_uid": 5,
             "id": 21,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 5,
             "id": 22,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 5,
             "id": 23,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 6,
             "id": 24,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6185,25 +6185,25 @@
         {
             "host_uid": 6,
             "id": 25,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 6,
             "id": 26,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 6,
             "id": 27,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 7,
             "id": 28,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6213,25 +6213,25 @@
         {
             "host_uid": 7,
             "id": 29,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 7,
             "id": 30,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 7,
             "id": 31,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 8,
             "id": 32,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6241,25 +6241,25 @@
         {
             "host_uid": 8,
             "id": 33,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 8,
             "id": 34,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 8,
             "id": 35,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 9,
             "id": 36,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6269,25 +6269,25 @@
         {
             "host_uid": 9,
             "id": 37,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 9,
             "id": 38,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 9,
             "id": 39,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 10,
             "id": 40,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6297,25 +6297,25 @@
         {
             "host_uid": 10,
             "id": 41,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 10,
             "id": 42,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 10,
             "id": 43,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 11,
             "id": 44,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6325,25 +6325,25 @@
         {
             "host_uid": 11,
             "id": 45,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 11,
             "id": 46,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 11,
             "id": 47,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 12,
             "id": 48,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6353,25 +6353,25 @@
         {
             "host_uid": 12,
             "id": 49,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 12,
             "id": 50,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 12,
             "id": 51,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 13,
             "id": 52,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6381,25 +6381,25 @@
         {
             "host_uid": 13,
             "id": 53,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 13,
             "id": 54,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 13,
             "id": 55,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 14,
             "id": 56,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6409,25 +6409,25 @@
         {
             "host_uid": 14,
             "id": 57,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 14,
             "id": 58,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 14,
             "id": 59,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 15,
             "id": 60,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6437,25 +6437,25 @@
         {
             "host_uid": 15,
             "id": 61,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 15,
             "id": 62,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 15,
             "id": 63,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 16,
             "id": 64,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6465,25 +6465,25 @@
         {
             "host_uid": 16,
             "id": 65,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 16,
             "id": 66,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 16,
             "id": 67,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 17,
             "id": 68,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6493,25 +6493,25 @@
         {
             "host_uid": 17,
             "id": 69,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 17,
             "id": 70,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 17,
             "id": 71,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 18,
             "id": 72,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6521,25 +6521,25 @@
         {
             "host_uid": 18,
             "id": 73,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 18,
             "id": 74,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 18,
             "id": 75,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 19,
             "id": 76,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6549,25 +6549,25 @@
         {
             "host_uid": 19,
             "id": 77,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 19,
             "id": 78,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 19,
             "id": 79,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 20,
             "id": 80,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6577,25 +6577,25 @@
         {
             "host_uid": 20,
             "id": 81,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 20,
             "id": 82,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 20,
             "id": 83,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 21,
             "id": 84,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6605,25 +6605,25 @@
         {
             "host_uid": 21,
             "id": 85,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 21,
             "id": 86,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 21,
             "id": 87,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 22,
             "id": 88,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6633,25 +6633,25 @@
         {
             "host_uid": 22,
             "id": 89,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 22,
             "id": 90,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 22,
             "id": 91,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 23,
             "id": 92,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6661,25 +6661,25 @@
         {
             "host_uid": 23,
             "id": 93,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 23,
             "id": 94,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 23,
             "id": 95,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 24,
             "id": 96,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6689,25 +6689,25 @@
         {
             "host_uid": 24,
             "id": 97,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 24,
             "id": 98,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 24,
             "id": 99,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 25,
             "id": 100,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6717,25 +6717,25 @@
         {
             "host_uid": 25,
             "id": 101,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 25,
             "id": 102,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 25,
             "id": 103,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 26,
             "id": 104,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6745,25 +6745,25 @@
         {
             "host_uid": 26,
             "id": 105,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 26,
             "id": 106,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 26,
             "id": 107,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 27,
             "id": 108,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6773,25 +6773,25 @@
         {
             "host_uid": 27,
             "id": 109,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 27,
             "id": 110,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 27,
             "id": 111,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 28,
             "id": 112,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6801,25 +6801,25 @@
         {
             "host_uid": 28,
             "id": 113,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 28,
             "id": 114,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 28,
             "id": 115,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 29,
             "id": 116,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6829,25 +6829,25 @@
         {
             "host_uid": 29,
             "id": 117,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 29,
             "id": 118,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 29,
             "id": 119,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 30,
             "id": 120,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6857,25 +6857,25 @@
         {
             "host_uid": 30,
             "id": 121,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 30,
             "id": 122,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 30,
             "id": 123,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 31,
             "id": 124,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6885,25 +6885,25 @@
         {
             "host_uid": 31,
             "id": 125,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 31,
             "id": 126,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 31,
             "id": 127,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 32,
             "id": 128,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6913,25 +6913,25 @@
         {
             "host_uid": 32,
             "id": 129,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 32,
             "id": 130,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 32,
             "id": 131,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 33,
             "id": 132,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6941,25 +6941,25 @@
         {
             "host_uid": 33,
             "id": 133,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 33,
             "id": 134,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 33,
             "id": 135,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 34,
             "id": 136,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6969,25 +6969,25 @@
         {
             "host_uid": 34,
             "id": 137,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 34,
             "id": 138,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 34,
             "id": 139,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 35,
             "id": 140,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -6997,25 +6997,25 @@
         {
             "host_uid": 35,
             "id": 141,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 35,
             "id": 142,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 35,
             "id": 143,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 36,
             "id": 144,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -7025,25 +7025,25 @@
         {
             "host_uid": 36,
             "id": 145,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 36,
             "id": 146,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 36,
             "id": 147,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 37,
             "id": 148,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -7053,25 +7053,25 @@
         {
             "host_uid": 37,
             "id": 149,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 37,
             "id": 150,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 37,
             "id": 151,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 38,
             "id": 152,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -7081,25 +7081,25 @@
         {
             "host_uid": 38,
             "id": 153,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 38,
             "id": 154,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 38,
             "id": 155,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 39,
             "id": 156,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -7109,25 +7109,25 @@
         {
             "host_uid": 39,
             "id": 157,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 39,
             "id": 158,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 39,
             "id": 159,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 40,
             "id": 160,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -7137,25 +7137,25 @@
         {
             "host_uid": 40,
             "id": 161,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 40,
             "id": 162,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 40,
             "id": 163,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 41,
             "id": 164,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -7165,25 +7165,25 @@
         {
             "host_uid": 41,
             "id": 165,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 41,
             "id": 166,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 41,
             "id": 167,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 42,
             "id": 168,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -7193,25 +7193,25 @@
         {
             "host_uid": 42,
             "id": 169,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 42,
             "id": 170,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 42,
             "id": 171,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 43,
             "id": 172,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -7221,25 +7221,25 @@
         {
             "host_uid": 43,
             "id": 173,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 43,
             "id": 174,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 43,
             "id": 175,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 44,
             "id": 176,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -7249,25 +7249,25 @@
         {
             "host_uid": 44,
             "id": 177,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 44,
             "id": 178,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 44,
             "id": 179,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 45,
             "id": 180,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -7277,25 +7277,25 @@
         {
             "host_uid": 45,
             "id": 181,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 45,
             "id": 182,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 45,
             "id": 183,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 46,
             "id": 184,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -7305,25 +7305,25 @@
         {
             "host_uid": 46,
             "id": 185,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 46,
             "id": 186,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 46,
             "id": 187,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 47,
             "id": 188,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -7333,25 +7333,25 @@
         {
             "host_uid": 47,
             "id": 189,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 47,
             "id": 190,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 47,
             "id": 191,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 48,
             "id": 192,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -7361,25 +7361,25 @@
         {
             "host_uid": 48,
             "id": 193,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 48,
             "id": 194,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 48,
             "id": 195,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 49,
             "id": 196,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -7389,25 +7389,25 @@
         {
             "host_uid": 49,
             "id": 197,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 49,
             "id": 198,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 49,
             "id": 199,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 50,
             "id": 200,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -7417,25 +7417,25 @@
         {
             "host_uid": 50,
             "id": 201,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 50,
             "id": 202,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 50,
             "id": 203,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 51,
             "id": 204,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -7445,25 +7445,25 @@
         {
             "host_uid": 51,
             "id": 205,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 51,
             "id": 206,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 51,
             "id": 207,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 52,
             "id": 208,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -7473,25 +7473,25 @@
         {
             "host_uid": 52,
             "id": 209,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 52,
             "id": 210,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 52,
             "id": 211,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 53,
             "id": 212,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -7501,25 +7501,25 @@
         {
             "host_uid": 53,
             "id": 213,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 53,
             "id": 214,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 53,
             "id": 215,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 54,
             "id": 216,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -7529,25 +7529,25 @@
         {
             "host_uid": 54,
             "id": 217,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 54,
             "id": 218,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 54,
             "id": 219,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 55,
             "id": 220,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -7557,25 +7557,25 @@
         {
             "host_uid": 55,
             "id": 221,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 55,
             "id": 222,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 55,
             "id": 223,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 56,
             "id": 224,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -7585,25 +7585,25 @@
         {
             "host_uid": 56,
             "id": 225,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 56,
             "id": 226,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 56,
             "id": 227,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 57,
             "id": 228,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -7613,25 +7613,25 @@
         {
             "host_uid": 57,
             "id": 229,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 57,
             "id": 230,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 57,
             "id": 231,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 58,
             "id": 232,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -7641,25 +7641,25 @@
         {
             "host_uid": 58,
             "id": 233,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 58,
             "id": 234,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 58,
             "id": 235,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 59,
             "id": 236,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -7669,25 +7669,25 @@
         {
             "host_uid": 59,
             "id": 237,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 59,
             "id": 238,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 59,
             "id": 239,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 60,
             "id": 240,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -7697,25 +7697,25 @@
         {
             "host_uid": 60,
             "id": 241,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 60,
             "id": 242,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 60,
             "id": 243,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 61,
             "id": 244,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -7725,25 +7725,25 @@
         {
             "host_uid": 61,
             "id": 245,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 61,
             "id": 246,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 61,
             "id": 247,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 62,
             "id": 248,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -7753,25 +7753,25 @@
         {
             "host_uid": 62,
             "id": 249,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 62,
             "id": 250,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 62,
             "id": 251,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 63,
             "id": 252,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -7781,25 +7781,25 @@
         {
             "host_uid": 63,
             "id": 253,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 63,
             "id": 254,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 63,
             "id": 255,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 64,
             "id": 256,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -7809,25 +7809,25 @@
         {
             "host_uid": 64,
             "id": 257,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 64,
             "id": 258,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 64,
             "id": 259,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 65,
             "id": 260,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -7837,25 +7837,25 @@
         {
             "host_uid": 65,
             "id": 261,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 65,
             "id": 262,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 65,
             "id": 263,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 66,
             "id": 264,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -7865,25 +7865,25 @@
         {
             "host_uid": 66,
             "id": 265,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 66,
             "id": 266,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 66,
             "id": 267,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 67,
             "id": 268,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -7893,25 +7893,25 @@
         {
             "host_uid": 67,
             "id": 269,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 67,
             "id": 270,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 67,
             "id": 271,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 68,
             "id": 272,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -7921,25 +7921,25 @@
         {
             "host_uid": 68,
             "id": 273,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 68,
             "id": 274,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 68,
             "id": 275,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 69,
             "id": 276,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -7949,25 +7949,25 @@
         {
             "host_uid": 69,
             "id": 277,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 69,
             "id": 278,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 69,
             "id": 279,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 70,
             "id": 280,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -7977,25 +7977,25 @@
         {
             "host_uid": 70,
             "id": 281,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 70,
             "id": 282,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 70,
             "id": 283,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 71,
             "id": 284,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -8005,25 +8005,25 @@
         {
             "host_uid": 71,
             "id": 285,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 71,
             "id": 286,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 71,
             "id": 287,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 72,
             "id": 288,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -8033,25 +8033,25 @@
         {
             "host_uid": 72,
             "id": 289,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 72,
             "id": 290,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 72,
             "id": 291,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 73,
             "id": 292,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -8061,25 +8061,25 @@
         {
             "host_uid": 73,
             "id": 293,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 73,
             "id": 294,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 73,
             "id": 295,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 74,
             "id": 296,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -8089,25 +8089,25 @@
         {
             "host_uid": 74,
             "id": 297,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 74,
             "id": 298,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 74,
             "id": 299,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 75,
             "id": 300,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -8117,25 +8117,25 @@
         {
             "host_uid": 75,
             "id": 301,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 75,
             "id": 302,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 75,
             "id": 303,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 76,
             "id": 304,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -8145,25 +8145,25 @@
         {
             "host_uid": 76,
             "id": 305,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 76,
             "id": 306,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 76,
             "id": 307,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 77,
             "id": 308,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -8173,25 +8173,25 @@
         {
             "host_uid": 77,
             "id": 309,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 77,
             "id": 310,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 77,
             "id": 311,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 78,
             "id": 312,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -8201,25 +8201,25 @@
         {
             "host_uid": 78,
             "id": 313,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 78,
             "id": 314,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 78,
             "id": 315,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 79,
             "id": 316,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -8229,25 +8229,25 @@
         {
             "host_uid": 79,
             "id": 317,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 79,
             "id": 318,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 79,
             "id": 319,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 80,
             "id": 320,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -8257,25 +8257,25 @@
         {
             "host_uid": 80,
             "id": 321,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 80,
             "id": 322,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 80,
             "id": 323,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 81,
             "id": 324,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -8285,19 +8285,19 @@
         {
             "host_uid": 81,
             "id": 325,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 81,
             "id": 326,
-            "protocol_type": "Link11",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         },
         {
             "host_uid": 81,
             "id": 327,
-            "protocol_type": "Link16",
+            "protocol_type": "Base",
             "antenna_pattern": 1
         }
     ],

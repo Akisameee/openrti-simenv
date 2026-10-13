@@ -27,26 +27,26 @@ SPAWN_RADIUS = {
 
 FREQ_RANGES = [
     FrequencyRange(
-        name="LINK11_HF",
+        name="BASE_HF",
         freq_min=2e6,
         freq_max=29.9999e6,
-        protocol_type=ProtocolType.Link11,
+        protocol_type=ProtocolType.Base,
         split_interval=1e5,
         n_split=64,
     ),
     FrequencyRange(
-        name="LINK11_UHF",
+        name="BASE_UHF_LOW",
         freq_min=225e6,
         freq_max=399.975e6,
-        protocol_type=ProtocolType.Link11,
+        protocol_type=ProtocolType.Base,
         split_interval=1e6,
         n_split=64,
     ),
     FrequencyRange(
-        name="LINK16_UHF",
+        name="BASE_UHF_HIGH",
         freq_min=960e6,
         freq_max=1215e6,
-        protocol_type=ProtocolType.Link16,
+        protocol_type=ProtocolType.Base,
         split_interval=3e6,
         n_split=64,
     ),

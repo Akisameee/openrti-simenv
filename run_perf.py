@@ -18,6 +18,8 @@ class PerfMonitorFederate(MonitorFederate):
         self.initialize()
         self.wait_sync_point("InitComplete")
         self.play(PlayRequest())
+        start_time = self.time
+        started_at = time.perf_counter()
 
         run_until = self.config.max_run_time
         while any(f.process.is_alive() for f in self.federates.values()) and self.time < run_until:
@@ -25,6 +27,12 @@ class PerfMonitorFederate(MonitorFederate):
             target_time = min(self.time + self.config.update_interval, run_until)
             self.time_advance(target_time)
 
+        elapsed = time.perf_counter() - started_at
+        simulated = self.time - start_time
+        logging.info(
+            "[perf] simulated=%.6fs wall=%.6fs speed=%.3fx target=%.6fs",
+            simulated, elapsed, simulated / elapsed if elapsed > 0 else 0.0, run_until,
+        )
         self.terminate(TerminateRequest())
         deadline = time.time() + 10.0
         while any(f.process.is_alive() for f in self.federates.values()) and time.time() < deadline:
@@ -46,7 +54,11 @@ def clear_profile_dir(profile_dir: Path) -> None:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run headless SimEnv performance profiling.")
-    parser.add_argument("--env", default="offline_41_41", help="init env name")
+    scene = parser.add_mutually_exclusive_group()
+    scene.add_argument("--env", default="offline_41_41", help="init env name")
+    scene.add_argument("--config", type=Path, help="init env JSON path (overrides --env default)")
+    parser.add_argument("--log-level", type=int, choices=(10, 20, 30, 40, 50),
+                        help="override scene log level; use 20 to exclude DEBUG logging")
     parser.add_argument("--time", type=float, default=50.0, help="simulation seconds to run")
     parser.add_argument("--perf-dir", default="tests/perf", help="profile output directory")
     parser.add_argument("--fom-path", default="./sim_env/simenv.xml", help="generated FOM path")
@@ -55,6 +67,14 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
+    config_path = args.config if args.config is not None else Path(f"resources/init_envs/{args.env}.json")
+    config = SimulationConfig.from_env_file(config_path)
+    config.max_run_time = args.time
+    config.fom_path = args.fom_path
+    if args.log_level is not None:
+        config.log_level = args.log_level
+    logging.getLogger().setLevel(config.log_level)
+    logging.info("加载性能场景: %s", config_path)
     profile_dir = Path(args.perf_dir)
     clear_profile_dir(profile_dir)
     install_multiprocess_cprofile(
@@ -64,9 +84,6 @@ def main() -> None:
     )
 
     FOMRegistry.generate_xml(args.fom_path)
-    config = SimulationConfig.from_env_file(f"resources/init_envs/{args.env}.json")
-    config.max_run_time = args.time
-
     monitor = PerfMonitorFederate(
         config=config,
         fom_path=args.fom_path,

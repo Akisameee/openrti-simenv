@@ -6,7 +6,9 @@ from ..messages import Message, MessageType
 from ..radios import RadioReceiver, RadioTransmitter
 from ..runtime.scheduler import LogicalTimeScheduler
 from .base import ProtocolComponent, ProtocolContext, ReceivedFrame, ScheduledFrame
-from .semantic import SemanticJsonProtocolComponent
+from .baseline import BaseProtocolComponent
+from .link16 import Link16ProtocolComponent
+from .tdma import FixedTDMAProtocolComponent
 
 if TYPE_CHECKING:
     from ..interactions import RadioSignal
@@ -19,8 +21,8 @@ ComponentFactory = Callable[[ProtocolType, ProtocolContext], ProtocolComponent]
 
 class ProtocolManager:
     component_factories: ClassVar[dict[ProtocolType, ComponentFactory]] = {
-        protocol_type: SemanticJsonProtocolComponent
-        for protocol_type in ProtocolType
+        ProtocolType.Base: BaseProtocolComponent,
+        ProtocolType.Link16: Link16ProtocolComponent,
     }
 
     def __init__(
@@ -82,6 +84,16 @@ class ProtocolManager:
                 f"tx={sorted(missing_txids)}, rx={sorted(missing_rxids)}"
             )
 
+        for component in self.components.values():
+            component.validate()
+
+    def reset(self) -> None:
+        for component in self.components.values():
+            component.reset()
+
+    def _transmit_duration(self, txid: int, payload: bytes) -> float:
+        return self._transmitters[txid].get_transmit_duration(payload)
+
     def _get_component(self, protocol_type: ProtocolType) -> ProtocolComponent:
         component = self.components.get(protocol_type)
         if component is None:
@@ -89,7 +101,14 @@ class ProtocolManager:
                 factory = self.component_factories[protocol_type]
             except KeyError as exc:
                 raise ValueError(f"Unsupported protocol type: {protocol_type.name}") from exc
+            schedule = self.unit.team_config.tdma.get(protocol_type)
+            if protocol_type == ProtocolType.Link16 and schedule is None:
+                raise ValueError("Link16 requires a fixed TDMA schedule")
             component = factory(protocol_type, self.context)
+            if schedule is not None:
+                component = FixedTDMAProtocolComponent(
+                    component, schedule, self.unit.data.uid, self._transmit_duration,
+                )
             self.components[protocol_type] = component
         return component
 
@@ -156,27 +175,15 @@ class ProtocolManager:
             raise ValueError(
                 f"frame start time {frame.start_time} violates lookahead at {current_time}"
             )
-        emit_time = frame.start_time - lookahead
-        transmitter = self._transmitters.get(frame.txid)
-        if transmitter is None:
-            raise KeyError(f"Unknown transmitter: {frame.txid}")
-        if frame.slot_end_time is not None:
-            end_time = frame.start_time + transmitter.get_transmit_duration(frame.payload)
-            if end_time > frame.slot_end_time:
-                raise ValueError(
-                    f"frame on transmitter {frame.txid} exceeds slot end {frame.slot_end_time}"
-                )
-        self.scheduler.call_at(
-            emit_time,
-            lambda: self._dispatch_frame(frame),
-            owner=self.unit.data.uid,
-        )
+        self._dispatch_frame(frame)
 
     def _dispatch_frame(self, frame: ScheduledFrame) -> None:
         transmitter = self._transmitters.get(frame.txid)
         if transmitter is None:
             raise KeyError(f"Unknown transmitter: {frame.txid}")
         signal = transmitter.get_signal(frame.payload)
+        if frame.duration is not None and signal.duration != frame.duration:
+            raise ValueError(f"transmitter {frame.txid} frame duration changed after TDMA reservation")
         if (
             frame.slot_end_time is not None
             and frame.start_time + signal.duration > frame.slot_end_time
@@ -185,6 +192,12 @@ class ProtocolManager:
                 f"frame on transmitter {frame.txid} exceeds slot end {frame.slot_end_time}"
             )
         self._send_signal(signal, frame.start_time)
+        if frame.slot_end_time is not None:
+            logging.debug(
+                "[tdma] TX owner=%d txid=%d now=%.9f start=%.9f end=%.9f slot_end=%.9f bytes=%d",
+                self.unit.data.uid, frame.txid, self.context.time, frame.start_time,
+                frame.start_time + signal.duration, frame.slot_end_time, len(frame.payload),
+            )
 
     def _deliver_message(self, message: Message, frame: ReceivedFrame) -> None:
         handler = self._message_handlers.get(message.message_type)
