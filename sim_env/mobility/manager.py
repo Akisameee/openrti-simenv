@@ -6,7 +6,7 @@ if TYPE_CHECKING:
     from ..units import UnitData
     from ..geos import AsterGDEMQuerier
 
-from .base import Pose
+from .common import Pose
 from .routes import AirRoute, BaseRoute
 
 def _normalize_angle_array(angle: NDArray[np.float64]) -> NDArray[np.float64]:

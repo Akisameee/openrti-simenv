@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING, Callable, Dict, Iterable, List, Optional, Set,
 
 from hla import HLAFederate
 
-from .base import RadioPath, RadioPathKey, RadioRxPathKey
-from ..base import FrequencyBand
+from .common import RadioPath, RadioPathKey, RadioRxPathKey
+from ..common import FrequencyBand
 from ..utils import FrequencyTileIndex
 from ..utils import contains_identity, remove_identity
 from ...utils import LRUContainer

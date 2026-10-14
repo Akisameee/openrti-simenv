@@ -10,7 +10,7 @@ from hla import (
     HLAunicodeString,
 )
 
-from ..base import FrequencyBand
+from ..common import FrequencyBand
 
 RadioBandKey = Tuple[int, int]
 RadioPathKey = Tuple[int, int, RadioBandKey]

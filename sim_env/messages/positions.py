@@ -1,4 +1,4 @@
-from .base import *
+from .common import *
 
 @register_message(MessageType.AlleyPosition)
 class PositionMessage(Message):

@@ -2,8 +2,8 @@ from typing import TYPE_CHECKING, Tuple
 if TYPE_CHECKING:
     from visualization.visualizer import PygameVisualizer
 
-from visualization.base import *
-from sim_env.units.base import UnitData
+from visualization.common import *
+from sim_env.units.common import UnitData
 
 class UnitShape:
 

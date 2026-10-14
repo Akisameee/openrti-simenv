@@ -5,7 +5,7 @@ from typing import Any, Dict, List, Tuple
 
 sys.path.insert(0, os.path.abspath("."))
 
-from sim_env.base import *
+from sim_env.common import *
 from sim_env.geos import AsterGDEMQuerier
 from sim_env.mobility import *
 from sim_env.radios import *

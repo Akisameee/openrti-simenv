@@ -1,7 +1,7 @@
 from typing import Optional
 
-from .base import *
-from ..base import TaskType
+from .common import *
+from ..common import TaskType
 
 @register_message(MessageType.Task)
 class TaskMessage(Message):

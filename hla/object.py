@@ -8,7 +8,7 @@ from rti1516e import (
 import xml.etree.ElementTree as ET
 from typing import Dict, Optional, Set, Tuple, List, Any, ClassVar, Type, Union, TypeVar, Literal, runtime_checkable
 
-from .base import HLABaseModel
+from .common import HLABaseModel
 from .types import HLADataType, HLAvariableArray
 from .annotation import HLAObjectClassAnnotation, HLAAttributeAnnotation
 from .record import HLAFixedRecord

@@ -4,13 +4,13 @@ from functools import lru_cache
 from typing import TYPE_CHECKING, Dict, Iterator, List, Optional, Tuple
 if TYPE_CHECKING:
     from ..schemas import SimulationConfig
-    from ..units.base import UnitData
+    from ..units.common import UnitData
     from ..interactions import RadioSignal
-    from .base import FrequencyBand, ModulationType
+    from .common import FrequencyBand, ModulationType
     from .devices import RadioReceiver, RadioReceiverHandler, RadioTransmitter, RadioTransmitterHandler
     from .path import RadioPath, RadioPathHandler
 
-from ..base import *
+from ..common import *
 from ..geos import AsterGDEMQuerier, geod
 from .core import *
 from .handlers import PendingRadioSignal, RadioSignalHandler

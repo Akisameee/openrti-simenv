@@ -10,7 +10,7 @@ from hla import (
     HLAvariableArray
 )
 from .mobility import Position
-from .radios.base import FrequencyBand, ModulationType
+from .radios.common import FrequencyBand, ModulationType
 
 class TerminationEvent(HLAInteraction, meta_field=HLAInteractionClassAnnotation(order="TimeStamp")):
     pass

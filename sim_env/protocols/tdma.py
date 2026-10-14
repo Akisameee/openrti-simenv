@@ -5,7 +5,7 @@ from typing import Annotated, Callable
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..messages import Message
-from .base import ProtocolComponent, ScheduledFrame
+from .common import ProtocolComponent, ScheduledFrame
 
 
 logger = logging.getLogger(__name__)
@@ -52,10 +52,10 @@ class FixedTDMAProtocolComponent(ProtocolComponent):
         self._last_slot = -1
         self._cursor = 0.0
 
-    def encode(self, message: Message) -> bytes:
+    def encode(self, message: Message) -> bytes | None:
         return self.codec.encode(message)
 
-    def decode(self, payload: bytes) -> Message:
+    def decode(self, payload: bytes) -> Message | None:
         return self.codec.decode(payload)
 
     def validate(self) -> None:
@@ -97,6 +97,8 @@ class FixedTDMAProtocolComponent(ProtocolComponent):
         if slot_end_time is not None:
             raise ValueError("TDMA slot_end_time is determined by its fixed schedule")
         payload = self.encode(message)
+        if payload is None:
+            return
         duration = self._duration(txid, payload)
         earliest = max(start_time, self.context.time + self.context.lookahead)
         index, transmit_start = self._find_slot(earliest, duration)

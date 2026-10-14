@@ -2,8 +2,8 @@ import struct
 from enum import IntEnum
 from typing import TYPE_CHECKING, Any, List, Mapping, Optional, Protocol, Tuple, Type, TypeAlias, cast
 
-from ..base import HLABaseModel
-from .base import HLACodec
+from ..common import HLABaseModel
+from .common import HLACodec
 
 if TYPE_CHECKING:
     from ..record import HLAFixedRecord

@@ -3,7 +3,7 @@ from collections.abc import Iterable, Iterator, MutableSequence
 from typing import TYPE_CHECKING, DefaultDict, Generic, List, Tuple, TypeVar
 
 if TYPE_CHECKING:
-    from .base import FrequencyBand
+    from .common import FrequencyBand
     from .frequency import FrequencyRange
 
 T = TypeVar("T")

@@ -1,8 +1,8 @@
 import xml.etree.ElementTree as ET
 from typing import Type, Any, List, Optional, Union, Tuple, Protocol
 
-from .base import HLADataType
-from ..codec.base import HLACodec
+from .common import HLADataType
+from ..codec.common import HLACodec
 from ..xml_builder import FOMRegistry
 
 

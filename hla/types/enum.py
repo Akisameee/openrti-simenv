@@ -2,7 +2,7 @@ from enum import IntEnum
 import xml.etree.ElementTree as ET
 from typing import Type, Union, Any, TypeVar
 
-from ..codec.base import EnumCodec
+from ..codec.common import EnumCodec
 from ..xml_builder import FOMRegistry
 
 T = TypeVar("T", bound="HLAIntEnumDataType")

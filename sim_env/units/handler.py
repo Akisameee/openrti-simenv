@@ -14,8 +14,8 @@ if TYPE_CHECKING:
     from ..unit_federate import UnitFederate
 
 from hla import HLAFederate
-from .base import UnitData, UnitType
-from ..base import Team
+from .common import UnitData, UnitType
+from ..common import Team
 
 
 class UnitDataHandler(MutableMapping[ObjectInstanceHandle, Optional[UnitData]]):

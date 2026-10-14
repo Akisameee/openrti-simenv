@@ -1,4 +1,4 @@
-from .base import (
+from .common import (
     CastType,
     MESSAGE_REGISTRY,
     MessageType,

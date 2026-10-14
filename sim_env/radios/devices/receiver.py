@@ -6,7 +6,7 @@ from hla import (
     HLAObjectClassAnnotation,
 )
 
-from .base import EmbeddedRadioDevice, AntennaPatternTypeEnum32
+from .common import EmbeddedRadioDevice, AntennaPatternTypeEnum32
 
 if TYPE_CHECKING:
     from sim_env.mobility import Position

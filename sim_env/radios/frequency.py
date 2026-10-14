@@ -7,8 +7,8 @@ from pathlib import Path
 from abc import ABC, abstractmethod
 from collections import Counter
 
-from sim_env.base import ProtocolType
-from .base import FrequencyBand
+from sim_env.common import ProtocolType
+from .common import FrequencyBand
 from .core import generate_indices_kernel, generate_m_sequence
 
 CACHE_DIR = Path("./sim_env/radios/.cache/")

@@ -8,7 +8,7 @@ import logging
 from typing import TYPE_CHECKING, Dict, Optional, Tuple, List
 
 from sim_env.monitor_federate import MonitorFederate
-from sim_env.base import *
+from sim_env.common import *
 from sim_env.interactions import RadioSignal
 from sim_env.mobility import *
 from sim_env.units import *
@@ -22,7 +22,7 @@ from sim_env.schemas import (
     SimulationConfig,
     TerminateRequest,
 )
-from visualization.base import *
+from visualization.common import *
 from visualization.unit_shape import *
 from visualization.path_shape import *
 from visualization.grids import *

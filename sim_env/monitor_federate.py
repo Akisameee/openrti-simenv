@@ -21,7 +21,7 @@ from .interactions import (
     AddWaypoint,
     RadioSignal,
 )
-from .base import Team
+from .common import Team
 from .schemas import (
     AddWaypointRequest,
     EmitSignalRequest,

@@ -16,7 +16,7 @@ from hla import (
     HLAinteger32BE,
     HLAvariableArray,
 )
-from hla.types.base import HLAfloat32BE, HLAoctet
+from hla.types.common import HLAfloat32BE, HLAoctet
 from sim_env.utils import NamedEnumMixin
 
 

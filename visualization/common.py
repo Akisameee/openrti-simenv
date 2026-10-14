@@ -4,7 +4,7 @@ from typing import Optional, Tuple, Type, Union
 import pygame
 from enum import Enum
 
-from sim_env.base import *
+from sim_env.common import *
 from sim_env.mobility import *
 from sim_env.units import *
 

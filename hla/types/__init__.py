@@ -1,4 +1,4 @@
-from .base import (
+from .common import (
     HLADataType,
     HLAPrimitiveDataType,
     HLAinteger32BE,

@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from visualization.visualizer import PygameVisualizer
 
-from visualization.base import *
+from visualization.common import *
 from visualization.utils import blit_midleft, blit_midtop
 
 class GridShape:

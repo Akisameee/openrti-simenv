@@ -6,7 +6,7 @@ if TYPE_CHECKING:
     from visualization.visualizer import PygameVisualizer
 
 from sim_env.radios import RadioPath
-from visualization.base import *
+from visualization.common import *
 
 class PathShape:
     def __init__(self, visualizer: 'PygameVisualizer', link: RadioPath):

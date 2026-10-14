@@ -1,6 +1,6 @@
 from typing import Any, ClassVar, Protocol, runtime_checkable
 
-from ..codec.base import (
+from ..codec.common import (
     ASCIICharCodec,
     BooleanCodec,
     BytesCodec,

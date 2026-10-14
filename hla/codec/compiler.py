@@ -2,11 +2,11 @@ from enum import IntEnum
 from typing import List, Tuple, Type, cast
 
 from .array import VariableArrayCodec
-from .base import EnumCodec, HLACodec
+from .common import EnumCodec, HLACodec
 from .record import FixedRecordCodec, FlatRecordCodec, VariantRecordCodec, WireValueCodec
 from ..annotation import HLAVariantRecordAnnotation
 from ..types.array import HLAvariableArray
-from ..types.base import HLADataType, HLAPrimitiveDataType
+from ..types.common import HLADataType, HLAPrimitiveDataType
 
 HLADataTypeClass = Type[HLADataType]
 

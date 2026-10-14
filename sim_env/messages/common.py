@@ -3,7 +3,7 @@ from typing import Callable, ClassVar, Dict, List, Optional, Type, TypeVar, Unio
 import uuid
 
 from hla import HLAIntEnumDataType
-from sim_env.base import CastType, ProtocolType
+from sim_env.common import CastType, ProtocolType
 from ..utils import NamedEnumMixin
 
 class MessageType(NamedEnumMixin, HLAIntEnumDataType):

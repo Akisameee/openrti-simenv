@@ -1,6 +1,6 @@
 import rti1516e
 
-from .base import (
+from .common import (
     HLABaseModel,
     HLAAnnotation,
     HLAClassRoot,

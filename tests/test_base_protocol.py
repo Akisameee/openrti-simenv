@@ -2,10 +2,10 @@ import json
 import unittest
 from types import SimpleNamespace
 
-from sim_env.base import ProtocolType
+from sim_env.common import ProtocolType
 from sim_env.messages import HeartbeatMessage
-from sim_env.protocols.base import ProtocolContext, ReceivedFrame, ScheduledFrame
-from sim_env.protocols.baseline import BaseProtocolComponent
+from sim_env.protocols.common import ProtocolContext, ReceivedFrame, ScheduledFrame
+from sim_env.protocols.base import BaseProtocolComponent
 from sim_env.protocols.manager import ProtocolManager
 from sim_env.runtime.scheduler import LogicalTimeScheduler
 

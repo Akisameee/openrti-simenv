@@ -9,9 +9,9 @@ from hla import (
     HLAinteger32BE,
 )
 
-from sim_env.base import ProtocolType
+from sim_env.common import ProtocolType
 from sim_env.mobility import Attitude
-from ..base import FrequencyBand
+from ..common import FrequencyBand
 from ..core import beam_gain
 from ..patterns import (
     AntennaPatternTypeEnum32,

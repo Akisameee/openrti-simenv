@@ -1,7 +1,7 @@
 import struct
 from typing import Any, List, Tuple, Type
 
-from .base import HLACodec
+from .common import HLACodec
 
 
 class VariableArrayCodec(HLACodec):

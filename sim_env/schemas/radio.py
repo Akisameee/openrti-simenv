@@ -3,8 +3,8 @@ from __future__ import annotations
 from pydantic import BaseModel, Field
 
 from sim_env.radios import FrequencyBand
-from sim_env.radios.base import ModulationType
-from .base import Payload
+from sim_env.radios.common import ModulationType
+from .common import Payload
 
 
 class EmitSignalRequest(BaseModel):

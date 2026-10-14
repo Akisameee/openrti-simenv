@@ -8,7 +8,7 @@ from typing import Dict, Optional, Any, ClassVar, Type
 
 from pydantic import model_validator
 
-from .base import HLABaseModel
+from .common import HLABaseModel
 from .annotation import (
     HLARecordAnnotation,
     HLARecordFieldAnnotation,
@@ -16,7 +16,7 @@ from .annotation import (
     HLAVariantRecordAnnotation,
 )
 from .xml_builder import FOMRegistry
-from .codec.base import HLACodec
+from .codec.common import HLACodec
 from .codec.compiler import compile_codec
     
 

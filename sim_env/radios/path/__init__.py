@@ -1,4 +1,4 @@
-from .base import RadioBandKey, RadioPath, RadioPathKey, RadioRxPathKey
+from .common import RadioBandKey, RadioPath, RadioPathKey, RadioRxPathKey
 from .handler import RadioPathHandler
 
 __all__ = [

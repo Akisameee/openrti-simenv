@@ -5,7 +5,7 @@ from typing import Tuple
 
 import pygame
 
-from visualization.base import Color
+from visualization.common import Color
 
 
 class InterfacePanel:

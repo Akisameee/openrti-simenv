@@ -8,7 +8,7 @@ from pydantic.fields import FieldInfo
 import xml.etree.ElementTree as ET
 from xml.dom import minidom
 
-from .base import HLAClassRoot, HLAinteractionRoot, HLAobjectRoot
+from .common import HLAClassRoot, HLAinteractionRoot, HLAobjectRoot
 
 T = TypeVar("T", bound=BaseModel)
 

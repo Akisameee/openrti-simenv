@@ -1,4 +1,4 @@
-from .base import EmbeddedRadioDevice, EmbeddedSystem
+from .common import EmbeddedRadioDevice, EmbeddedSystem
 from .handler import RadioDeviceHandler, RadioReceiverHandler, RadioTransmitterHandler
 from .receiver import RadioReceiver
 from .transmitter import RadioTransmitter

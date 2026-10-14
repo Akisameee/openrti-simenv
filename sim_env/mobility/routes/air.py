@@ -2,10 +2,10 @@ import numpy as np
 from typing import TYPE_CHECKING, Union, List
 
 from sim_env.geos import AsterGDEMQuerier, geod
-from .base import BaseRoute
-from ..base import Position, Pose
+from .common import BaseRoute
+from ..common import Position, Pose
 if TYPE_CHECKING:
-    from sim_env.units.base import UnitData
+    from sim_env.units.common import UnitData
 
 class AirRoute(BaseRoute):
 

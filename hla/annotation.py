@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 from typing import Optional, Annotated, Literal, Union, Type, Any, Dict
 
-from .types.base import HLADataType
-from .base import HLAAnnotation, HLAClassRoot, HLAinteractionRoot, HLAobjectRoot
+from .types.common import HLADataType
+from .common import HLAAnnotation, HLAClassRoot, HLAinteractionRoot, HLAobjectRoot
 
 
 HLADimensionNormalizationType = Literal["linear"]

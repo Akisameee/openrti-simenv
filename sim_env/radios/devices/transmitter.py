@@ -8,8 +8,8 @@ from hla import (
     HLAObjectClassAnnotation,
     HLAfloat64BE,
 )
-from ..base import ModulationType
-from .base import EmbeddedRadioDevice, AntennaPatternTypeEnum32
+from ..common import ModulationType
+from .common import EmbeddedRadioDevice, AntennaPatternTypeEnum32
 
 if TYPE_CHECKING:
     from ...interactions import RadioSignal

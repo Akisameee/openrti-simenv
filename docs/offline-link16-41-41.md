@@ -2,9 +2,14 @@
 
 文件：`resources/init_envs/offline_link16_41_41.json`。
 
-已注册 `Link16ProtocolComponent`，暂与 Base 共用 JSON Codec，发送由既有
-`FixedTDMAProtocolComponent` 控制。Link16 必须配置固定时隙表。
-这一步只接入协议组件，尚未实现真实 Link16 二进制报文、分片、跳频或入网同步。
+`Link16ProtocolComponent` 已将 Heartbeat 映射到本项目 J2.2 仿真布局，
+含 JTIDS 头共 36 字节，接收后恢复位置心跳。发送由既有 `FixedTDMAProtocolComponent` 控制，
+Link16 必须配置固定时隙表。结构与字段依据见 `docs/link16-codec.md`、`docs/link16-j22.md`。
+尚未实现完整 Link16 业务报文、分片、跳频或入网同步。
+
+当前仅支持 Heartbeat；Topology、Task 等其他发送类型按 `MessageType` 在每个组件实例中
+记录一次 error，然后忽略，不生成无线帧或占用时隙。因此本场景目前用于验证位置心跳，
+原有拓扑广播与任务消息不会通过 Link16 传输。
 
 通过原入口运行（初始化后按空格开始）：
 
@@ -49,5 +54,6 @@ uv run python -m unittest discover -s tests -p 'test_*protocol.py' -v
 uv run python -m unittest discover -s tests -p 'test_tdma.py' -v
 ```
 
-新增检查覆盖 Base/Link16 共用载荷格式、电台注册、TDMA 发送、消息接收及缺少时隙表的报错。
+检查覆盖 Base JSON 保留、Link16 J2.2 二进制心跳及量化、未知类型日志去重、
+丢弃消息不占时隙、电台注册、消息接收及缺少时隙表的报错。
 测试中的简化电台对象只用于隔离 RTI 和传播环境，不参与正式场景运行。

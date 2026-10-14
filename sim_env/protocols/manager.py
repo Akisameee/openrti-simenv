@@ -1,12 +1,12 @@
 import logging
 from typing import TYPE_CHECKING, Callable, ClassVar
 
-from ..base import ProtocolType
+from ..common import ProtocolType
 from ..messages import Message, MessageType
 from ..radios import RadioReceiver, RadioTransmitter
 from ..runtime.scheduler import LogicalTimeScheduler
-from .base import ProtocolComponent, ProtocolContext, ReceivedFrame, ScheduledFrame
-from .baseline import BaseProtocolComponent
+from .common import ProtocolComponent, ProtocolContext, ReceivedFrame, ScheduledFrame
+from .base import BaseProtocolComponent
 from .link16 import Link16ProtocolComponent
 from .tdma import FixedTDMAProtocolComponent
 

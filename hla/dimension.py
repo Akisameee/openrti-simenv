@@ -8,7 +8,7 @@ from rti1516e import (
 )
 from typing import Dict, Optional, Set, Tuple, List, Any, ClassVar, Type, TypeVar
 
-from .base import FastBaseModel
+from .common import FastBaseModel
 
 
 class HLADimension(FastBaseModel):

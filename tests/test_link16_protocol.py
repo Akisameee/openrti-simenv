@@ -1,11 +1,18 @@
 import unittest
+from unittest.mock import patch
 from types import SimpleNamespace
 
-from sim_env.base import ProtocolType
-from sim_env.messages import HeartbeatMessage, MessageType
-from sim_env.protocols.base import ReceivedFrame
-from sim_env.protocols.baseline import BaseProtocolComponent
+from scapy.packet import Packet
+
+from sim_env.common import ProtocolType
+from sim_env.messages import (
+    AirPositionMessage, HeartbeatMessage, MessageType, PositionMessage, TopologyMessage,
+)
+from sim_env.protocols.common import ReceivedFrame
+from sim_env.protocols.base import BaseProtocolComponent
 from sim_env.protocols.link16 import Link16ProtocolComponent
+from sim_env.protocols.link16_codec import Link16Codec, Link16Frame, Link16Header
+from sim_env.protocols.link16_messages import J22AirPPLI
 from sim_env.protocols.manager import ProtocolManager
 from sim_env.protocols.tdma import FixedTDMAProtocolComponent, FixedTDMASchedule
 from sim_env.runtime.scheduler import LogicalTimeScheduler
@@ -15,6 +22,7 @@ class Link16ProtocolTests(unittest.TestCase):
     def setUp(self):
         self.scheduler = LogicalTimeScheduler()
         self.sent = []
+        self.duration_payloads = []
         self.unit = SimpleNamespace(
             data=SimpleNamespace(uid=1, name='unit1', txids=[10], rxids=[20]),
             federate=SimpleNamespace(time=0.0),
@@ -26,20 +34,111 @@ class Link16ProtocolTests(unittest.TestCase):
         self.manager = ProtocolManager(
             self.unit, self.scheduler, lambda signal, time: self.sent.append((signal, time)),
         )
+
+        def transmit_duration(payload):
+            self.duration_payloads.append(payload)
+            return 0.0625
+
         self.tx = SimpleNamespace(
             id=10, host_uid=1, protocol_type=ProtocolType.Link16,
-            get_transmit_duration=lambda payload: 0.0625,
+            get_transmit_duration=transmit_duration,
             get_signal=lambda payload: SimpleNamespace(payload=payload, duration=0.0625),
         )
         self.rx = SimpleNamespace(id=20, host_uid=1, protocol_type=ProtocolType.Link16)
         self.message = HeartbeatMessage(from_uid=1, lon=118.6, lat=25.5, alt=1000.0)
 
-    def test_shared_codec_preserves_base_wire_format(self):
+    def assert_heartbeat_close(self, actual, expected):
+        self.assertIsInstance(actual, HeartbeatMessage)
+        self.assertEqual(actual.message_type, MessageType.Heartbeat)
+        self.assertEqual(actual.from_uid, expected.from_uid)
+        self.assertAlmostEqual(actual.lat, expected.lat, delta=90 / ((1 << 23) - 2))
+        self.assertAlmostEqual(actual.lon, expected.lon, delta=180 / ((1 << 24) - 2))
+        self.assertAlmostEqual(actual.alt, expected.alt, delta=0.5)
+
+    def test_heartbeat_uses_j22_binary_payload(self):
         base = BaseProtocolComponent(ProtocolType.Base, self.manager.context)
+        self.assertEqual(base.decode(base.encode(self.message)), self.message)
         link16 = Link16ProtocolComponent(ProtocolType.Link16, self.manager.context)
-        self.assertEqual(link16.encode(self.message), base.encode(self.message))
-        self.assertEqual(link16.decode(base.encode(self.message)), self.message)
-        self.assertEqual(base.decode(link16.encode(self.message)), self.message)
+        payload = link16.encode(self.message)
+        self.assertEqual(len(payload), 36)
+        frame = Link16Codec.decode(payload)
+        self.assertEqual(frame.header.source_track_number, 1)
+        self.assertEqual((frame.words[0].label, frame.words[0].sublabel,
+                          frame.words[0].message_length_indicator), (2, 2, 2))
+        self.assertEqual(J22AirPPLI.from_words(frame.words).track_number, 1)
+        self.assert_heartbeat_close(link16.decode(payload), self.message)
+
+    def test_main_encode_and_decode_do_not_construct_packets(self):
+        link16 = Link16ProtocolComponent(ProtocolType.Link16, self.manager.context)
+        expected = Link16Codec.encode(Link16Frame(
+            Link16Header(source_track_number=1),
+            J22AirPPLI.from_position(1, lat=25.5, lon=118.6, alt=1000).words,
+        ))
+        with patch.object(Packet, '__init__', side_effect=AssertionError('Packet constructed')):
+            payload = link16.encode(self.message)
+            decoded = link16.decode(payload)
+        self.assertEqual(payload, expected)
+        self.assert_heartbeat_close(decoded, self.message)
+
+    def test_transmitter_identity_is_separate_from_reported_identity(self):
+        link16 = Link16ProtocolComponent(ProtocolType.Link16, self.manager.context)
+        message = self.message.model_copy(update={'from_uid': 9})
+        payload = link16.encode(message)
+        frame = Link16Codec.decode(payload)
+        self.assertEqual(frame.header.source_track_number, 1)
+        self.assertEqual(J22AirPPLI.from_words(frame.words).track_number, 9)
+        self.assert_heartbeat_close(link16.decode(payload), message)
+
+    def test_invalid_known_message_is_not_silently_ignored(self):
+        link16 = Link16ProtocolComponent(ProtocolType.Link16, self.manager.context)
+        for changes in ({'from_uid': 1 << 15}, {'lat': 90.1}, {'alt': float('nan')}):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                link16.encode(self.message.model_copy(update=changes))
+        self.assertEqual(len(link16.encode(self.message)), 36)
+
+    def test_unknown_types_log_once_per_message_type(self):
+        link16 = Link16ProtocolComponent(ProtocolType.Link16, self.manager.context)
+        position = PositionMessage(from_uid=1, lat=25.5, lon=118.6, alt=1000.0)
+        air_position = AirPositionMessage(from_uid=1, lat=25.5, lon=118.6, alt=1000.0)
+        with self.assertLogs('sim_env.protocols.link16', level='ERROR') as logged:
+            for message in (TopologyMessage(), TopologyMessage(), position, air_position, position):
+                self.assertIsNone(link16.encode(message))
+        self.assertEqual(len(logged.records), 2)
+        self.assertIn('Topology', logged.records[0].getMessage())
+        self.assertIn('AlleyPosition', logged.records[1].getMessage())
+        link16.reset()
+        with self.assertNoLogs('sim_env.protocols.link16', level='ERROR'):
+            self.assertIsNone(link16.encode(TopologyMessage()))
+            self.assertIsNone(link16.encode(air_position))
+            self.assertEqual(len(link16.encode(self.message)), 36)
+
+    def test_unwrapped_component_does_not_submit_ignored_messages(self):
+        link16 = Link16ProtocolComponent(ProtocolType.Link16, self.manager.context)
+        link16.txids.add(10)
+        with self.assertLogs('sim_env.protocols.link16', level='ERROR') as logged:
+            for _ in range(3):
+                link16.schedule_message(TopologyMessage(), 10, 0.03125)
+        self.assertEqual(len(logged.records), 1)
+        self.assertEqual(self.sent, [])
+        self.assertIsNone(self.scheduler.next_time)
+
+    def test_ignored_messages_do_not_consume_tdma_capacity(self):
+        self.manager.add_transmitter(self.tx)
+        self.manager.add_receiver(self.rx)
+        with self.assertLogs('sim_env.protocols.link16', level='ERROR') as logged:
+            self.manager.send(TopologyMessage(), 10, 0.03125)
+            self.assertEqual(self.sent, [])
+            self.assertEqual(self.duration_payloads, [])
+            self.manager.send(self.message, 10, 0.03125)
+            for _ in range(3):
+                self.manager.send(TopologyMessage(), 10, 0.03125)
+        self.assertEqual(len(logged.records), 1)
+        self.assertEqual(len(self.sent), 1)
+        self.assertEqual(len(self.duration_payloads), 1)
+        self.manager.send(self.message, 10, 0.03125)
+        self.assertEqual([time for _, time in self.sent], [1.0, 1.0625])
+        self.assertEqual(len(self.duration_payloads), 2)
+        self.assertIsNone(self.scheduler.next_time)
 
     def test_radio_registration_tdma_send_and_receive(self):
         self.manager.add_transmitter(self.tx)
@@ -56,6 +155,7 @@ class Link16ProtocolTests(unittest.TestCase):
         self.assertEqual(self.unit.federate.time, 0.0)
         self.assertIsNone(self.scheduler.next_time)
         signal, start_time = self.sent[0]
+        self.assertEqual(len(signal.payload), 36)
         self.assertEqual(start_time, 1.0)
         received = []
         self.manager.bind_message(MessageType.Heartbeat, lambda message, frame: received.append(message))
@@ -63,7 +163,22 @@ class Link16ProtocolTests(unittest.TestCase):
             receive_time=1.0625, from_uid=1, from_txid=10,
             receive_uid=1, receive_rxid=20, payload=signal.payload,
         ))
-        self.assertEqual(received, [self.message])
+        self.assertEqual(len(received), 1)
+        self.assert_heartbeat_close(received[0], self.message)
+
+    def test_incomplete_position_is_not_delivered_as_heartbeat(self):
+        self.manager.add_transmitter(self.tx)
+        self.manager.add_receiver(self.rx)
+        received = []
+        self.manager.bind_message(MessageType.Heartbeat, lambda message, frame: received.append(message))
+        j22 = J22AirPPLI.from_position(track_number=1)
+        payload = Link16Codec.encode(Link16Frame(Link16Header(source_track_number=1), j22.words))
+        with self.assertLogs('sim_env.protocols.link16', level='WARNING'):
+            self.manager.receive(ReceivedFrame(
+                receive_time=1.0625, from_uid=1, from_txid=10,
+                receive_uid=1, receive_rxid=20, payload=payload,
+            ))
+        self.assertEqual(received, [])
 
     def test_link16_requires_tdma_schedule(self):
         self.unit.team_config.tdma.clear()

@@ -19,12 +19,12 @@ from typing import (
 from rti1516e import AttributeHandle, ObjectInstanceHandle
 
 from hla import HLAFederate
-from .base import EmbeddedRadioDevice
+from .common import EmbeddedRadioDevice
 from ..utils import FrequencyTileIndex
 from ..utils import remove_identity
 
 if TYPE_CHECKING:
-    from ..base import FrequencyBand
+    from ..common import FrequencyBand
     from ..frequency import FrequencyRange
     from .receiver import RadioReceiver
     from .transmitter import RadioTransmitter

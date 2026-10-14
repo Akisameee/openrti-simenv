@@ -2,9 +2,9 @@ from typing import Dict, List
 
 from pydantic import BaseModel, Field
 
-from .base import *
+from .common import *
 from ..mobility import Position
-from ..radios.base import FrequencyBand
+from ..radios.common import FrequencyBand
 
 
 @register_message(MessageType.Heartbeat)

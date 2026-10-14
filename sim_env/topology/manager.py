@@ -7,12 +7,12 @@ from typing import Dict, Iterable, Iterator, List, Optional, Tuple
 import networkx as nx
 from networkx.utils import UnionFind
 
-from ..base import ProtocolType
+from ..common import ProtocolType
 from ..messages import HeartbeatMessage, TopologyLink, TopologyMessage
 from ..mobility import Pose
 from ..radios import FrequencyBand
-from ..units.base import UnitData, UnitType
-from .base import BaseTopologyManager
+from ..units.common import UnitData, UnitType
+from .common import BaseTopologyManager
 
 
 class SimpleTopologyManager(BaseTopologyManager):

@@ -1,6 +1,6 @@
 from typing import TYPE_CHECKING, Union
 
-from ..base import Position, Pose
+from ..common import Position, Pose
 from sim_env.geos import AsterGDEMQuerier
 
 
