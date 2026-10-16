@@ -2,7 +2,7 @@ import unittest
 
 from scapy.packet import Packet
 
-from sim_env.protocols.link16_codec import (
+from sim_env.protocols.link16.codec import (
     Link16Codec,
     Link16ContinuationWord,
     Link16ExtensionWord,

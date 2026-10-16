@@ -1,7 +1,7 @@
-from ..common import ProtocolType
-from ..messages import Message
-from .common import ProtocolComponent, ProtocolContext
-from .json_codec import decode_message, encode_message
+from ...common import ProtocolType
+from ...messages import Message
+from ..common import ProtocolComponent, ProtocolContext
+from .codec import decode_message, encode_message
 
 
 class BaseProtocolComponent(ProtocolComponent):

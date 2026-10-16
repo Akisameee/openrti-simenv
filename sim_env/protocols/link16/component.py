@@ -1,10 +1,10 @@
 import logging
 
-from ..common import ProtocolType
-from ..messages import HeartbeatMessage, Message, MessageType
-from .common import ProtocolComponent, ProtocolContext
-from .link16_codec import Link16Codec
-from .link16_messages import J22AirPPLI
+from ...common import ProtocolType
+from ...messages import HeartbeatMessage, Message, MessageType
+from ..common import ProtocolComponent, ProtocolContext
+from .codec import Link16Codec
+from .messages import J22AirPPLI
 
 
 logger = logging.getLogger(__name__)

@@ -5,10 +5,10 @@ from typing import Sequence
 
 from scapy.fields import BitField, Field, PacketField
 
-from .link16_codec import (
+from .codec import (
     Link16Codec, Link16ContinuationWord, Link16ExtensionWord, Link16InitialWord, Link16Word,
 )
-from .packet import FastPacket
+from ..packet import FastPacket
 
 
 _LATITUDE_BITS = 23

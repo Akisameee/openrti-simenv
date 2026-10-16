@@ -2,7 +2,7 @@
 
 import json
 
-from ..messages import Message, MessageType
+from ...messages import Message, MessageType
 
 
 def encode_message(message: Message) -> bytes:

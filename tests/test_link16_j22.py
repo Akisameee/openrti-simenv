@@ -6,11 +6,11 @@ from scapy.packet import Packet
 
 from sim_env.protocols.packet import FastPacket
 
-from sim_env.protocols.link16_codec import (
+from sim_env.protocols.link16.codec import (
     Link16Codec, Link16ContinuationWord, Link16ExtensionWord,
     Link16Frame, Link16Header, Link16InitialWord,
 )
-from sim_env.protocols.link16_messages import (
+from sim_env.protocols.link16.messages import (
     J22AirPPLI, J22ContinuationWord1, J22ExtensionWord0, J22InitialWord,
 )
 

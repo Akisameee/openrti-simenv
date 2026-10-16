@@ -11,8 +11,8 @@ from sim_env.messages import (
 from sim_env.protocols.common import ReceivedFrame
 from sim_env.protocols.base import BaseProtocolComponent
 from sim_env.protocols.link16 import Link16ProtocolComponent
-from sim_env.protocols.link16_codec import Link16Codec, Link16Frame, Link16Header
-from sim_env.protocols.link16_messages import J22AirPPLI
+from sim_env.protocols.link16.codec import Link16Codec, Link16Frame, Link16Header
+from sim_env.protocols.link16.messages import J22AirPPLI
 from sim_env.protocols.manager import ProtocolManager
 from sim_env.protocols.tdma import FixedTDMAProtocolComponent, FixedTDMASchedule
 from sim_env.runtime.scheduler import LogicalTimeScheduler

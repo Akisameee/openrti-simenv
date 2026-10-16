@@ -5,7 +5,7 @@ from enum import IntEnum
 
 from scapy.fields import BitEnumField, BitField, ByteField, IntField, PacketField, ShortField
 
-from .packet import FastPacket
+from ..packet import FastPacket
 
 
 class Link16WordFormat(IntEnum):
