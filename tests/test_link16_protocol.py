@@ -12,7 +12,9 @@ from sim_env.protocols.common import ReceivedFrame
 from sim_env.protocols.base import BaseProtocolComponent
 from sim_env.protocols.link16 import Link16ProtocolComponent
 from sim_env.protocols.link16.codec import Link16Codec, Link16Frame, Link16Header
-from sim_env.protocols.link16.messages import J22AirPPLI
+from sim_env.protocols.link16.messages import (
+    J22AirPPLI, J22ContinuationWord1, J22ExtensionWord0, J22InitialWord,
+)
 from sim_env.protocols.manager import ProtocolManager
 from sim_env.protocols.tdma import FixedTDMAProtocolComponent, FixedTDMASchedule
 from sim_env.runtime.scheduler import LogicalTimeScheduler
@@ -65,14 +67,17 @@ class Link16ProtocolTests(unittest.TestCase):
         self.assertEqual(frame.header.source_track_number, 1)
         self.assertEqual((frame.words[0].label, frame.words[0].sublabel,
                           frame.words[0].message_length_indicator), (2, 2, 2))
-        self.assertEqual(J22AirPPLI.from_words(frame.words).track_number, 1)
+        self.assertEqual(frame.words[0].information & ((1 << 15) - 1), 1)
         self.assert_heartbeat_close(link16.decode(payload), self.message)
 
     def test_main_encode_and_decode_do_not_construct_packets(self):
         link16 = Link16ProtocolComponent(ProtocolType.Link16, self.manager.context)
         expected = Link16Codec.encode(Link16Frame(
-            Link16Header(source_track_number=1),
-            J22AirPPLI.from_position(1, lat=25.5, lon=118.6, alt=1000).words,
+            Link16Header(source_track_number=1), (
+                J22InitialWord(track_number=1),
+                J22ExtensionWord0(latitude_code=5382689, longitude_code=13915767, altitude_code=2000),
+                J22ContinuationWord1(),
+            ),
         ))
         with patch.object(Packet, '__init__', side_effect=AssertionError('Packet constructed')):
             payload = link16.encode(self.message)
@@ -86,15 +91,42 @@ class Link16ProtocolTests(unittest.TestCase):
         payload = link16.encode(message)
         frame = Link16Codec.decode(payload)
         self.assertEqual(frame.header.source_track_number, 1)
-        self.assertEqual(J22AirPPLI.from_words(frame.words).track_number, 9)
+        self.assertEqual(frame.words[0].information & ((1 << 15) - 1), 9)
         self.assert_heartbeat_close(link16.decode(payload), message)
 
     def test_invalid_known_message_is_not_silently_ignored(self):
         link16 = Link16ProtocolComponent(ProtocolType.Link16, self.manager.context)
-        for changes in ({'from_uid': 1 << 15}, {'lat': 90.1}, {'alt': float('nan')}):
+        for changes in (
+            {'from_uid': -1}, {'from_uid': 1 << 15},
+            {'lat': -90.1}, {'lat': 90.1}, {'lon': -180.1}, {'lon': 180.1},
+            {'alt': -1000.1}, {'alt': 64534.1},
+            {'lat': float('nan')}, {'lon': float('inf')}, {'alt': float('-inf')},
+        ):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 link16.encode(self.message.model_copy(update=changes))
         self.assertEqual(len(link16.encode(self.message)), 36)
+
+    def test_coordinate_endpoints_and_altitude_boundaries(self):
+        link16 = Link16ProtocolComponent(ProtocolType.Link16, self.manager.context)
+        for lat, lon, alt, expected_codes in (
+            (-90.0, -180.0, -1000.0, (0, 0, 0)),
+            (90.0, 180.0, 64534.0, ((1 << 23) - 2, (1 << 24) - 2, 65534)),
+        ):
+            with self.subTest(lat=lat, lon=lon, alt=alt):
+                message = self.message.model_copy(update={'lat': lat, 'lon': lon, 'alt': alt})
+                payload = link16.encode(message)
+                _, fields = Link16Codec.decode_message(payload)
+                extension = fields['message']['extension']
+                self.assertEqual((extension['latitude_code'], extension['longitude_code'],
+                                  extension['altitude_code']), expected_codes)
+                self.assert_heartbeat_close(link16.decode(payload), message)
+
+    def test_position_roundtrip_stays_within_quantization_error(self):
+        link16 = Link16ProtocolComponent(ProtocolType.Link16, self.manager.context)
+        for lat, lon, alt in ((31.2304, 121.4737, 1234.4), (-33.8688, -151.2093, -432.6)):
+            with self.subTest(lat=lat, lon=lon, alt=alt):
+                message = self.message.model_copy(update={'lat': lat, 'lon': lon, 'alt': alt})
+                self.assert_heartbeat_close(link16.decode(link16.encode(message)), message)
 
     def test_unknown_types_log_once_per_message_type(self):
         link16 = Link16ProtocolComponent(ProtocolType.Link16, self.manager.context)
@@ -171,14 +203,22 @@ class Link16ProtocolTests(unittest.TestCase):
         self.manager.add_receiver(self.rx)
         received = []
         self.manager.bind_message(MessageType.Heartbeat, lambda message, frame: received.append(message))
-        j22 = J22AirPPLI.from_position(track_number=1)
-        payload = Link16Codec.encode(Link16Frame(Link16Header(source_track_number=1), j22.words))
+        payload = Link16Codec.encode_message(J22AirPPLI,
+            header={'source_track_number': 1}, message={'initial': {'track_number': 1}})
         with self.assertLogs('sim_env.protocols.link16', level='WARNING'):
             self.manager.receive(ReceivedFrame(
                 receive_time=1.0625, from_uid=1, from_txid=10,
                 receive_uid=1, receive_rxid=20, payload=payload,
             ))
         self.assertEqual(received, [])
+
+    def test_partial_position_is_not_delivered_as_heartbeat(self):
+        link16 = Link16ProtocolComponent(ProtocolType.Link16, self.manager.context)
+        payload = Link16Codec.encode_message(J22AirPPLI, header={}, message={
+            'initial': {'track_number': 1}, 'extension': {'latitude_code': ((1 << 23) - 2) // 2},
+        })
+        with self.assertLogs('sim_env.protocols.link16', level='WARNING'):
+            self.assertIsNone(link16.decode(payload))
 
     def test_link16_requires_tdma_schedule(self):
         self.unit.team_config.tdma.clear()

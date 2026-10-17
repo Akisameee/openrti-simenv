@@ -1,9 +1,7 @@
-from .codec import (
-    Link16Codec, Link16Header, Link16InitialWord, Link16ExtensionWord,
-    Link16ContinuationWord, Link16WordFormat, Link16Frame,
-    Link16SimulationHeader, Link16SimulationPacket,
-)
+from .codec import Link16Codec, Link16Frame, Link16SimulationPacket
 from .messages import (
+    Link16Header, Link16InitialWord, Link16ExtensionWord,
+    Link16ContinuationWord, Link16WordFormat, Link16SimulationHeader,
     J22AirPPLI, J22InitialWord, J22ExtensionWord0, J22ContinuationWord1,
 )
 from .component import Link16ProtocolComponent

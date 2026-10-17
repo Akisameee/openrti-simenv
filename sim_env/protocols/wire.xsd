@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:wire="urn:openrti-simenv:wire"
+           targetNamespace="urn:openrti-simenv:wire" elementFormDefault="qualified">
+    <xs:annotation>
+        <xs:documentation>固定无符号位布局；offset 相对当前结构，单位为 bit。完整覆盖、引用和常量约束由加载器检查。</xs:documentation>
+    </xs:annotation>
+    <xs:simpleType name="bitNumbering">
+        <xs:restriction base="xs:string">
+            <xs:enumeration value="lsb0"/>
+            <xs:enumeration value="msb0"/>
+        </xs:restriction>
+    </xs:simpleType>
+    <xs:element name="description" type="xs:string"/>
+    <xs:element name="source">
+        <xs:complexType>
+            <xs:simpleContent>
+                <xs:extension base="xs:string">
+                    <xs:attribute name="aspect" type="xs:string" use="required"/>
+                    <xs:attribute name="reference" type="xs:string" use="required"/>
+                    <xs:attribute name="confidence" type="xs:string" use="required"/>
+                </xs:extension>
+            </xs:simpleContent>
+        </xs:complexType>
+    </xs:element>
+    <xs:group name="documentation">
+        <xs:sequence>
+            <xs:element ref="wire:description" minOccurs="0"/>
+            <xs:element ref="wire:source" minOccurs="0" maxOccurs="unbounded"/>
+        </xs:sequence>
+    </xs:group>
+    <xs:element name="field">
+        <xs:complexType>
+            <xs:group ref="wire:documentation"/>
+            <xs:attribute name="name" type="xs:NCName" use="required"/>
+            <xs:attribute name="bitOffset" type="xs:nonNegativeInteger" use="required"/>
+            <xs:attribute name="bitLength" type="xs:positiveInteger" use="required"/>
+            <xs:attribute name="default" type="xs:nonNegativeInteger"/>
+            <xs:attribute name="fixed" type="xs:nonNegativeInteger"/>
+            <xs:attribute name="enum" type="xs:NCName"/>
+            <xs:attribute name="type" type="xs:NCName"/>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="set">
+        <xs:complexType>
+            <xs:group ref="wire:documentation"/>
+            <xs:attribute name="field" type="xs:NCName" use="required"/>
+            <xs:attribute name="default" type="xs:nonNegativeInteger"/>
+            <xs:attribute name="fixed" type="xs:nonNegativeInteger"/>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="replace">
+        <xs:complexType>
+            <xs:sequence><xs:element ref="wire:field" maxOccurs="unbounded"/></xs:sequence>
+            <xs:attribute name="field" type="xs:NCName" use="required"/>
+        </xs:complexType>
+    </xs:element>
+    <xs:element name="layout">
+        <xs:complexType>
+            <xs:choice minOccurs="0" maxOccurs="unbounded">
+                <xs:element ref="wire:field"/>
+                <xs:element ref="wire:set"/>
+                <xs:element ref="wire:replace"/>
+            </xs:choice>
+            <xs:attribute name="sizeBits" type="xs:positiveInteger"/>
+            <xs:attribute name="bitNumbering" type="wire:bitNumbering"/>
+            <xs:attribute name="extends" type="xs:NCName"/>
+            <xs:attribute name="message" type="xs:boolean"/>
+            <xs:attribute name="displayName" type="xs:string"/>
+        </xs:complexType>
+    </xs:element>
+</xs:schema>
