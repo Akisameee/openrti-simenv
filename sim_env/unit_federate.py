@@ -19,7 +19,7 @@ from .radios import (
 )
 from .runtime import SimulationFederate
 from .schemas import AddWaypointRequest, SetWaypointRequest
-from .units import BaseUnit, UnitData, UnitDataHandler, UnitType
+from .units import BaseUnit, UnitData, UnitDataHandler
 
 if TYPE_CHECKING:
     from .schemas import SimulationConfig
@@ -273,20 +273,4 @@ class UnitFederate(SimulationFederate):
             owner=uid,
         )
 
-        heartbeat_interval = unit.team_config.heartbeat_interval
-        heartbeat_slots = max(1, round(heartbeat_interval / self.config.update_interval))
-        heartbeat_phase = uid % heartbeat_slots * self.config.update_interval
-        self.scheduler.call_every(
-            heartbeat_interval,
-            unit.heartbeat,
-            start_time=self.time + heartbeat_phase,
-            owner=uid,
-        )
-
-        if unit.data.type == UnitType.Command:
-            self.scheduler.call_every(
-                self.config.topology_update_interval,
-                unit.update_topology,
-                start_time=self.time,
-                owner=uid,
-            )
+        unit.protocol_manager.start()

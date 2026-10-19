@@ -4,12 +4,20 @@ from types import SimpleNamespace
 
 from sim_env.common import ProtocolType
 from sim_env.messages import HeartbeatMessage
-from sim_env.protocols.common import ProtocolContext, ScheduledFrame
+from sim_env.protocols.common import ProtocolComponent, ProtocolContext, ScheduledFrame
 from sim_env.protocols.manager import ProtocolManager
-from sim_env.protocols.base import BaseProtocolComponent
+from sim_env.protocols.base.codec import decode_message, encode_message
 from sim_env.protocols.tdma import FixedTDMAProtocolComponent, FixedTDMASchedule
 from sim_env.runtime import SimulationFederate
 from sim_env.runtime.scheduler import LogicalTimeScheduler
+
+
+class JSONProtocol(ProtocolComponent):
+    def encode(self, message):
+        return encode_message(message)
+
+    def decode(self, payload):
+        return decode_message(payload)
 
 
 class TDMAHarness:
@@ -23,12 +31,13 @@ class TDMAHarness:
             time_provider=lambda: self.time,
             lookahead_provider=lambda: self.lookahead,
             scheduler=self.scheduler,
-            owner=owner,
+            unit=SimpleNamespace(data=SimpleNamespace(uid=owner)),
+            message_sender=lambda message, txid, time: self.component.schedule_message(message, txid, time),
             frame_scheduler=self.schedule_frame,
             message_deliverer=lambda message, frame: None,
         )
         self.component = FixedTDMAProtocolComponent(
-            BaseProtocolComponent(ProtocolType.Base, self.context),
+            JSONProtocol(ProtocolType.Base, self.context),
             schedule or FixedTDMASchedule(epoch=1.0, slot_duration=0.125, slots=[1, 2]),
             owner,
             lambda txid, payload: self.duration,

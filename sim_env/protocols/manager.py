@@ -1,5 +1,6 @@
 import logging
-from typing import TYPE_CHECKING, Callable, ClassVar
+from enum import Enum
+from typing import TYPE_CHECKING, Callable, ClassVar, Iterable
 
 from ..common import ProtocolType
 from ..messages import Message, MessageType
@@ -46,7 +47,8 @@ class ProtocolManager:
             time_provider=lambda: self.unit.federate.time,
             lookahead_provider=lambda: self.unit.config.lookahead,
             scheduler=scheduler,
-            owner=unit.data.uid,
+            unit=unit,
+            message_sender=self.send,
             frame_scheduler=self._schedule_frame,
             message_deliverer=self._deliver_message,
         )
@@ -87,9 +89,17 @@ class ProtocolManager:
         for component in self.components.values():
             component.validate()
 
+    def start(self) -> None:
+        self.validate()
+        for component in self.components.values():
+            component.start()
+
     def reset(self) -> None:
         for component in self.components.values():
             component.reset()
+
+    def get_state(self, protocol_type: ProtocolType) -> Enum | None:
+        return self.components[protocol_type].state
 
     def _transmit_duration(self, txid: int, payload: bytes) -> float:
         return self._transmitters[txid].get_transmit_duration(payload)
@@ -167,6 +177,18 @@ class ProtocolManager:
             )
             return
         component.receive(frame)
+
+    def send_to(
+        self,
+        message: Message,
+        to_uids: Iterable[int],
+        start_time: float,
+        *,
+        protocol_type: ProtocolType,
+    ) -> None:
+        component = self.components[protocol_type]
+        for txid in component.route(to_uids):
+            self.send(message, txid, start_time)
 
     def _schedule_frame(self, frame: ScheduledFrame) -> None:
         current_time = self.context.time

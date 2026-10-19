@@ -1,29 +1,40 @@
 import json
 import unittest
+from enum import Enum
 from types import SimpleNamespace
 
-from sim_env.common import ProtocolType
-from sim_env.messages import HeartbeatMessage
-from sim_env.protocols.common import ProtocolContext, ReceivedFrame, ScheduledFrame
+from sim_env.common import ProtocolType, Team
+from sim_env.messages import HeartbeatMessage, PositionMessage
+from sim_env.protocols.common import ProtocolComponent, ProtocolContext, ReceivedFrame, ScheduledFrame
 from sim_env.protocols.base import BaseProtocolComponent
 from sim_env.protocols.manager import ProtocolManager
 from sim_env.runtime.scheduler import LogicalTimeScheduler
+from sim_env.radios import FrequencyBand
+from sim_env.units import UnitType
 
 
 class BaseProtocolTests(unittest.TestCase):
     def test_existing_wire_format_and_direct_scheduling_are_preserved(self):
         frames, messages = [], []
+        unit = SimpleNamespace(
+            data=SimpleNamespace(uid=1, name='unit1', team=Team.Red, type=UnitType.Comm,
+                                 txids=[10], rxids=[20]),
+            alive=True, config=SimpleNamespace(max_comm_range=10000, update_interval=0.125),
+            team_config=SimpleNamespace(networking_freq_band=FrequencyBand.empty(), heartbeat_interval=5.0),
+        )
         context = ProtocolContext(
             time_provider=lambda: 0.0,
             lookahead_provider=lambda: 0.001,
             scheduler=LogicalTimeScheduler(),
-            owner=1,
+            unit=unit,
+            message_sender=lambda message, txid, time: None,
             frame_scheduler=frames.append,
             message_deliverer=lambda message, frame: messages.append(message),
         )
         component = BaseProtocolComponent(ProtocolType.Base, context)
         component.txids.add(10)
         component.rxids.add(20)
+        component.start()
         heartbeat = HeartbeatMessage(from_uid=1, lon=118.6, lat=25.5, alt=1000.0)
         component.schedule_message(heartbeat, 10, 0.001)
         self.assertEqual(len(frames), 1)
@@ -32,11 +43,13 @@ class BaseProtocolTests(unittest.TestCase):
         self.assertEqual(json.loads(frames[0].payload), {
             'message_type': 'Heartbeat', 'payload': heartbeat.model_dump(mode='json'),
         })
+        self.assertEqual(component.decode(frames[0].payload), heartbeat)
+        position = PositionMessage(from_uid=1, lon=118.6, lat=25.5, alt=1000.0)
         component.receive(ReceivedFrame(
             receive_time=0.01, from_uid=1, from_txid=10,
-            receive_uid=2, receive_rxid=20, payload=frames[0].payload,
+            receive_uid=2, receive_rxid=20, payload=component.encode(position),
         ))
-        self.assertEqual(messages, [heartbeat])
+        self.assertEqual(messages, [position])
 
     def test_manager_submits_future_frame_without_scheduler_event(self):
         manager = ProtocolManager.__new__(ProtocolManager)
@@ -65,6 +78,40 @@ class BaseProtocolTests(unittest.TestCase):
         for protocol in (ProtocolType.Unknown, ProtocolType.Converter, ProtocolType.Link11):
             with self.subTest(protocol=protocol), self.assertRaisesRegex(ValueError, 'Unsupported protocol type'):
                 manager._get_component(protocol)
+
+    def test_components_define_their_own_state_enum_and_transition_hook(self):
+        class State(Enum):
+            COLD = 'cold'
+            HOT = 'hot'
+
+        class StatefulProtocol(ProtocolComponent):
+            def __init__(self):
+                super().__init__(ProtocolType.Base, SimpleNamespace(owner=1, time=0.5),
+                                 initial_state=State.COLD)
+                self.transitions = []
+
+            def _on_state_changed(self, old_state, new_state):
+                self.transitions.append((old_state, new_state))
+
+            def encode(self, message):
+                return b''
+
+            def decode(self, payload):
+                return None
+
+        component = StatefulProtocol()
+        self.assertIs(component.state, State.COLD)
+        with self.assertLogs('sim_env.protocols.common', level='INFO') as logs:
+            component._set_state(State.HOT)
+            component._set_state(State.HOT)
+        self.assertEqual(component.transitions, [(State.COLD, State.HOT)])
+        self.assertEqual(len(logs.output), 1)
+        self.assertIn('COLD -> HOT', logs.output[0])
+        with self.assertRaises(TypeError):
+            component._set_state(ProtocolType.Base)
+        with self.assertRaises(AttributeError):
+            component.state = State.COLD
+        self.assertIs(component.state, State.HOT)
 
 
 if __name__ == '__main__':

@@ -2,31 +2,90 @@ import logging
 import random
 from collections import Counter
 from itertools import combinations
-from typing import Dict, Iterable, Iterator, List, Optional, Tuple
+from typing import TYPE_CHECKING, Dict, Iterable, Iterator, List, Optional, Tuple
 
 import networkx as nx
 from networkx.utils import UnionFind
 
-from ..common import ProtocolType
-from ..messages import HeartbeatMessage, TopologyLink, TopologyMessage
-from ..mobility import Pose
-from ..radios import FrequencyBand
-from ..units.common import UnitData, UnitType
-from .common import BaseTopologyManager
+from ...common import ProtocolType
+from ...messages import HeartbeatMessage, TopologyLink, TopologyMessage
+from ...mobility import Pose, Position
+from ...radios import FrequencyBand
+from ...units.common import UnitData, UnitType
+
+if TYPE_CHECKING:
+    from ...units import BaseUnit
 
 
-class SimpleTopologyManager(BaseTopologyManager):
-    heartbeat_message_cls = HeartbeatMessage
-    topology_message_cls = TopologyMessage
+class TopologyManager:
+    """Base 协议的位置组网、频段规划及本地收发机分配。"""
 
-    def __init__(self, unit) -> None:
-        super().__init__(unit)
+    def __init__(self, unit: "BaseUnit") -> None:
+        self.unit = unit
+        if not unit.data.txids or not unit.data.rxids:
+            raise ValueError(f"{unit.data.name} 缺少组网收发机")
+        self.networking_txid = unit.data.txids[0]
+        self.networking_rxid = unit.data.rxids[0]
+        self.transceiver_ids = list(zip(unit.data.txids[1:], unit.data.rxids[1:]))
+        self.radio_map: Dict[Tuple[int, int], Tuple[int, int]] = {}
+        self.active_incident_edges: set[Tuple[int, int]] = set()
         self.max_comm_range = unit.config.max_comm_range
-        self.networking_freq_band = self.unit.team_config.networking_freq_band
+        self.networking_freq_band = unit.team_config.networking_freq_band
         self.heartbeat_positions: Dict[int, Pose] = {}
-        self.topology_message: TopologyMessage = self.topology_message_cls()
-        self.topology_graph = nx.Graph(team=self.unit.data.team.name)
+        self.topology_message = TopologyMessage()
+        self.topology_graph = nx.Graph(team=unit.data.team.name)
         self._freq_pool_cache: Dict[str, List[FrequencyBand]] = {}
+
+    def set_radio_channel(self, txid: int, rxid: int, freq_band: FrequencyBand) -> None:
+        """为目标分配信道"""
+        transmitter = self.unit.federate.radio_transmitters.get_radio(txid)
+        receiver = self.unit.federate.radio_receivers.get_radio(rxid)
+        if transmitter is None:
+            raise KeyError(f"找不到发射机 {txid}")
+        if receiver is None:
+            raise KeyError(f"找不到接收机 {rxid}")
+        if transmitter.host_uid != self.unit.data.uid:
+            raise ValueError(f"发射机 {txid} 不属于节点 {self.unit.data.uid}")
+        if receiver.host_uid != self.unit.data.uid:
+            raise ValueError(f"接收机 {rxid} 不属于节点 {self.unit.data.uid}")
+        transmitter.freq_band = freq_band
+        receiver.freq_band = freq_band
+        transmitter.sync_attrs(self.unit.federate.ambassador, "freq_band")
+        receiver.sync_attrs(self.unit.federate.ambassador, "freq_band")
+
+    def unset_radio_channel(self, txid: int, rxid: int) -> None:
+        """取消天线信道"""
+        transmitter = self.unit.federate.radio_transmitters.get_radio(txid)
+        receiver = self.unit.federate.radio_receivers.get_radio(rxid)
+        if transmitter is None:
+            raise KeyError(f"找不到发射机 {txid}")
+        if receiver is None:
+            raise KeyError(f"找不到接收机 {rxid}")
+        if transmitter.host_uid != self.unit.data.uid:
+            raise ValueError(f"发射机 {txid} 不属于节点 {self.unit.data.uid}")
+        if receiver.host_uid != self.unit.data.uid:
+            raise ValueError(f"接收机 {rxid} 不属于节点 {self.unit.data.uid}")
+        transmitter.freq_band = FrequencyBand.empty()
+        receiver.freq_band = FrequencyBand.empty()
+        transmitter.sync_attrs(self.unit.federate.ambassador, "freq_band")
+        receiver.sync_attrs(self.unit.federate.ambassador, "freq_band")
+
+    def point_radio_channel(self, txid: int, rxid: int, target: Position) -> None:
+        transmitter = self.unit.federate.radio_transmitters.get_radio(txid)
+        receiver = self.unit.federate.radio_receivers.get_radio(rxid)
+        if transmitter is None:
+            raise KeyError(f"找不到发射机 {txid}")
+        if receiver is None:
+            raise KeyError(f"找不到接收机 {rxid}")
+        if transmitter.host_uid != self.unit.data.uid:
+            raise ValueError(f"发射机 {txid} 不属于节点 {self.unit.data.uid}")
+        if receiver.host_uid != self.unit.data.uid:
+            raise ValueError(f"接收机 {rxid} 不属于节点 {self.unit.data.uid}")
+        azim_elev = self.unit.data.pose.azim_elev_to(target)
+        transmitter.attitude.azim_elev = azim_elev
+        receiver.attitude.azim_elev = azim_elev
+        transmitter.sync_attrs(self.unit.federate.ambassador, "attitude")
+        receiver.sync_attrs(self.unit.federate.ambassador, "attitude")
 
     def get_transceiver_count(self, unit_data: UnitData) -> int:
         return sum(self.get_transceiver_protocol_counts(unit_data).values())
@@ -179,7 +238,7 @@ class SimpleTopologyManager(BaseTopologyManager):
 
     def on_receive_topology(self, topology_message: TopologyMessage) -> None:
         self.topology_message = topology_message
-        self.unit.apply_topology_message(topology_message)
+        self.apply_topology_message(topology_message)
 
     def get_transceiver_freq_band(
         self,
@@ -254,7 +313,7 @@ class SimpleTopologyManager(BaseTopologyManager):
                 TopologyLink(to_uid=from_uid, freq_band=freq_band)
             )
 
-        topology_message = self.topology_message_cls(topology=topology)
+        topology_message = TopologyMessage(topology=topology)
         self.topology_message = topology_message
         logging.info(
             "%s 广播拓扑消息, nodes=%d edges=%d",
@@ -266,5 +325,89 @@ class SimpleTopologyManager(BaseTopologyManager):
         self.topology_graph = topology_graph
         return topology_message
 
+    def _get_freq_protocol_type(self, freq_band: FrequencyBand) -> ProtocolType:
+        protocol_types = {
+            freq_range.protocol_type
+            for freq_range in self.unit.team_config.freq_ranges
+            if freq_range.freq_min <= freq_band.freq_min
+            and freq_range.freq_max >= freq_band.freq_max
+        }
+        if len(protocol_types) != 1:
+            raise ValueError(f"频段 {freq_band} 无法映射到唯一协议")
+        return protocol_types.pop()
 
-TopologyManager = SimpleTopologyManager
+    def _get_radio_pair_protocol(self, radio_ids: Tuple[int, int]) -> ProtocolType:
+        txid, rxid = radio_ids
+        transmitter = self.unit.federate.radio_transmitters.get_radio(txid)
+        receiver = self.unit.federate.radio_receivers.get_radio(rxid)
+        if transmitter is None or receiver is None:
+            raise KeyError(f"{self.unit.data.name} 找不到收发机 {txid}/{rxid}")
+        if transmitter.protocol_type != receiver.protocol_type:
+            raise ValueError(f"收发机 {txid}/{rxid} 的协议类型不一致")
+        return transmitter.protocol_type
+
+    def apply_topology_message(self, topology_message: TopologyMessage) -> None:
+        desired_links = {
+            link.to_uid: link.freq_band
+            for link in topology_message.topology.get(self.unit.data.uid, [])
+        }
+        used_radio_ids = set()
+
+        for edge in list(self.radio_map.keys()):
+            to_uid = edge[1]
+            if to_uid in desired_links:
+                radio_ids = self.radio_map[edge]
+                protocol_type = self._get_freq_protocol_type(desired_links[to_uid])
+                if self._get_radio_pair_protocol(radio_ids) == protocol_type:
+                    used_radio_ids.add(radio_ids)
+                    continue
+            txid, rxid = self.radio_map.pop(edge)
+            self.unset_radio_channel(txid, rxid)
+            self.active_incident_edges.discard(edge)
+            logging.debug("%s 释放拓扑链路 %s 的收发机 %s/%s", self.unit.data.name, edge, txid, rxid)
+
+        for to_uid, freq_band in sorted(desired_links.items()):
+            edge = (self.unit.data.uid, to_uid)
+            protocol_type = self._get_freq_protocol_type(freq_band)
+            radio_ids = self.radio_map.get(edge)
+            if radio_ids is None:
+                radio_ids = next(
+                    (
+                        ids for ids in self.transceiver_ids
+                        if ids not in used_radio_ids
+                        and self._get_radio_pair_protocol(ids) == protocol_type
+                    ),
+                    None
+                )
+                if radio_ids is None:
+                    logging.warning(
+                        "%s 没有空闲的 %s 收发机来应用拓扑链路 %s",
+                        self.unit.data.name,
+                        protocol_type.name,
+                        edge,
+                    )
+                    continue
+                self.radio_map[edge] = radio_ids
+                logging.debug("%s 为拓扑链路 %s 分配收发机 %s/%s", self.unit.data.name, edge, *radio_ids)
+
+            txid, rxid = radio_ids
+            transmitter = self.unit.federate.radio_transmitters.get_radio(txid)
+            receiver = self.unit.federate.radio_receivers.get_radio(rxid)
+            if transmitter is None or receiver is None:
+                raise KeyError(f"{self.unit.data.name} 找不到收发机 {txid}/{rxid}")
+            if transmitter.host_uid != self.unit.data.uid:
+                raise ValueError(f"发射机 {txid} 不属于节点 {self.unit.data.uid}")
+            if receiver.host_uid != self.unit.data.uid:
+                raise ValueError(f"接收机 {rxid} 不属于节点 {self.unit.data.uid}")
+            if (
+                transmitter.freq_band != freq_band
+                or receiver.freq_band != freq_band
+            ):
+                self.set_radio_channel(txid, rxid, freq_band)
+
+            peer_unit = self.unit.federate.unit_datas.uid_map[to_uid]
+            if peer_unit is not None:
+                self.point_radio_channel(txid, rxid, peer_unit.pose)
+
+            used_radio_ids.add(radio_ids)
+            self.active_incident_edges.add(edge)

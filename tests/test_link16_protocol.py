@@ -9,7 +9,7 @@ from sim_env.messages import (
     AirPositionMessage, HeartbeatMessage, MessageType, PositionMessage, TopologyMessage,
 )
 from sim_env.protocols.common import ReceivedFrame
-from sim_env.protocols.base import BaseProtocolComponent
+from sim_env.protocols.base.codec import decode_message, encode_message
 from sim_env.protocols.link16 import Link16ProtocolComponent
 from sim_env.protocols.link16.codec import Link16Codec, Link16Frame, Link16Header
 from sim_env.protocols.link16.messages import (
@@ -58,8 +58,7 @@ class Link16ProtocolTests(unittest.TestCase):
         self.assertAlmostEqual(actual.alt, expected.alt, delta=0.5)
 
     def test_heartbeat_uses_j22_binary_payload(self):
-        base = BaseProtocolComponent(ProtocolType.Base, self.manager.context)
-        self.assertEqual(base.decode(base.encode(self.message)), self.message)
+        self.assertEqual(decode_message(encode_message(self.message)), self.message)
         link16 = Link16ProtocolComponent(ProtocolType.Link16, self.manager.context)
         payload = link16.encode(self.message)
         self.assertEqual(len(payload), 36)

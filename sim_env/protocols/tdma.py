@@ -1,11 +1,12 @@
 import logging
 import math
-from typing import Annotated, Callable
+from enum import Enum
+from typing import Annotated, Callable, Iterable
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..messages import Message
-from .common import ProtocolComponent, ScheduledFrame
+from .common import ProtocolComponent, ReceivedFrame, ScheduledFrame
 
 
 logger = logging.getLogger(__name__)
@@ -52,16 +53,32 @@ class FixedTDMAProtocolComponent(ProtocolComponent):
         self._last_slot = -1
         self._cursor = 0.0
 
+    @property
+    def state(self) -> Enum | None:
+        return self.codec.state
+
     def encode(self, message: Message) -> bytes | None:
         return self.codec.encode(message)
 
     def decode(self, payload: bytes) -> Message | None:
         return self.codec.decode(payload)
 
+    def start(self) -> None:
+        self.codec.start()
+
+    def receive(self, frame: ReceivedFrame) -> None:
+        self.codec.receive(frame)
+
+    def route(self, to_uids: Iterable[int]) -> Iterable[int]:
+        return self.codec.route(to_uids)
+
     def validate(self) -> None:
         self.codec.validate()
         if self.txids and not self._owned_slots:
             raise ValueError(f"TDMA {self.protocol_type.name}: unit {self.owner} has no slots")
+
+    def validate_send(self, message: Message, txid: int) -> None:
+        self.codec.validate_send(message, txid)
 
     def reset(self) -> None:
         self.codec.reset()
@@ -89,8 +106,7 @@ class FixedTDMAProtocolComponent(ProtocolComponent):
         start_time: float,
         slot_end_time: float | None = None,
     ) -> None:
-        if txid not in self.txids:
-            raise ValueError(f"transmitter {txid} is not assigned to {self.protocol_type.name}")
+        self.validate_send(message, txid)
         self.validate()
         if not math.isfinite(start_time):
             raise ValueError("TDMA start_time must be finite")

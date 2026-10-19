@@ -1,11 +1,19 @@
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Callable
+from enum import Enum
+import logging
+from typing import TYPE_CHECKING, Callable, Iterable
 
 from ..common import ProtocolType
 from ..messages import Message
 from ..runtime.scheduler import EventHandle, LogicalTimeScheduler
 from .packet import FastPacket
+
+if TYPE_CHECKING:
+    from ..units import BaseUnit
+
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,14 +41,16 @@ class ProtocolContext:
         time_provider: Callable[[], float],
         lookahead_provider: Callable[[], float],
         scheduler: LogicalTimeScheduler,
-        owner: int,
+        unit: "BaseUnit",
+        message_sender: Callable[[Message, int, float], None],
         frame_scheduler: Callable[[ScheduledFrame], None],
         message_deliverer: Callable[[Message, ReceivedFrame], None],
     ) -> None:
         self._time_provider = time_provider
         self._lookahead_provider = lookahead_provider
         self._scheduler = scheduler
-        self._owner = owner
+        self.unit = unit
+        self._message_sender = message_sender
         self._frame_scheduler = frame_scheduler
         self._message_deliverer = message_deliverer
 
@@ -54,7 +64,10 @@ class ProtocolContext:
 
     @property
     def owner(self) -> int:
-        return self._owner
+        return self.unit.data.uid
+
+    def send_message(self, message: Message, txid: int, start_time: float) -> None:
+        self._message_sender(message, txid, start_time)
 
     def schedule_frame(self, frame: ScheduledFrame) -> None:
         """立即提交帧，实际发射时间由 frame.start_time 的 HLA 时间戳指定。"""
@@ -71,7 +84,7 @@ class ProtocolContext:
             time,
             callback,
             priority=priority,
-            owner=self._owner,
+            owner=self.owner,
         )
 
     def call_every(
@@ -87,7 +100,7 @@ class ProtocolContext:
             callback,
             start_time=start_time,
             priority=priority,
-            owner=self._owner,
+            owner=self.owner,
         )
 
     def cancel(self, handle: EventHandle) -> bool:
@@ -98,17 +111,56 @@ class ProtocolContext:
 
 
 class ProtocolComponent(ABC):
-    def __init__(self, protocol_type: ProtocolType, context: ProtocolContext) -> None:
+    def __init__(
+        self,
+        protocol_type: ProtocolType,
+        context: ProtocolContext,
+        *,
+        initial_state: Enum | None = None,
+    ) -> None:
         self.protocol_type = protocol_type
         self.context = context
         self.txids: set[int] = set()
         self.rxids: set[int] = set()
+        self._state = initial_state
+
+    @property
+    def state(self) -> Enum | None:
+        """协议自定义状态；未定义状态机的组件返回 None。"""
+        return self._state
+
+    def _set_state(self, state: Enum) -> None:
+        if self._state is None or type(state) is not type(self._state):
+            raise TypeError('state must use the component\'s initial enum type')
+        old_state = self._state
+        if state is old_state:
+            return
+        self._state = state
+        logger.info(
+            '[protocol] STATE owner=%d protocol=%s time=%.9f %s -> %s',
+            self.context.owner, self.protocol_type.name, self.context.time,
+            old_state.name, state.name,
+        )
+        self._on_state_changed(old_state, state)
+
+    def _on_state_changed(self, old_state: Enum, new_state: Enum) -> None:
+        pass
 
     def validate(self) -> None:
         pass
 
+    def start(self) -> None:
+        pass
+
     def reset(self) -> None:
         pass
+
+    def route(self, to_uids: Iterable[int]) -> Iterable[int]:
+        raise NotImplementedError(f'{self.protocol_type.name} does not implement routing')
+
+    def validate_send(self, message: Message, txid: int) -> None:
+        if txid not in self.txids:
+            raise ValueError(f"transmitter {txid} is not assigned to {self.protocol_type.name}")
 
     def schedule_message(
         self,
@@ -117,8 +169,7 @@ class ProtocolComponent(ABC):
         start_time: float,
         slot_end_time: float | None = None,
     ) -> None:
-        if txid not in self.txids:
-            raise ValueError(f"transmitter {txid} is not assigned to {self.protocol_type.name}")
+        self.validate_send(message, txid)
         payload = self.encode(message)
         if payload is None:
             return

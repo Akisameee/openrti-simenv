@@ -1,6 +1,6 @@
 from .common import FastPacket, ProtocolComponent, ProtocolContext, ReceivedFrame, ScheduledFrame
 from .manager import ProtocolManager
-from .base import BaseProtocolComponent
+from .base import BaseProtocolComponent, BaseState
 from .link16 import (
     Link16ProtocolComponent, Link16Codec, Link16Header, Link16InitialWord, Link16ExtensionWord,
     Link16ContinuationWord, Link16WordFormat, Link16Frame,
@@ -16,6 +16,7 @@ __all__ = [
     "ReceivedFrame",
     "ScheduledFrame",
     "BaseProtocolComponent",
+    "BaseState",
     "Link16ProtocolComponent",
     "Link16Codec",
     "Link16Header",

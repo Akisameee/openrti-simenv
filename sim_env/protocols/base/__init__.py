@@ -1,4 +1,4 @@
-from .component import BaseProtocolComponent
+from .component import BaseProtocolComponent, BaseState
 
 
-__all__ = ["BaseProtocolComponent"]
+__all__ = ["BaseProtocolComponent", "BaseState"]
