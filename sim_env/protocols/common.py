@@ -18,6 +18,8 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True, slots=True)
 class ScheduledFrame:
+    """已编码帧；start_time 与 slot_end_time 使用 RTI 时间。"""
+
     start_time: float
     txid: int
     payload: bytes

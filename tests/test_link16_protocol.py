@@ -197,6 +197,19 @@ class Link16ProtocolTests(unittest.TestCase):
         self.assertEqual(len(received), 1)
         self.assert_heartbeat_close(received[0], self.message)
 
+    def test_manager_clock_controls_tdma_without_changing_rti_time(self):
+        self.manager.add_transmitter(self.tx)
+        self.manager.add_receiver(self.rx)
+        component = self.manager.tx_components[10]
+        self.assertIs(component.clock, self.manager.clock)
+        self.manager.clock.set_time(0.125)
+        self.manager.send(self.message, 10, 0.03125)
+        self.assertEqual(self.sent[0][1], 0.875)
+        self.assertEqual(self.manager.clock.time, 0.125)
+        self.assertEqual(self.unit.federate.time, 0.0)
+        self.assertEqual(self.manager.context.time, 0.0)
+        self.assertIsNone(self.scheduler.next_time)
+
     def test_incomplete_position_is_not_delivered_as_heartbeat(self):
         self.manager.add_transmitter(self.tx)
         self.manager.add_receiver(self.rx)

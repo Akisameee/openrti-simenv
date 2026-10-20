@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 from sim_env.common import ProtocolType
 from sim_env.messages import HeartbeatMessage
+from sim_env.protocols.clock import ProtocolClock
 from sim_env.protocols.common import ProtocolComponent, ProtocolContext, ScheduledFrame
 from sim_env.protocols.manager import ProtocolManager
 from sim_env.protocols.base.codec import decode_message, encode_message
@@ -21,8 +22,9 @@ class JSONProtocol(ProtocolComponent):
 
 
 class TDMAHarness:
-    def __init__(self, owner=1, duration=0.05, schedule=None, lookahead=0.03125):
+    def __init__(self, owner=1, duration=0.05, schedule=None, lookahead=0.03125, clock_offset=0.0):
         self.time = 0.0
+        self.clock = ProtocolClock(lambda: self.time, offset=clock_offset)
         self.lookahead = lookahead
         self.duration = duration
         self.scheduler = LogicalTimeScheduler()
@@ -41,6 +43,7 @@ class TDMAHarness:
             schedule or FixedTDMASchedule(epoch=1.0, slot_duration=0.125, slots=[1, 2]),
             owner,
             lambda txid, payload: self.duration,
+            self.clock,
         )
         self.component.txids.add(owner)
         self.owner = owner
@@ -63,6 +66,55 @@ class TDMAHarness:
 
 
 class FixedTDMATests(unittest.TestCase):
+    def test_positive_clock_offset_advances_physical_slot(self):
+        harness = TDMAHarness(clock_offset=0.125)
+        harness.send()
+        frame = harness.sent[0]
+        self.assertEqual(frame.start_time, 0.875)
+        self.assertEqual(frame.slot_end_time, 1.0)
+        self.assertEqual(harness.clock.to_local(frame.start_time), 1.0)
+        self.assertIsNone(harness.scheduler.next_time)
+
+    def test_negative_clock_offset_delays_physical_slot(self):
+        harness = TDMAHarness(clock_offset=-0.125)
+        harness.send()
+        self.assertEqual(harness.sent[0].start_time, 1.125)
+        self.assertEqual(harness.sent[0].slot_end_time, 1.25)
+
+    def test_clock_shifted_slot_still_respects_lookahead(self):
+        harness = TDMAHarness(clock_offset=0.125)
+        harness.advance(0.875)
+        harness.send()
+        self.assertEqual(harness.sent[0].start_time, 1.125)
+
+    def test_earliest_start_remains_in_simulation_time(self):
+        harness = TDMAHarness(duration=0.03125, clock_offset=0.125)
+        harness.send(start_time=0.9375)
+        self.assertEqual(harness.sent[0].start_time, 1.125)
+
+    def test_clock_correction_preserves_submitted_transmission_end(self):
+        harness = TDMAHarness(duration=0.0625)
+        harness.send()
+        harness.clock.set_time(-0.03125)
+        harness.send()
+        self.assertEqual([frame.start_time for frame in harness.sent], [1.0, 1.0625])
+        self.assertEqual(harness.sent[0].slot_end_time, 1.125)
+        self.assertEqual(harness.sent[1].slot_end_time, 1.15625)
+
+    def test_backward_clock_correction_does_not_retain_old_slot_number(self):
+        harness = TDMAHarness(duration=0.0625)
+        harness.send(start_time=2.0)
+        harness.clock.set_time(-0.5)
+        harness.send()
+        self.assertEqual([frame.start_time for frame in harness.sent], [2.0, 2.0625])
+
+    def test_clock_correction_can_make_reserved_slot_too_short(self):
+        harness = TDMAHarness(duration=0.0625)
+        harness.send()
+        harness.clock.set_time(0.0625)
+        harness.send()
+        self.assertEqual([frame.start_time for frame in harness.sent], [1.0, 1.1875])
+
     def test_future_frames_submit_immediately_without_scheduler_events(self):
         harness = TDMAHarness()
         harness.send(2)

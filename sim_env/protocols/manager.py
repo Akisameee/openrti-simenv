@@ -6,6 +6,7 @@ from ..common import ProtocolType
 from ..messages import Message, MessageType
 from ..radios import RadioReceiver, RadioTransmitter
 from ..runtime.scheduler import LogicalTimeScheduler
+from .clock import ProtocolClock
 from .common import ProtocolComponent, ProtocolContext, ReceivedFrame, ScheduledFrame
 from .base import BaseProtocolComponent
 from .link16 import Link16ProtocolComponent
@@ -34,6 +35,7 @@ class ProtocolManager:
     ) -> None:
         self.unit = unit
         self.scheduler = scheduler
+        self.clock = ProtocolClock(lambda: self.unit.federate.time)
         self._send_signal = send_signal
         self.components: dict[ProtocolType, ProtocolComponent] = {}
         # 实际发射机 ID 到负责编码和时序的协议组件。
@@ -118,6 +120,7 @@ class ProtocolManager:
             if schedule is not None:
                 component = FixedTDMAProtocolComponent(
                     component, schedule, self.unit.data.uid, self._transmit_duration,
+                    self.clock,
                 )
             self.components[protocol_type] = component
         return component
