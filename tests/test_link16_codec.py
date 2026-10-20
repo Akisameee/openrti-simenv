@@ -9,8 +9,6 @@ from sim_env.protocols.link16.codec import (
     Link16Frame,
     Link16Header,
     Link16InitialWord,
-    Link16SimulationHeader,
-    Link16SimulationPacket,
     Link16WordFormat,
 )
 
@@ -36,7 +34,6 @@ class Link16CodecTests(unittest.TestCase):
             Link16Header(padding=1),
             Link16InitialWord(word_format=Link16WordFormat.Extension),
             Link16ExtensionWord(padding=1),
-            Link16SimulationHeader(siso_std_002_version=0),
         )
         for packet in invalid:
             with self.subTest(packet=type(packet).__name__), self.assertRaises(ValueError):
@@ -46,7 +43,6 @@ class Link16CodecTests(unittest.TestCase):
             (Link16InitialWord, b'\x00' * 9),
             (Link16InitialWord, b'\x02' + b'\x00' * 9),
             (Link16ExtensionWord, b'\x02' + b'\x00' * 8 + b'\x80'),
-            (Link16SimulationHeader, b'\x00' * 19),
         ):
             with self.subTest(packet_type=packet_type.__name__), self.assertRaises(ValueError):
                 packet_type(payload)
@@ -128,31 +124,6 @@ class Link16CodecTests(unittest.TestCase):
         frame = Link16Frame(Link16Header(), (Link16InitialWord(label=31, sublabel=7),))
         self.assertEqual(Link16Codec.encode(frame)[6:], bytes.fromhex('fc030000000000000000'))
 
-    def test_simulation_header_uses_network_byte_order_and_exact_ntp_parts(self):
-        network_header = Link16SimulationHeader(
-            npg_number=0x0102, net_number=3, tsec_cvll=4, msec_cvll=5,
-            link16_version=4, time_slot_id=0x0700090A,
-            perceived_transmit_seconds=0x0B0C0D0E,
-            perceived_transmit_fraction=0x0F101112,
-        )
-        packet = Link16SimulationPacket(network_header, Link16Frame(Link16Header()))
-        expected_header = bytes.fromhex('01020304050001040700090a0b0c0d0e0f101112')
-        expected = expected_header + b'\x00' * 6
-        self.assertEqual(Link16Codec.encode_packet(packet), expected)
-        self.assertEqual(Link16Codec.decode_packet(expected), packet)
-        self.assertEqual(bytes(network_header), expected_header)
-        self.assertEqual(Link16SimulationHeader(expected_header), network_header)
-        self.assertEqual(len(expected), 26)
-        self.assertEqual(Link16Codec.encode(packet.frame), b'\x00' * 6)
-
-    def test_simulation_defaults_preserve_no_statement_values(self):
-        packet = Link16SimulationPacket(
-            Link16SimulationHeader(npg_number=5, net_number=0), Link16Frame(Link16Header()),
-        )
-        expected = bytes.fromhex('000500ffff000100ffffffffffffffffffffffff') + b'\x00' * 6
-        self.assertEqual(Link16Codec.encode_packet(packet), expected)
-        self.assertEqual(Link16Codec.decode_packet(expected), packet)
-
     def test_encode_rejects_values_outside_unsigned_fields(self):
         frames = [
             Link16Frame(Link16Header(source_track_number=-1)),
@@ -174,13 +145,6 @@ class Link16CodecTests(unittest.TestCase):
         for frame in frames:
             with self.subTest(frame=frame), self.assertRaisesRegex(ValueError, 'unsigned'):
                 Link16Codec.encode(frame)
-        header = Link16SimulationHeader(npg_number=5, net_number=0)
-        for name, value in (('npg_number', 1 << 16), ('net_number', 256),
-                           ('time_slot_id', 1 << 32), ('perceived_transmit_fraction', -1)):
-            invalid = header.copy()
-            setattr(invalid, name, value)
-            with self.subTest(field=name), self.assertRaisesRegex(ValueError, 'unsigned'):
-                Link16Codec.encode_packet(Link16SimulationPacket(invalid, Link16Frame(Link16Header())))
 
     def test_decode_rejects_truncation_reserved_format_and_nonzero_padding(self):
         malformed = (b'', b'\x00' * 5, b'\x00' * 7, b'\x00' * 15,
@@ -189,23 +153,6 @@ class Link16CodecTests(unittest.TestCase):
         for payload in malformed:
             with self.subTest(payload=payload), self.assertRaises(ValueError):
                 Link16Codec.decode(payload)
-        with self.assertRaises(ValueError):
-            Link16Codec.decode_packet(b'\x00' * 19)
-
-    def test_simulation_packet_rejects_unsupported_version_and_message_type(self):
-        header = Link16SimulationHeader(npg_number=5, net_number=0)
-        frame = Link16Frame(Link16Header())
-        for name, value in (('siso_std_002_version', 0), ('message_type_identifier', 1)):
-            unsupported = header.copy()
-            setattr(unsupported, name, value)
-            with self.subTest(field=name), self.assertRaises(ValueError):
-                Link16Codec.encode_packet(Link16SimulationPacket(unsupported, frame))
-        valid = Link16Codec.encode_packet(Link16SimulationPacket(header, frame))
-        for offset, value in ((6, 0), (5, 1)):
-            payload = bytearray(valid)
-            payload[offset] = value
-            with self.subTest(offset=offset), self.assertRaises(ValueError):
-                Link16Codec.decode_packet(bytes(payload))
 
 
 if __name__ == '__main__':

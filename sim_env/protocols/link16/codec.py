@@ -7,7 +7,7 @@ from scapy.fields import PacketField
 from ..packet import FastPacket
 from .messages import (
     Link16ContinuationWord, Link16ExtensionWord, Link16Header, Link16InitialWord,
-    Link16SimulationHeader, Link16WordFormat, formats,
+    Link16WordFormat, formats,
 )
 
 
@@ -19,7 +19,6 @@ _WORD_TYPES = {
 }
 _HEADER_SIZE = Link16Header.wire_size
 _WORD_SIZE = Link16InitialWord.wire_size
-_SIMULATION_HEADER_SIZE = Link16SimulationHeader.wire_size
 _IDENTIFIER_FIELDS = tuple(Link16InitialWord.wire_fields[name]
                            for name in ('word_format', 'label', 'sublabel'))
 _TAG_SIZE = (max(field.offset + field.bits for field in _IDENTIFIER_FIELDS) + 7) // 8
@@ -35,12 +34,6 @@ _FORMAT_MASK, _LABEL_MASK, _SUBLABEL_MASK = ((1 << field.bits) - 1 for field in 
 class Link16Frame:
     header: Link16Header
     words: tuple[Link16Word, ...] = ()
-
-
-@dataclass(frozen=True, slots=True)
-class Link16SimulationPacket:
-    network_header: Link16SimulationHeader
-    frame: Link16Frame
 
 
 def _encode_structure(packet: FastPacket) -> bytes:
@@ -134,17 +127,6 @@ class Link16Codec:
         words = tuple(_decode_word(payload[offset:offset + _WORD_SIZE])
                       for offset in range(_HEADER_SIZE, len(payload), _WORD_SIZE))
         return Link16Frame(header, words)
-
-    @staticmethod
-    def encode_packet(packet: Link16SimulationPacket) -> bytes:
-        return _encode_structure(packet.network_header) + Link16Codec.encode(packet.frame)
-
-    @staticmethod
-    def decode_packet(payload: bytes) -> Link16SimulationPacket:
-        if len(payload) < _SIMULATION_HEADER_SIZE + _HEADER_SIZE:
-            raise ValueError('Link16 simulation packet must contain its 20-byte network header and frame')
-        header = Link16SimulationHeader(payload[:_SIMULATION_HEADER_SIZE])
-        return Link16SimulationPacket(header, Link16Codec.decode(payload[_SIMULATION_HEADER_SIZE:]))
 
 
 for _message_type in formats.packets.values():
