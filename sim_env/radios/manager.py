@@ -260,7 +260,7 @@ class RadioManager:
                 pending_signal,
             )
             if self.check_lost(signal.modulation_type, sinr, len(signal.payload) * 8):
-                logging.info(
+                logging.debug(
                     "信号丢失: from %s to %s, sinr: %.3f, ber: %.3e",
                     from_unit.name, to_unit.name, sinr,
                     self.get_ber(signal.modulation_type, sinr),

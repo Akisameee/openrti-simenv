@@ -11,6 +11,13 @@
     "speed_limit": null,
     "team_configs": {
         "Red": {
+            "link16": {
+                "ntr_uid": 0,
+                "radio_index": 0,
+                "entry_interval": 12.0,
+                "ppli_interval": 12.0,
+                "participant_timeout": 60.0
+            },
             "link_update_interval": 10.0,
             "heartbeat_interval": 5.0,
             "networking_freq_band": {
@@ -86,6 +93,13 @@
             }
         },
         "Blue": {
+            "link16": {
+                "ntr_uid": 41,
+                "radio_index": 0,
+                "entry_interval": 12.0,
+                "ppli_interval": 12.0,
+                "participant_timeout": 60.0
+            },
             "link_update_interval": 10.0,
             "heartbeat_interval": 5.0,
             "networking_freq_band": {
@@ -3125,7 +3139,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -3161,7 +3175,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -3197,7 +3211,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -3233,7 +3247,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -3269,7 +3283,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -3305,7 +3319,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -3341,7 +3355,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -3377,7 +3391,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -3413,7 +3427,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -3449,7 +3463,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -3485,7 +3499,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -3521,7 +3535,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -3557,7 +3571,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -3593,7 +3607,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -3629,7 +3643,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -3665,7 +3679,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -3701,7 +3715,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -3737,7 +3751,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -3773,7 +3787,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -3809,7 +3823,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -3845,7 +3859,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -3881,7 +3895,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -3917,7 +3931,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -3953,7 +3967,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -3989,7 +4003,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -4025,7 +4039,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -4061,7 +4075,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -4097,7 +4111,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -4133,7 +4147,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -4169,7 +4183,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -4205,7 +4219,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -4241,7 +4255,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -4277,7 +4291,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -4313,7 +4327,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -4349,7 +4363,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -4385,7 +4399,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -4421,7 +4435,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -4457,7 +4471,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -4493,7 +4507,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -4529,7 +4543,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -4565,7 +4579,7 @@
                 "freq_max": 972000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -4601,7 +4615,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -4637,7 +4651,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -4673,7 +4687,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -4709,7 +4723,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -4745,7 +4759,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -4781,7 +4795,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -4817,7 +4831,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -4853,7 +4867,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -4889,7 +4903,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -4925,7 +4939,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -4961,7 +4975,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -4997,7 +5011,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -5033,7 +5047,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -5069,7 +5083,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -5105,7 +5119,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -5141,7 +5155,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -5177,7 +5191,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -5213,7 +5227,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -5249,7 +5263,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -5285,7 +5299,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -5321,7 +5335,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -5357,7 +5371,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -5393,7 +5407,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -5429,7 +5443,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -5465,7 +5479,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -5501,7 +5515,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -5537,7 +5551,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -5573,7 +5587,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -5609,7 +5623,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -5645,7 +5659,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -5681,7 +5695,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -5717,7 +5731,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -5753,7 +5767,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -5789,7 +5803,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -5825,7 +5839,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -5861,7 +5875,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -5897,7 +5911,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -5933,7 +5947,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -5969,7 +5983,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -6005,7 +6019,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {
@@ -6041,7 +6055,7 @@
                 "freq_max": 978000000
             },
             "antenna_pattern": 0,
-            "transmitted_power": 5.0,
+            "transmitted_power": 30.0,
             "modulation_type": "BPSK"
         },
         {

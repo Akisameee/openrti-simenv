@@ -8,6 +8,7 @@ from sim_env.protocols.base import BaseProtocolComponent, BaseState
 from sim_env.protocols.base.topology import TopologyManager
 from sim_env.protocols.common import ReceivedFrame
 from sim_env.protocols.manager import ProtocolManager
+from sim_env.protocols.link16 import Link16NetworkConfig, Link16State
 from sim_env.protocols.tdma import FixedTDMAProtocolComponent, FixedTDMASchedule
 from sim_env.radios import FrequencyBand
 from sim_env.runtime.scheduler import LogicalTimeScheduler
@@ -54,6 +55,7 @@ class BaseNetworkHarness:
                 max_comm_range=100000,
             ),
             team_config=SimpleNamespace(
+                link16=Link16NetworkConfig(ntr_uid=2) if protocol_type == ProtocolType.Link16 else None,
                 networking_freq_band=self.network_band, heartbeat_interval=5.0, freq_ranges=ranges,
                 tdma={protocol_type: schedule} if tdma or protocol_type == ProtocolType.Link16 else {},
             ),
@@ -182,7 +184,7 @@ class BaseNetworkingTests(unittest.TestCase):
         harness = BaseNetworkHarness(protocol_type=ProtocolType.Link16)
         self.assertNotIsInstance(harness.component, BaseProtocolComponent)
         harness.manager.start()
-        self.assertIsNone(harness.manager.get_state(ProtocolType.Link16))
+        self.assertIs(harness.manager.get_state(ProtocolType.Link16), Link16State.WAITING_ENTRY)
         self.assertIsNone(harness.scheduler.next_time)
         with self.assertRaisesRegex(NotImplementedError, 'routing'):
             harness.manager.send_to(HeartbeatMessage(from_uid=1, lon=0, lat=0, alt=0), [2],

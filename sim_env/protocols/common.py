@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Callable, Iterable
 from ..common import ProtocolType
 from ..messages import Message
 from ..runtime.scheduler import EventHandle, LogicalTimeScheduler
+from .clock import ProtocolClock
 from .packet import FastPacket
 
 if TYPE_CHECKING:
@@ -14,6 +15,7 @@ if TYPE_CHECKING:
 
 
 logger = logging.getLogger(__name__)
+FramePayload = bytes | Callable[[float], bytes]
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,7 +46,9 @@ class ProtocolContext:
         lookahead_provider: Callable[[], float],
         scheduler: LogicalTimeScheduler,
         unit: "BaseUnit",
+        clock: ProtocolClock,
         message_sender: Callable[[Message, int, float], None],
+        frame_sender: Callable[[FramePayload, int, float], None],
         frame_scheduler: Callable[[ScheduledFrame], None],
         message_deliverer: Callable[[Message, ReceivedFrame], None],
     ) -> None:
@@ -52,7 +56,9 @@ class ProtocolContext:
         self._lookahead_provider = lookahead_provider
         self._scheduler = scheduler
         self.unit = unit
+        self.clock = clock
         self._message_sender = message_sender
+        self._frame_sender = frame_sender
         self._frame_scheduler = frame_scheduler
         self._message_deliverer = message_deliverer
 
@@ -70,6 +76,10 @@ class ProtocolContext:
 
     def send_message(self, message: Message, txid: int, start_time: float) -> None:
         self._message_sender(message, txid, start_time)
+
+    def send_frame(self, payload: FramePayload, txid: int, start_time: float) -> None:
+        """原生帧经过设备所属组件调度；编码器接收最终 RTI 发送时刻。"""
+        self._frame_sender(payload, txid, start_time)
 
     def schedule_frame(self, frame: ScheduledFrame) -> None:
         """立即提交帧，实际发射时间由 frame.start_time 的 HLA 时间戳指定。"""
@@ -190,6 +200,21 @@ class ProtocolComponent(ABC):
         message = self.decode(frame.payload)
         if message is not None:
             self.context.deliver_message(message, frame)
+
+    def schedule_frame(
+        self,
+        payload: FramePayload,
+        txid: int,
+        start_time: float,
+        slot_end_time: float | None = None,
+    ) -> None:
+        if txid not in self.txids:
+            raise ValueError(f"transmitter {txid} is not assigned to {self.protocol_type.name}")
+        self.context.schedule_frame(ScheduledFrame(
+            start_time=start_time, txid=txid,
+            payload=payload(start_time) if callable(payload) else payload,
+            slot_end_time=slot_end_time,
+        ))
 
     @abstractmethod
     def encode(self, message: Message) -> bytes | None:

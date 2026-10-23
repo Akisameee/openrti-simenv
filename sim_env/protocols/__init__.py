@@ -3,7 +3,8 @@ from .clock import ProtocolClock
 from .manager import ProtocolManager
 from .base import BaseProtocolComponent, BaseState
 from .link16 import (
-    Link16ProtocolComponent, Link16Codec, Link16Header, Link16InitialWord, Link16ExtensionWord,
+    Link16ProtocolComponent, Link16State, Link16Participant, Link16NetworkConfig,
+    Link16Codec, Link16Header, Link16InitialWord, Link16ExtensionWord,
     Link16ContinuationWord, Link16WordFormat, Link16Frame,
     Link16NetworkTimeExtensionWord, Link16SlotSet, Link16SlotAssignmentAction, Link16SlotDirection,
     J00InitialEntry, J00InitialWord, J02NetworkTimeUpdate, J02InitialWord,
@@ -25,6 +26,9 @@ __all__ = [
     "BaseProtocolComponent",
     "BaseState",
     "Link16ProtocolComponent",
+    "Link16State",
+    "Link16Participant",
+    "Link16NetworkConfig",
     "Link16Codec",
     "Link16Header",
     "Link16InitialWord",

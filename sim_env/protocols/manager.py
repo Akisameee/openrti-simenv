@@ -7,7 +7,7 @@ from ..messages import Message, MessageType
 from ..radios import RadioReceiver, RadioTransmitter
 from ..runtime.scheduler import LogicalTimeScheduler
 from .clock import ProtocolClock
-from .common import ProtocolComponent, ProtocolContext, ReceivedFrame, ScheduledFrame
+from .common import FramePayload, ProtocolComponent, ProtocolContext, ReceivedFrame, ScheduledFrame
 from .base import BaseProtocolComponent
 from .link16 import Link16ProtocolComponent
 from .tdma import FixedTDMAProtocolComponent
@@ -50,7 +50,9 @@ class ProtocolManager:
             lookahead_provider=lambda: self.unit.config.lookahead,
             scheduler=scheduler,
             unit=unit,
+            clock=self.clock,
             message_sender=self.send,
+            frame_sender=self.send_frame,
             frame_scheduler=self._schedule_frame,
             message_deliverer=self._deliver_message,
         )
@@ -180,6 +182,10 @@ class ProtocolManager:
             )
             return
         component.receive(frame)
+
+    def send_frame(self, payload: FramePayload, txid: int, start_time: float) -> None:
+        """发送协议组件生成的原生帧，仍经过同一设备调度。"""
+        self.tx_components[txid].schedule_frame(payload, txid, start_time)
 
     def send_to(
         self,

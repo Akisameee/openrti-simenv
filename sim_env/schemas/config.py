@@ -11,6 +11,7 @@ from sim_env.mobility import *
 from sim_env.radios import *
 from sim_env.radios import FrequencyBand, FrequencyRange
 from sim_env.protocols.tdma import FixedTDMASchedule
+from sim_env.protocols.link16.config import Link16NetworkConfig
 
 FREQ_RANGES = [
     FrequencyRange(
@@ -33,6 +34,7 @@ NETWORKING_FREQ_BANDS = {
 }
 
 class TeamConfig(BaseModel):
+    link16: Link16NetworkConfig | None = Field(None, description="Link16 固定网络入网参数")
     tdma: Dict[ProtocolType, FixedTDMASchedule] = Field(
         default_factory=dict, description="各协议的固定 TDMA 时间表，未配置时不启用"
     )
@@ -136,6 +138,11 @@ class SimulationConfig(BaseModel):
                         f"TDMA {team.name}/{protocol.name}: slot owners {sorted(owners)} "
                         f"must match transmitter owners {sorted(tx_owners)}"
                     )
+                if protocol == ProtocolType.Link16:
+                    if team_config.link16 is None:
+                        raise ValueError(f'TDMA {team.name}/Link16 requires link16 network configuration')
+                    if team_config.link16.ntr_uid not in owners:
+                        raise ValueError(f'Link16 NTR must be a slot owner in team {team.name}')
         return self
 
     @classmethod

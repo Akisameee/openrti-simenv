@@ -10,7 +10,7 @@ from sim_env.messages import (
 )
 from sim_env.protocols.common import ReceivedFrame
 from sim_env.protocols.base.codec import decode_message, encode_message
-from sim_env.protocols.link16 import Link16ProtocolComponent
+from sim_env.protocols.link16 import Link16NetworkConfig, Link16ProtocolComponent
 from sim_env.protocols.link16.codec import Link16Codec, Link16Frame, Link16Header
 from sim_env.protocols.link16.messages import (
     J22AirPPLI, J22ContinuationWord1, J22ExtensionWord0, J22InitialWord,
@@ -26,12 +26,16 @@ class Link16ProtocolTests(unittest.TestCase):
         self.sent = []
         self.duration_payloads = []
         self.unit = SimpleNamespace(
+            alive=True,
             data=SimpleNamespace(uid=1, name='unit1', txids=[10], rxids=[20]),
             federate=SimpleNamespace(time=0.0),
             config=SimpleNamespace(lookahead=0.03125),
-            team_config=SimpleNamespace(tdma={ProtocolType.Link16: FixedTDMASchedule(
-                epoch=1.0, slot_duration=0.125, slots=[1, 2],
-            )}),
+            team_config=SimpleNamespace(
+                link16=Link16NetworkConfig(ntr_uid=1),
+                tdma={ProtocolType.Link16: FixedTDMASchedule(
+                    epoch=1.0, slot_duration=0.125, slots=[1, 2],
+                )},
+            ),
         )
         self.manager = ProtocolManager(
             self.unit, self.scheduler, lambda signal, time: self.sent.append((signal, time)),
@@ -156,6 +160,7 @@ class Link16ProtocolTests(unittest.TestCase):
     def test_ignored_messages_do_not_consume_tdma_capacity(self):
         self.manager.add_transmitter(self.tx)
         self.manager.add_receiver(self.rx)
+        self.manager.start()
         with self.assertLogs('sim_env.protocols.link16', level='ERROR') as logged:
             self.manager.send(TopologyMessage(), 10, 0.03125)
             self.assertEqual(self.sent, [])
@@ -169,12 +174,13 @@ class Link16ProtocolTests(unittest.TestCase):
         self.manager.send(self.message, 10, 0.03125)
         self.assertEqual([time for _, time in self.sent], [1.0, 1.0625])
         self.assertEqual(len(self.duration_payloads), 2)
-        self.assertIsNone(self.scheduler.next_time)
+        self.assertEqual(self.scheduler.next_time, 0.0)
 
     def test_radio_registration_tdma_send_and_receive(self):
         self.manager.add_transmitter(self.tx)
         self.manager.add_receiver(self.rx)
         self.manager.validate()
+        self.manager.start()
         self.assertTrue(self.manager.ready)
         component = self.manager.tx_components[10]
         self.assertIs(component, self.manager.rx_components[20])
@@ -184,7 +190,7 @@ class Link16ProtocolTests(unittest.TestCase):
         self.manager.send(self.message, 10, 0.03125)
         self.assertEqual(len(self.sent), 1)
         self.assertEqual(self.unit.federate.time, 0.0)
-        self.assertIsNone(self.scheduler.next_time)
+        self.assertEqual(self.scheduler.next_time, 0.0)
         signal, start_time = self.sent[0]
         self.assertEqual(len(signal.payload), 36)
         self.assertEqual(start_time, 1.0)
@@ -194,12 +200,13 @@ class Link16ProtocolTests(unittest.TestCase):
             receive_time=1.0625, from_uid=1, from_txid=10,
             receive_uid=1, receive_rxid=20, payload=signal.payload,
         ))
-        self.assertEqual(len(received), 1)
-        self.assert_heartbeat_close(received[0], self.message)
+        self.assertEqual(received, [])
+        self.assertEqual(component.codec.participants, {})  # Loopback PPLI is consumed.
 
     def test_manager_clock_controls_tdma_without_changing_rti_time(self):
         self.manager.add_transmitter(self.tx)
         self.manager.add_receiver(self.rx)
+        self.manager.start()
         component = self.manager.tx_components[10]
         self.assertIs(component.clock, self.manager.clock)
         self.manager.clock.set_time(0.125)
@@ -208,11 +215,12 @@ class Link16ProtocolTests(unittest.TestCase):
         self.assertEqual(self.manager.clock.time, 0.125)
         self.assertEqual(self.unit.federate.time, 0.0)
         self.assertEqual(self.manager.context.time, 0.0)
-        self.assertIsNone(self.scheduler.next_time)
+        self.assertEqual(self.scheduler.next_time, 0.0)
 
     def test_incomplete_position_is_not_delivered_as_heartbeat(self):
         self.manager.add_transmitter(self.tx)
         self.manager.add_receiver(self.rx)
+        self.manager.start()
         received = []
         self.manager.bind_message(MessageType.Heartbeat, lambda message, frame: received.append(message))
         payload = Link16Codec.encode_message(J22AirPPLI,
@@ -235,6 +243,12 @@ class Link16ProtocolTests(unittest.TestCase):
     def test_link16_requires_tdma_schedule(self):
         self.unit.team_config.tdma.clear()
         with self.assertRaisesRegex(ValueError, 'Link16 requires a fixed TDMA schedule'):
+            self.manager.add_transmitter(self.tx)
+        self.assertFalse(self.manager.ready)
+
+    def test_link16_requires_explicit_network_configuration(self):
+        self.unit.team_config.link16 = None
+        with self.assertRaisesRegex(ValueError, 'network configuration'):
             self.manager.add_transmitter(self.tx)
         self.assertFalse(self.manager.ready)
 

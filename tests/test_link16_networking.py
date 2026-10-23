@@ -1,0 +1,198 @@
+from types import SimpleNamespace
+from pathlib import Path
+import json
+import unittest
+
+from sim_env.common import ProtocolType
+from sim_env.messages import HeartbeatMessage, MessageType
+from sim_env.protocols.common import ReceivedFrame
+from sim_env.protocols.link16 import Link16NetworkConfig, Link16State
+from sim_env.protocols.link16.codec import Link16Codec
+from sim_env.protocols.link16.messages import J00InitialEntry, J22AirPPLI
+from sim_env.protocols.manager import ProtocolManager
+from sim_env.protocols.tdma import FixedTDMASchedule
+from sim_env.runtime.scheduler import LogicalTimeScheduler
+from sim_env.schemas import SimulationConfig
+
+
+class NetworkHarness:
+    def __init__(self):
+        self.scheduler = LogicalTimeScheduler()
+        self.sent, self.delivered = [], []
+        self.units, self.managers = {}, {}
+        schedule = FixedTDMASchedule(epoch=1.0, slot_duration=0.125, slots=[1, 2])
+        network = Link16NetworkConfig(
+            ntr_uid=1, entry_interval=2.0, ppli_interval=1.0, participant_timeout=3.0,
+        )
+        for uid in (1, 2):
+            unit = SimpleNamespace(
+                alive=True,
+                data=SimpleNamespace(uid=uid, name=f'unit{uid}', txids=[uid * 10],
+                                     rxids=[uid * 10 + 1],
+                                     pose=SimpleNamespace(lon=118.6, lat=25.5, alt=1000.0)),
+                config=SimpleNamespace(lookahead=0.03125),
+                team_config=SimpleNamespace(tdma={ProtocolType.Link16: schedule}, link16=network),
+                federate=SimpleNamespace(time=0.0),
+            )
+            manager = ProtocolManager(unit, self.scheduler,
+                lambda signal, time, sender=uid: self.emit(sender, signal, time))
+            manager.add_transmitter(SimpleNamespace(
+                id=uid * 10, host_uid=uid, protocol_type=ProtocolType.Link16,
+                get_transmit_duration=lambda payload: 0.015625,
+                get_signal=lambda payload: SimpleNamespace(payload=payload, duration=0.015625),
+            ))
+            manager.add_receiver(SimpleNamespace(
+                id=uid * 10 + 1, host_uid=uid, protocol_type=ProtocolType.Link16,
+            ))
+            manager.bind_message(MessageType.Heartbeat,
+                lambda message, frame, receiver=uid: self.delivered.append((receiver, message)))
+            self.units[uid], self.managers[uid] = unit, manager
+
+    def emit(self, sender, signal, time):
+        self.sent.append((sender, signal, time))
+        receiver = 3 - sender
+        receive_time = time + signal.duration + 0.03125
+        self.scheduler.call_at(receive_time, lambda: self.receive(
+            receiver, signal.payload, receive_time, physical_sender=sender,
+        ))
+
+    def receive(self, uid, payload, time, physical_sender=999):
+        self.managers[uid].receive(ReceivedFrame(
+            receive_time=time, from_uid=physical_sender, from_txid=physical_sender * 10,
+            receive_uid=uid, receive_rxid=uid * 10 + 1, payload=payload,
+        ))
+
+    def component(self, uid):
+        return self.managers[uid].components[ProtocolType.Link16].codec
+
+    def advance(self, target):
+        while self.scheduler.next_time is not None and self.scheduler.next_time <= target:
+            time = self.scheduler.next_time
+            for unit in self.units.values():
+                unit.federate.time = time
+            self.scheduler.run_due(time)
+        for unit in self.units.values():
+            unit.federate.time = target
+
+
+class Link16NetworkingTests(unittest.TestCase):
+    def test_scene_has_configured_ntrs_and_rejects_a_ntr_from_another_team(self):
+        path = Path(__file__).resolve().parents[1] / 'resources/init_envs/offline_link16_41_41.json'
+        data = json.loads(path.read_text())
+        config = SimulationConfig.from_env_dict(data)
+        self.assertEqual(sorted(team.link16.ntr_uid for team in config.team_configs.values()), [0, 41])
+        data['team_configs']['Red']['link16']['ntr_uid'] = 41
+        with self.assertRaisesRegex(ValueError, 'NTR must be a slot owner'):
+            SimulationConfig.from_env_dict(data)
+
+    def test_ntr_entry_and_ppli_form_a_network_without_changing_clocks(self):
+        harness = NetworkHarness()
+        harness.managers[2].start()
+        self.assertIs(harness.component(2).state, Link16State.WAITING_ENTRY)
+        harness.advance(0.5)
+        self.assertEqual(harness.sent, [])
+        harness.managers[1].start()
+        harness.advance(1.25)
+        for uid in (1, 2):
+            manager = harness.managers[uid]
+            self.assertIs(manager.get_state(ProtocolType.Link16), Link16State.ACTIVE)
+            self.assertIs(manager.context.clock, manager.clock)
+            self.assertEqual(manager.clock.time, manager.context.time)
+            self.assertIn(3 - uid, harness.component(uid).participants)
+        types = [Link16Codec.decode_message(signal.payload)[0] for _, signal, _ in harness.sent]
+        self.assertEqual(types.count(J00InitialEntry), 2)
+        self.assertEqual(types.count(J22AirPPLI), 2)
+        self.assertEqual(harness.delivered, [])  # Entry and PPLI are protocol control traffic.
+
+    def test_entry_timestamp_uses_the_reserved_transmission_time(self):
+        harness = NetworkHarness()
+        harness.managers[1].start()
+        harness.advance(0.0)
+        entries = [(signal, time) for _, signal, time in harness.sent
+                   if Link16Codec.decode_message(signal.payload)[0] is J00InitialEntry]
+        self.assertEqual([time for _, time in entries], [1.0, 1.015625])
+        for signal, time in entries:
+            _, decoded = Link16Codec.decode_message(signal.payload)
+            fields = decoded['message']['extension']
+            declared = fields['network_time_seconds'] + fields['network_time_fraction'] / (1 << 32)
+            self.assertEqual(declared, harness.managers[1].clock.to_local(time))
+            self.assertEqual(fields['time_quality'], 15)
+
+    def test_entry_identity_comes_from_payload_and_duplicate_entry_does_not_restart(self):
+        harness = NetworkHarness()
+        manager = harness.managers[2]
+        manager.start()
+        for station, quality in ((3, 15), (1, 0)):
+            payload = Link16Codec.encode_message(J00InitialEntry,
+                header={'source_track_number': station}, message={
+                    'initial': {'time_slot_number': 0, 'epoch_number': 0},
+                    'extension': {'time_quality': quality},
+                })
+            harness.receive(2, payload, 0.0, physical_sender=1)
+            self.assertIs(harness.component(2).state, Link16State.WAITING_ENTRY)
+        payload = Link16Codec.encode_message(J00InitialEntry,
+            header={'source_track_number': 1}, message={
+                'initial': {'time_slot_number': 0, 'epoch_number': 0},
+                'extension': {'time_quality': 15},
+            })
+        harness.receive(2, payload, 0.0)
+        harness.receive(2, payload, 0.0)
+        manager.start()
+        harness.advance(0.0)
+        self.assertIs(harness.component(2).state, Link16State.ACTIVE)
+        self.assertEqual(len(harness.sent), 1)
+
+    def test_waiting_member_rejects_business_and_ignores_ppli(self):
+        harness = NetworkHarness()
+        manager = harness.managers[2]
+        manager.start()
+        heartbeat = HeartbeatMessage(from_uid=1, lat=25.5, lon=118.6, alt=1000)
+        with self.assertRaisesRegex(RuntimeError, 'ACTIVE'):
+            manager.send(heartbeat, 20, 0.03125)
+        payload = harness.component(1).encode(heartbeat)
+        harness.receive(2, payload, 0.0)
+        self.assertEqual(harness.component(2).participants, {})
+        self.assertEqual(harness.delivered, [])
+        self.assertEqual(harness.sent, [])
+
+    def test_participant_identity_and_position_are_decoded_from_ppli(self):
+        harness = NetworkHarness()
+        harness.managers[1].start()
+        heartbeat = HeartbeatMessage(from_uid=7, lat=25.6, lon=118.7, alt=2000)
+        payload = harness.component(2).encode(heartbeat)
+        harness.receive(1, payload, 0.0, physical_sender=999)
+        record = harness.component(1).participants[7]
+        self.assertEqual(record.source_track_number, 2)
+        self.assertAlmostEqual(record.lat, 25.6, delta=0.00002)
+        self.assertAlmostEqual(record.lon, 118.7, delta=0.00003)
+        self.assertEqual(record.alt, 2000)
+        self.assertNotIn(999, harness.component(1).participants)
+
+    def test_timeout_and_reset_clear_local_participants_and_stop_periodic_sends(self):
+        harness = NetworkHarness()
+        for manager in harness.managers.values():
+            manager.start()
+        harness.advance(1.25)
+        self.assertIn(2, harness.component(1).participants)
+        harness.managers[2].reset()
+        self.assertEqual(harness.component(2).participants, {})
+        count = sum(sender == 2 for sender, _, _ in harness.sent)
+        harness.advance(5.5)
+        self.assertNotIn(2, harness.component(1).participants)
+        self.assertEqual(sum(sender == 2 for sender, _, _ in harness.sent), count)
+        harness.managers[2].start()
+        self.assertIs(harness.component(2).state, Link16State.WAITING_ENTRY)
+        harness.advance(7.5)
+        self.assertIs(harness.component(2).state, Link16State.ACTIVE)
+        self.assertIn(2, harness.component(1).participants)
+
+    def test_malformed_frame_is_dropped_without_stopping_the_component(self):
+        harness = NetworkHarness()
+        harness.managers[2].start()
+        with self.assertLogs('sim_env.protocols.link16', level='WARNING'):
+            harness.receive(2, b'corrupted', 0.0)
+        self.assertIs(harness.component(2).state, Link16State.WAITING_ENTRY)
+
+
+if __name__ == '__main__':
+    unittest.main()

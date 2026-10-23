@@ -10,11 +10,15 @@ from .messages import (
     J14CommunicantStatus, J14InitialWord,
     J22AirPPLI, J22InitialWord, J22ExtensionWord0, J22ContinuationWord1,
 )
-from .component import Link16ProtocolComponent
+from .component import Link16Participant, Link16ProtocolComponent, Link16State
+from .config import Link16NetworkConfig
 
 
 __all__ = [
     "Link16ProtocolComponent",
+    "Link16State",
+    "Link16Participant",
+    "Link16NetworkConfig",
     "Link16Codec",
     "Link16Header",
     "Link16InitialWord",

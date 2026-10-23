@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from sim_env.common import ProtocolType, Team
 from sim_env.messages import HeartbeatMessage, PositionMessage
 from sim_env.protocols.common import ProtocolComponent, ProtocolContext, ReceivedFrame, ScheduledFrame
+from sim_env.protocols.clock import ProtocolClock
 from sim_env.protocols.base import BaseProtocolComponent
 from sim_env.protocols.manager import ProtocolManager
 from sim_env.runtime.scheduler import LogicalTimeScheduler
@@ -27,7 +28,9 @@ class BaseProtocolTests(unittest.TestCase):
             lookahead_provider=lambda: 0.001,
             scheduler=LogicalTimeScheduler(),
             unit=unit,
+            clock=ProtocolClock(lambda: 0.0),
             message_sender=lambda message, txid, time: None,
+            frame_sender=lambda payload, txid, time: None,
             frame_scheduler=frames.append,
             message_deliverer=lambda message, frame: messages.append(message),
         )

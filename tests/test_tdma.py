@@ -1,4 +1,5 @@
 import unittest
+import struct
 from unittest.mock import patch
 from types import SimpleNamespace
 
@@ -34,7 +35,9 @@ class TDMAHarness:
             lookahead_provider=lambda: self.lookahead,
             scheduler=self.scheduler,
             unit=SimpleNamespace(data=SimpleNamespace(uid=owner)),
+            clock=self.clock,
             message_sender=lambda message, txid, time: self.component.schedule_message(message, txid, time),
+            frame_sender=lambda payload, txid, time: self.component.schedule_frame(payload, txid, time),
             frame_scheduler=self.schedule_frame,
             message_deliverer=lambda message, frame: None,
         )
@@ -66,6 +69,23 @@ class TDMAHarness:
 
 
 class FixedTDMATests(unittest.TestCase):
+    def test_native_frame_encoder_uses_the_reserved_time_without_an_event(self):
+        harness = TDMAHarness()
+        harness.context.send_frame(lambda time: struct.pack('!d', time), 1, 0.03125)
+        self.assertEqual(len(harness.sent), 1)
+        frame = harness.sent[0]
+        self.assertEqual(struct.unpack('!d', frame.payload)[0], frame.start_time)
+        self.assertEqual(frame.start_time, 1.0)
+        self.assertIsNone(harness.scheduler.next_time)
+
+    def test_length_changing_encoder_does_not_submit_or_consume_a_slot(self):
+        harness = TDMAHarness()
+        with self.assertRaisesRegex(ValueError, 'preserve payload length'):
+            harness.context.send_frame(lambda time: b'x' if time < 1 else b'xx', 1, 0.03125)
+        self.assertEqual(harness.sent, [])
+        harness.send()
+        self.assertEqual(harness.sent[0].start_time, 1.0)
+
     def test_positive_clock_offset_advances_physical_slot(self):
         harness = TDMAHarness(clock_offset=0.125)
         harness.send()
