@@ -55,9 +55,13 @@ class BaseNetworkHarness:
                 max_comm_range=100000,
             ),
             team_config=SimpleNamespace(
-                link16=Link16NetworkConfig(ntr_uid=2) if protocol_type == ProtocolType.Link16 else None,
+                link16=Link16NetworkConfig(ntr_uid=2, resources=[
+                    dict(tx_uid=2, npg=1, slot_set='A', index=0, rrn=6),
+                    dict(tx_uid=1, npg=5, slot_set='B', index=0, rrn=6),
+                    dict(tx_uid=2, npg=5, slot_set='B', index=1, rrn=6),
+                ]) if protocol_type == ProtocolType.Link16 else None,
                 networking_freq_band=self.network_band, heartbeat_interval=5.0, freq_ranges=ranges,
-                tdma={protocol_type: schedule} if tdma or protocol_type == ProtocolType.Link16 else {},
+                tdma={protocol_type: schedule} if tdma else {},
             ),
             federate=SimpleNamespace(
                 time=0.0, ambassador=None,

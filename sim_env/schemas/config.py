@@ -34,7 +34,7 @@ NETWORKING_FREQ_BANDS = {
 }
 
 class TeamConfig(BaseModel):
-    link16: Link16NetworkConfig | None = Field(None, description="Link16 固定网络入网参数")
+    link16: Link16NetworkConfig | None = Field(None, description="Link16 固定网络资源计划")
     tdma: Dict[ProtocolType, FixedTDMASchedule] = Field(
         default_factory=dict, description="各协议的固定 TDMA 时间表，未配置时不启用"
     )
@@ -121,28 +121,41 @@ class SimulationConfig(BaseModel):
     topology_construction_address: str = Field("10.10.20.15:34561", description="拓扑构建服务地址")
 
     @model_validator(mode="after")
-    def validate_tdma(self) -> "SimulationConfig":
+    def validate_protocol_resources(self) -> "SimulationConfig":
         units = {unit.uid: unit for unit in self.unit_datas}
         for team, team_config in self.team_configs.items():
+            if ProtocolType.Link16 in team_config.tdma:
+                raise ValueError('Link16 uses link16.resources instead of a generic TDMA schedule')
             for protocol, schedule in team_config.tdma.items():
                 owners = {owner for owner in schedule.slots if owner is not None}
-                transmitters = [
-                    radio for radio in self.radio_transmitters
+                tx_owners = {
+                    radio.host_uid for radio in self.radio_transmitters
                     if radio.host_uid in units
                     and units[radio.host_uid].team == team
                     and radio.protocol_type == protocol
-                ]
-                tx_owners = {radio.host_uid for radio in transmitters}
+                }
                 if owners != tx_owners:
                     raise ValueError(
                         f"TDMA {team.name}/{protocol.name}: slot owners {sorted(owners)} "
                         f"must match transmitter owners {sorted(tx_owners)}"
                     )
-                if protocol == ProtocolType.Link16:
-                    if team_config.link16 is None:
-                        raise ValueError(f'TDMA {team.name}/Link16 requires link16 network configuration')
-                    if team_config.link16.ntr_uid not in owners:
-                        raise ValueError(f'Link16 NTR must be a slot owner in team {team.name}')
+            link16_owners = {
+                radio.host_uid for radio in self.radio_transmitters
+                if radio.host_uid in units
+                and units[radio.host_uid].team == team
+                and radio.protocol_type == ProtocolType.Link16
+            }
+            plan = team_config.link16
+            if plan is None:
+                if link16_owners:
+                    raise ValueError(f'Link16 team {team.name} requires a network plan')
+                continue
+            planned_owners = {resource.tx_uid for resource in plan.resources}
+            if planned_owners != link16_owners:
+                raise ValueError(
+                    f'Link16 {team.name}: resource owners {sorted(planned_owners)} '
+                    f'must match transmitter owners {sorted(link16_owners)}'
+                )
         return self
 
     @classmethod

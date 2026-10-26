@@ -10,7 +10,6 @@ from sim_env.protocols.link16 import Link16NetworkConfig, Link16State
 from sim_env.protocols.link16.codec import Link16Codec
 from sim_env.protocols.link16.messages import J00InitialEntry, J22AirPPLI
 from sim_env.protocols.manager import ProtocolManager
-from sim_env.protocols.tdma import FixedTDMASchedule
 from sim_env.runtime.scheduler import LogicalTimeScheduler
 from sim_env.schemas import SimulationConfig
 
@@ -20,9 +19,13 @@ class NetworkHarness:
         self.scheduler = LogicalTimeScheduler()
         self.sent, self.delivered = [], []
         self.units, self.managers = {}, {}
-        schedule = FixedTDMASchedule(epoch=1.0, slot_duration=0.125, slots=[1, 2])
         network = Link16NetworkConfig(
-            ntr_uid=1, entry_interval=2.0, ppli_interval=1.0, participant_timeout=3.0,
+            ntr_uid=1, time_origin=1.0, participant_timeout=2.0,
+            resources=[
+                dict(tx_uid=1, npg=1, slot_set='A', index=0, rrn=9),
+                dict(tx_uid=1, npg=5, slot_set='B', index=0, rrn=9),
+                dict(tx_uid=2, npg=5, slot_set='B', index=1, rrn=9),
+            ],
         )
         for uid in (1, 2):
             unit = SimpleNamespace(
@@ -30,16 +33,16 @@ class NetworkHarness:
                 data=SimpleNamespace(uid=uid, name=f'unit{uid}', txids=[uid * 10],
                                      rxids=[uid * 10 + 1],
                                      pose=SimpleNamespace(lon=118.6, lat=25.5, alt=1000.0)),
-                config=SimpleNamespace(lookahead=0.03125),
-                team_config=SimpleNamespace(tdma={ProtocolType.Link16: schedule}, link16=network),
+                config=SimpleNamespace(lookahead=1 / 1024),
+                team_config=SimpleNamespace(tdma={}, link16=network),
                 federate=SimpleNamespace(time=0.0),
             )
             manager = ProtocolManager(unit, self.scheduler,
                 lambda signal, time, sender=uid: self.emit(sender, signal, time))
             manager.add_transmitter(SimpleNamespace(
                 id=uid * 10, host_uid=uid, protocol_type=ProtocolType.Link16,
-                get_transmit_duration=lambda payload: 0.015625,
-                get_signal=lambda payload: SimpleNamespace(payload=payload, duration=0.015625),
+                get_transmit_duration=lambda payload: 1 / 2048,
+                get_signal=lambda payload: SimpleNamespace(payload=payload, duration=1 / 2048),
             ))
             manager.add_receiver(SimpleNamespace(
                 id=uid * 10 + 1, host_uid=uid, protocol_type=ProtocolType.Link16,
@@ -51,7 +54,7 @@ class NetworkHarness:
     def emit(self, sender, signal, time):
         self.sent.append((sender, signal, time))
         receiver = 3 - sender
-        receive_time = time + signal.duration + 0.03125
+        receive_time = time + signal.duration + 1 / 1024
         self.scheduler.call_at(receive_time, lambda: self.receive(
             receiver, signal.payload, receive_time, physical_sender=sender,
         ))
@@ -63,7 +66,7 @@ class NetworkHarness:
         ))
 
     def component(self, uid):
-        return self.managers[uid].components[ProtocolType.Link16].codec
+        return self.managers[uid].components[ProtocolType.Link16]
 
     def advance(self, target):
         while self.scheduler.next_time is not None and self.scheduler.next_time <= target:
@@ -82,7 +85,24 @@ class Link16NetworkingTests(unittest.TestCase):
         config = SimulationConfig.from_env_dict(data)
         self.assertEqual(sorted(team.link16.ntr_uid for team in config.team_configs.values()), [0, 41])
         data['team_configs']['Red']['link16']['ntr_uid'] = 41
-        with self.assertRaisesRegex(ValueError, 'NTR must be a slot owner'):
+        with self.assertRaisesRegex(ValueError, 'NTR.*entry'):
+            SimulationConfig.from_env_dict(data)
+
+    def test_scene_rejects_an_old_link16_tdma_table(self):
+        path = Path(__file__).resolve().parents[1] / 'resources/init_envs/offline_link16_41_41.json'
+        data = json.loads(path.read_text())
+        data['team_configs']['Red']['tdma'] = {
+            'Link16': dict(epoch=0.125, slot_duration=1 / 128, slots=list(range(41))),
+        }
+        with self.assertRaisesRegex(ValueError, 'link16.resources'):
+            SimulationConfig.from_env_dict(data)
+
+    def test_scene_rejects_resources_without_a_matching_radio_owner(self):
+        path = Path(__file__).resolve().parents[1] / 'resources/init_envs/offline_link16_41_41.json'
+        data = json.loads(path.read_text())
+        data['radio_transmitters'] = [radio for radio in data['radio_transmitters']
+                                      if radio['host_uid'] != 1]
+        with self.assertRaisesRegex(ValueError, 'resource owners'):
             SimulationConfig.from_env_dict(data)
 
     def test_ntr_entry_and_ppli_form_a_network_without_changing_clocks(self):
@@ -100,7 +120,7 @@ class Link16NetworkingTests(unittest.TestCase):
             self.assertEqual(manager.clock.time, manager.context.time)
             self.assertIn(3 - uid, harness.component(uid).participants)
         types = [Link16Codec.decode_message(signal.payload)[0] for _, signal, _ in harness.sent]
-        self.assertEqual(types.count(J00InitialEntry), 2)
+        self.assertEqual(types.count(J00InitialEntry), 1)
         self.assertEqual(types.count(J22AirPPLI), 2)
         self.assertEqual(harness.delivered, [])  # Entry and PPLI are protocol control traffic.
 
@@ -110,13 +130,14 @@ class Link16NetworkingTests(unittest.TestCase):
         harness.advance(0.0)
         entries = [(signal, time) for _, signal, time in harness.sent
                    if Link16Codec.decode_message(signal.payload)[0] is J00InitialEntry]
-        self.assertEqual([time for _, time in entries], [1.0, 1.015625])
+        self.assertEqual([time for _, time in entries], [1.0])
         for signal, time in entries:
             _, decoded = Link16Codec.decode_message(signal.payload)
             fields = decoded['message']['extension']
             declared = fields['network_time_seconds'] + fields['network_time_fraction'] / (1 << 32)
             self.assertEqual(declared, harness.managers[1].clock.to_local(time))
             self.assertEqual(fields['time_quality'], 15)
+            self.assertEqual(decoded['message']['initial']['time_slot_number'], 0)
 
     def test_entry_identity_comes_from_payload_and_duplicate_entry_does_not_restart(self):
         harness = NetworkHarness()

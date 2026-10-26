@@ -11,7 +11,7 @@ from .messages import (
     J22AirPPLI, J22InitialWord, J22ExtensionWord0, J22ContinuationWord1,
 )
 from .component import Link16Participant, Link16ProtocolComponent, Link16State
-from .config import Link16NetworkConfig
+from .config import Link16NetworkConfig, Link16Resource
 
 
 __all__ = [
@@ -19,6 +19,7 @@ __all__ = [
     "Link16State",
     "Link16Participant",
     "Link16NetworkConfig",
+    "Link16Resource",
     "Link16Codec",
     "Link16Header",
     "Link16InitialWord",

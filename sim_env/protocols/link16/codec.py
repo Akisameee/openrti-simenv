@@ -97,13 +97,26 @@ class Link16Codec:
         return cls._frame_types[message_type]
 
     @classmethod
+    def frame_size(cls, message_type: type[FastPacket]) -> int:
+        """完整编码帧的字节数，包含头和字节填充。"""
+        return cls.frame_type(message_type)._layout().size
+
+    @classmethod
+    def word_count(cls, message_type: type[FastPacket]) -> int:
+        """完整消息占用的 J 字数，不包含 JTIDS 头。"""
+        count, remainder = divmod(cls.frame_size(message_type) - _HEADER_SIZE, _WORD_SIZE)
+        if remainder or count < 1:
+            raise ValueError('Link16 messages must contain complete J-words')
+        return count
+
+    @classmethod
     def encode_message(cls, message_type: type[FastPacket], *, header: dict, message: dict) -> bytes:
         """通过整体布局编码字段映射，不构造头和消息 Packet。"""
         return cls.frame_type(message_type).encode_fields(header=header, message=message)
 
     @classmethod
-    def decode_message(cls, payload: bytes) -> tuple[type[FastPacket], dict]:
-        """根据 I 字标签选择整体布局，解码为原始字段映射。"""
+    def identify_message(cls, payload: bytes) -> type[FastPacket]:
+        """只读取通用标签，识别注册类型，不解析业务字段或构造 Packet。"""
         if len(payload) < _HEADER_SIZE + _WORD_SIZE:
             raise ValueError('Link16 message requires a header and initial word')
         tag = int.from_bytes(payload[_HEADER_SIZE:_HEADER_SIZE + _TAG_SIZE], _TAG_ORDER)
@@ -113,6 +126,12 @@ class Link16Codec:
         message_type = cls._message_types.get(identifier)
         if message_type is None:
             raise ValueError(f'unsupported Link16 message: {identifier}')
+        return message_type
+
+    @classmethod
+    def decode_message(cls, payload: bytes) -> tuple[type[FastPacket], dict]:
+        """根据 I 字标签选择整体布局，解码为原始字段映射。"""
+        message_type = cls.identify_message(payload)
         return message_type, cls.frame_type(message_type).decode_fields(payload)
 
     @staticmethod

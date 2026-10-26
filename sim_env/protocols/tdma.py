@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..messages import Message
 from .clock import ProtocolClock
-from .common import FramePayload, ProtocolComponent, ReceivedFrame, ScheduledFrame
+from .common import ProtocolComponent, ReceivedFrame, ScheduledFrame
 
 
 logger = logging.getLogger(__name__)
@@ -118,18 +118,6 @@ class FixedTDMAProtocolComponent(ProtocolComponent):
         if payload is not None:
             self._schedule_payload(payload, txid, start_time)
 
-    def schedule_frame(
-        self,
-        payload: FramePayload,
-        txid: int,
-        start_time: float,
-        slot_end_time: float | None = None,
-    ) -> None:
-        if txid not in self.txids:
-            raise ValueError(f"transmitter {txid} is not assigned to {self.protocol_type.name}")
-        self._validate_timing(start_time, slot_end_time)
-        self._schedule_payload(payload, txid, start_time)
-
     def _validate_timing(self, start_time: float, slot_end_time: float | None) -> None:
         self.validate()
         if not math.isfinite(start_time):
@@ -137,26 +125,22 @@ class FixedTDMAProtocolComponent(ProtocolComponent):
         if slot_end_time is not None:
             raise ValueError("TDMA slot_end_time is determined by its fixed schedule")
 
-    def _schedule_payload(self, payload: FramePayload, txid: int, start_time: float) -> None:
+    def _schedule_payload(self, payload: bytes, txid: int, start_time: float) -> None:
         earliest = max(start_time, self.context.time + self.context.lookahead)
-        preview = payload(earliest) if callable(payload) else payload
-        duration = self._duration(txid, preview)
+        duration = self._duration(txid, payload)
         index, transmit_start = self._find_slot(earliest, duration)
-        encoded = payload(transmit_start) if callable(payload) else preview
-        if len(encoded) != len(preview):
-            raise ValueError('frame encoder must preserve payload length after TDMA reservation')
         transmit_end = transmit_start + duration
         slot_end = self.clock.to_sim(self.schedule.slot_start(index + 1))
         logger.debug(
             "[tdma] RESERVE owner=%d slot=%d txid=%d now=%.9f local=%.9f earliest=%.9f "
             "start=%.9f end=%.9f slot_end=%.9f bytes=%d",
             self.owner, index, txid, self.context.time, self.clock.time, earliest,
-            transmit_start, transmit_end, slot_end, len(encoded),
+            transmit_start, transmit_end, slot_end, len(payload),
         )
         self.context.schedule_frame(ScheduledFrame(
             start_time=transmit_start,
             txid=txid,
-            payload=encoded,
+            payload=payload,
             slot_end_time=slot_end,
             duration=duration,
         ))

@@ -30,7 +30,6 @@ class BaseProtocolTests(unittest.TestCase):
             unit=unit,
             clock=ProtocolClock(lambda: 0.0),
             message_sender=lambda message, txid, time: None,
-            frame_sender=lambda payload, txid, time: None,
             frame_scheduler=frames.append,
             message_deliverer=lambda message, frame: messages.append(message),
         )

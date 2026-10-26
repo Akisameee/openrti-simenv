@@ -7,7 +7,7 @@ from ..messages import Message, MessageType
 from ..radios import RadioReceiver, RadioTransmitter
 from ..runtime.scheduler import LogicalTimeScheduler
 from .clock import ProtocolClock
-from .common import FramePayload, ProtocolComponent, ProtocolContext, ReceivedFrame, ScheduledFrame
+from .common import ProtocolComponent, ProtocolContext, ReceivedFrame, ScheduledFrame
 from .base import BaseProtocolComponent
 from .link16 import Link16ProtocolComponent
 from .tdma import FixedTDMAProtocolComponent
@@ -52,7 +52,6 @@ class ProtocolManager:
             unit=unit,
             clock=self.clock,
             message_sender=self.send,
-            frame_sender=self.send_frame,
             frame_scheduler=self._schedule_frame,
             message_deliverer=self._deliver_message,
         )
@@ -116,8 +115,8 @@ class ProtocolManager:
             except KeyError as exc:
                 raise ValueError(f"Unsupported protocol type: {protocol_type.name}") from exc
             schedule = self.unit.team_config.tdma.get(protocol_type)
-            if protocol_type == ProtocolType.Link16 and schedule is None:
-                raise ValueError("Link16 requires a fixed TDMA schedule")
+            if protocol_type == ProtocolType.Link16 and schedule is not None:
+                raise ValueError('Link16 uses link16.resources instead of a generic TDMA schedule')
             component = factory(protocol_type, self.context)
             if schedule is not None:
                 component = FixedTDMAProtocolComponent(
@@ -183,10 +182,6 @@ class ProtocolManager:
             return
         component.receive(frame)
 
-    def send_frame(self, payload: FramePayload, txid: int, start_time: float) -> None:
-        """发送协议组件生成的原生帧，仍经过同一设备调度。"""
-        self.tx_components[txid].schedule_frame(payload, txid, start_time)
-
     def send_to(
         self,
         message: Message,
@@ -195,6 +190,7 @@ class ProtocolManager:
         *,
         protocol_type: ProtocolType,
     ) -> None:
+        """按目标选择本机发射机；消息寻址和中继转发须由所选协议实现。"""
         component = self.components[protocol_type]
         for txid in component.route(to_uids):
             self.send(message, txid, start_time)

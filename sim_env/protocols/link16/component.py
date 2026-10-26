@@ -2,13 +2,16 @@ import logging
 from dataclasses import dataclass
 from enum import Enum
 from math import isfinite
+from typing import Callable
 
 from ...common import ProtocolType
 from ...messages import HeartbeatMessage, Message, MessageType
 from ...runtime.scheduler import EventHandle
-from ..common import ProtocolComponent, ProtocolContext, ReceivedFrame
+from ..common import ProtocolComponent, ProtocolContext, ReceivedFrame, ScheduledFrame
+from ..packet import FastPacket
 from .codec import Link16Codec
 from .messages import J00InitialEntry, J22AirPPLI, J22ExtensionWord0
+from .schedule import Link16Schedule
 
 
 logger = logging.getLogger(__name__)
@@ -63,6 +66,18 @@ class Link16ProtocolComponent(ProtocolComponent):
             raise ValueError('Link16 owner must fit the 15-bit station number')
         self.networking_txid = unit.data.txids[index]
         self.networking_rxid = unit.data.rxids[index]
+        resources = [resource for resource in self.network_config.resources
+                     if resource.tx_uid == context.owner]
+        self.tx_resources = {resource.npg: resource for resource in resources}
+        if len(self.tx_resources) != len(resources):
+            raise ValueError('Link16 component currently requires a single resource per transmit NPG')
+        ppli = [resource for npg, resource in self.tx_resources.items() if npg in (5, 6)]
+        if len(ppli) != 1:
+            raise ValueError(f'Link16 owner {context.owner} requires one PPLI transmit resource')
+        self._ppli_resource = ppli[0]
+        if self.network_config.participant_timeout <= self._ppli_resource.period:
+            raise ValueError('participant_timeout must exceed the local PPLI resource period')
+        self._schedule = Link16Schedule(context.clock, time_origin=self.network_config.time_origin)
         self.participants: dict[int, Link16Participant] = {}
         self._events: list[EventHandle] = []
         self._ignored_message_types: set[MessageType] = set()
@@ -78,7 +93,7 @@ class Link16ProtocolComponent(ProtocolComponent):
         if self.context.owner == self.network_config.ntr_uid:
             self._set_state(Link16State.ACTIVE)
             self._events.append(self.context.call_every(
-                self.network_config.entry_interval, self._publish_entry,
+                self.tx_resources[1].period, self._publish_entry,
                 start_time=self.context.time, priority=-1,
             ))
         else:
@@ -95,7 +110,7 @@ class Link16ProtocolComponent(ProtocolComponent):
             self.participants.clear()
         elif new_state is Link16State.ACTIVE:
             self._events.append(self.context.call_every(
-                self.network_config.ppli_interval, self._publish_ppli,
+                self._ppli_resource.period, self._publish_ppli,
                 start_time=self.context.time,
             ))
 
@@ -105,19 +120,19 @@ class Link16ProtocolComponent(ProtocolComponent):
             return
         if self.state is not Link16State.ACTIVE or self.context.owner != self.network_config.ntr_uid:
             return
-        for _ in range(2):
-            self.context.send_frame(
-                self._encode_initial_entry, self.networking_txid,
-                self.context.time + self.context.lookahead,
-            )
-        logger.info('[link16] ENTRY_TX owner=%d time=%.9f pair=2',
+        self._schedule_payload(
+            J00InitialEntry, self._encode_initial_entry, self.networking_txid,
+            self.context.time + self.context.lookahead,
+        )
+        logger.info('[link16] ENTRY_TX owner=%d time=%.9f',
                     self.context.owner, self.context.time)
 
     def _encode_initial_entry(self, start_time: float) -> bytes:
-        # 编码器由 TDMA 在最终发送时刻调用；所有声明均进入实际 payload。
+        # 编码器在最终预约时刻调用；所有声明均进入实际 payload。
         ticks = round(self.context.clock.to_local(start_time) * (1 << 32))
         seconds, fraction = divmod(ticks, 1 << 32)
-        day_slot = (ticks * 128 // (1 << 32)) % (86400 * 128)
+        local_time = self.context.clock.to_local(start_time) - self.network_config.time_origin
+        day_slot = round(local_time * 128) % (86400 * 128)
         return Link16Codec.encode_message(J00InitialEntry,
             header={'source_track_number': self.context.owner}, message={
                 'initial': {
@@ -145,7 +160,7 @@ class Link16ProtocolComponent(ProtocolComponent):
             del self.participants[station]
             logger.info('[link16] EXPIRE owner=%d track=%d', self.context.owner, station)
         pose = unit.data.pose
-        self.context.send_message(HeartbeatMessage(
+        self.schedule_message(HeartbeatMessage(
             from_uid=self.context.owner, lat=pose.lat, lon=pose.lon, alt=pose.alt,
         ), self.networking_txid, self.context.time + self.context.lookahead)
         logger.debug('[link16] PPLI_TX owner=%d participants=%d',
@@ -153,8 +168,60 @@ class Link16ProtocolComponent(ProtocolComponent):
 
     def validate_send(self, message: Message, txid: int) -> None:
         super().validate_send(message, txid)
-        if message.message_type in self._message_encoders and self.state is not Link16State.ACTIVE:
-            raise RuntimeError(f'Link16 business traffic requires ACTIVE, current state is {self.state}')
+        if message.message_type in self._message_encoders:
+            if self.state is not Link16State.ACTIVE:
+                raise RuntimeError(f'Link16 business traffic requires ACTIVE, current state is {self.state}')
+            if txid != self.networking_txid:
+                raise ValueError(f'Link16 transmitter {txid} has no configured network resources')
+
+    def schedule_message(
+        self, message: Message, txid: int, start_time: float, slot_end_time: float | None = None,
+    ) -> None:
+        self.validate_send(message, txid)
+        if slot_end_time is not None:
+            raise ValueError('Link16 slot_end_time is determined by its network resources')
+        payload = self.encode(message)
+        if payload is not None:
+            self._schedule_payload(self._message_encoders[message.message_type][1],
+                                   payload, txid, start_time)
+
+    def _schedule_payload(
+        self, message_type: type[FastPacket], payload: bytes | Callable[[float], bytes],
+        txid: int, start_time: float,
+    ) -> None:
+        self.validate()
+        if txid != self.networking_txid:
+            raise ValueError(f'Link16 transmitter {txid} has no configured network resources')
+        if self.state is not Link16State.ACTIVE:
+            raise RuntimeError(f'Link16 transmission requires ACTIVE, current state is {self.state}')
+        if not isfinite(start_time):
+            raise ValueError('Link16 start_time must be finite')
+        resources = [self.tx_resources[npg] for npg in self._message_npgs.get(message_type, ())
+                     if npg in self.tx_resources]
+        if len(resources) != 1:
+            raise ValueError(f'Link16 owner {self.context.owner} has no unique resource for {message_type.__name__}')
+        resource = resources[0]
+        size = Link16Codec.frame_size(message_type)
+        word_count = Link16Codec.word_count(message_type)
+        slot, start, end = self._schedule.find_slot(
+            resource, max(start_time, self.context.time + self.context.lookahead),
+            self.context.time, word_count=word_count,
+        )
+        encoded = payload(start) if callable(payload) else payload
+        if len(encoded) != size:
+            raise ValueError('Link16 frame length must match its registered message')
+        self.context.schedule_frame(ScheduledFrame(
+            start_time=start, txid=txid, payload=encoded, slot_end_time=end,
+        ))
+        self._schedule.reserve(start, end)
+        logger.debug(
+            '[link16] RESERVE owner=%d message=%s npg=%d net=%d block=%s-%d-%d '
+            'slot=%d epoch=%d now=%.9f local=%.9f start=%.9f end=%.9f words=%d/%d bytes=%d',
+            self.context.owner, message_type.__name__, resource.npg, resource.net,
+            resource.slot_set, resource.index, resource.rrn, slot % 98304, slot // 98304,
+            self.context.time, self.context.clock.time, start, end,
+            word_count, resource.word_capacity, len(encoded),
+        )
 
     def receive(self, frame: ReceivedFrame) -> None:
         if frame.receive_rxid not in self.rxids:
@@ -260,4 +327,8 @@ class Link16ProtocolComponent(ProtocolComponent):
     }
     _message_decoders = {
         J22AirPPLI: _decode_air_ppli,
+    }
+    _message_npgs = {
+        J00InitialEntry: (1,),
+        J22AirPPLI: (5, 6),
     }

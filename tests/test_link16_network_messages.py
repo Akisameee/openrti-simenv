@@ -52,6 +52,13 @@ CASES = (
 
 
 class Link16NetworkMessageTests(unittest.TestCase):
+    def test_codec_exposes_complete_frame_sizes_and_word_counts(self):
+        for message_type, size, words in ((J00InitialEntry, 26, 2), (J22AirPPLI, 36, 3)):
+            with self.subTest(message=message_type.__name__):
+                self.assertEqual(Link16Codec.frame_size(message_type), size)
+                self.assertEqual(Link16Codec.word_count(message_type), words)
+                self.assertEqual(len(Link16Codec.encode_message(message_type, header={}, message={})), size)
+
     def test_project_wire_vectors_and_scapy_roundtrip(self):
         for message_type, fields, wire in CASES:
             with self.subTest(message=message_type.__name__):
@@ -76,6 +83,7 @@ class Link16NetworkMessageTests(unittest.TestCase):
                 with self.subTest(message=message_type.__name__):
                     payload = Link16Codec.encode_message(message_type, header={}, message=fields)
                     self.assertEqual(payload[6:], bytes.fromhex(wire))
+                    self.assertIs(Link16Codec.identify_message(payload), message_type)
                     self.assertIs(Link16Codec.decode_message(payload)[0], message_type)
             ppli = Link16Codec.encode_message(J22AirPPLI, header={}, message={})
             self.assertIs(Link16Codec.decode_message(ppli)[0], J22AirPPLI)
