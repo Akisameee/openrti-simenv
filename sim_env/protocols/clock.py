@@ -3,7 +3,7 @@ from typing import Callable
 
 
 class ProtocolClock:
-    """由 RTI 时间驱动、具有固定偏差的终端本地时钟，单位为秒。"""
+    """由 RTI 时间驱动的终端时钟；网络时刻可校准，单调计时不受校时影响。"""
 
     def __init__(self, time_provider: Callable[[], float], *, offset: float = 0.0) -> None:
         if not isfinite(offset):
@@ -13,7 +13,17 @@ class ProtocolClock:
 
     @property
     def time(self) -> float:
+        """网络时刻，单位秒，用于 TDMA 和报文时间声明。"""
         return self.to_local(self._time_provider())
+
+    @property
+    def monotonic_time(self) -> float:
+        """单调计时，单位秒，用于间隔和超时；当前与 RTI 时间同速。"""
+        return self.to_monotonic(self._time_provider())
+
+    def to_monotonic(self, time: float) -> float:
+        """将 RTI 事件时刻转换为单调计时，保持其发生时刻而非处理时刻。"""
+        return time
 
     def to_local(self, time: float) -> float:
         return time + self._offset

@@ -6,14 +6,13 @@ from scapy.packet import Packet
 
 from sim_env.common import ProtocolType
 from sim_env.messages import (
-    AirPositionMessage, HeartbeatMessage, MessageType, PositionMessage, TopologyMessage,
+    AirPositionMessage, MessageType, PositionMessage, TopologyMessage,
 )
 from sim_env.protocols.common import ReceivedFrame
-from sim_env.protocols.base.codec import decode_message, encode_message
-from sim_env.protocols.link16 import Link16NetworkConfig, Link16ProtocolComponent
+from sim_env.protocols.link16 import Link16NetworkConfig, Link16ProtocolComponent, Link16State
 from sim_env.protocols.link16.codec import Link16Codec, Link16Frame, Link16Header
 from sim_env.protocols.link16.messages import (
-    J00InitialEntry, J22AirPPLI,
+    J00InitialEntry, J02NetworkTimeUpdate, J22AirPPLI,
     J22ContinuationWord1, J22ExtensionWord0, J22InitialWord,
 )
 from sim_env.protocols.manager import ProtocolManager
@@ -54,29 +53,24 @@ class Link16ProtocolTests(unittest.TestCase):
             get_signal=lambda payload: SimpleNamespace(payload=payload, duration=transmit_duration(payload)),
         )
         self.rx = SimpleNamespace(id=20, host_uid=1, protocol_type=ProtocolType.Link16)
-        self.message = HeartbeatMessage(from_uid=1, lon=118.6, lat=25.5, alt=1000.0)
 
-    def assert_heartbeat_close(self, actual, expected):
-        self.assertIsInstance(actual, HeartbeatMessage)
-        self.assertEqual(actual.message_type, MessageType.Heartbeat)
-        self.assertEqual(actual.from_uid, expected.from_uid)
-        self.assertAlmostEqual(actual.lat, expected.lat, delta=90 / ((1 << 23) - 2))
-        self.assertAlmostEqual(actual.lon, expected.lon, delta=180 / ((1 << 24) - 2))
-        self.assertAlmostEqual(actual.alt, expected.alt, delta=0.5)
+    def send_ppli(self, start_time=0.03125):
+        component = self.manager.components[ProtocolType.Link16]
+        component._schedule_payload(J22AirPPLI, component._encode_air_ppli(), 10, start_time)
 
-    def test_heartbeat_uses_j22_binary_payload(self):
-        self.assertEqual(decode_message(encode_message(self.message)), self.message)
+    def test_ppli_uses_local_identity_and_position_without_application_messages(self):
         link16 = Link16ProtocolComponent(ProtocolType.Link16, self.manager.context)
-        payload = link16.encode(self.message)
+        payload = link16._encode_air_ppli()
         self.assertEqual(len(payload), 36)
-        frame = Link16Codec.decode(payload)
-        self.assertEqual(frame.header.source_track_number, 1)
-        self.assertEqual((frame.words[0].label, frame.words[0].sublabel,
-                          frame.words[0].message_length_indicator), (2, 2, 2))
-        self.assertEqual(frame.words[0].information & ((1 << 15) - 1), 1)
-        self.assert_heartbeat_close(link16.decode(payload), self.message)
+        message_type, fields = Link16Codec.decode_message(payload)
+        self.assertIs(message_type, J22AirPPLI)
+        self.assertEqual(fields['header']['source_track_number'], 1)
+        self.assertEqual(fields['message']['initial']['track_number'], 1)
+        self.unit.data.pose.alt = 2000
+        _, fields = Link16Codec.decode_message(link16._encode_air_ppli())
+        self.assertEqual(fields['message']['extension']['altitude_code'], 3000)
 
-    def test_main_encode_and_decode_do_not_construct_packets(self):
+    def test_main_encode_and_receive_do_not_construct_packets(self):
         link16 = Link16ProtocolComponent(ProtocolType.Link16, self.manager.context)
         expected = Link16Codec.encode(Link16Frame(
             Link16Header(source_track_number=1), (
@@ -86,31 +80,27 @@ class Link16ProtocolTests(unittest.TestCase):
             ),
         ))
         with patch.object(Packet, '__init__', side_effect=AssertionError('Packet constructed')):
-            payload = link16.encode(self.message)
-            decoded = link16.decode(payload)
+            payload = link16._encode_air_ppli()
+            _, fields = Link16Codec.decode_message(payload)
+            fields['message']['initial']['track_number'] = 2
+            link16._receive_ppli(2, fields['message'], 0.25)
         self.assertEqual(payload, expected)
-        self.assert_heartbeat_close(decoded, self.message)
+        record = link16.participants[2]
+        self.assertAlmostEqual(record.lat, 25.5, delta=0.00002)
+        self.assertAlmostEqual(record.lon, 118.6, delta=0.00003)
+        self.assertEqual(record.alt, 1000)
+        self.assertEqual(record.last_received, 0.25)
 
-    def test_transmitter_identity_is_separate_from_reported_identity(self):
-        link16 = Link16ProtocolComponent(ProtocolType.Link16, self.manager.context)
-        message = self.message.model_copy(update={'from_uid': 9})
-        payload = link16.encode(message)
-        frame = Link16Codec.decode(payload)
-        self.assertEqual(frame.header.source_track_number, 1)
-        self.assertEqual(frame.words[0].information & ((1 << 15) - 1), 9)
-        self.assert_heartbeat_close(link16.decode(payload), message)
-
-    def test_invalid_known_message_is_not_silently_ignored(self):
+    def test_invalid_local_position_is_not_silently_ignored(self):
         link16 = Link16ProtocolComponent(ProtocolType.Link16, self.manager.context)
         for changes in (
-            {'from_uid': -1}, {'from_uid': 1 << 15},
             {'lat': -90.1}, {'lat': 90.1}, {'lon': -180.1}, {'lon': 180.1},
             {'alt': -1000.1}, {'alt': 64534.1},
             {'lat': float('nan')}, {'lon': float('inf')}, {'alt': float('-inf')},
         ):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
-                link16.encode(self.message.model_copy(update=changes))
-        self.assertEqual(len(link16.encode(self.message)), 36)
+                self.unit.data.pose = SimpleNamespace(**(dict(lat=25.5, lon=118.6, alt=1000) | changes))
+                link16._encode_air_ppli()
 
     def test_coordinate_endpoints_and_altitude_boundaries(self):
         link16 = Link16ProtocolComponent(ProtocolType.Link16, self.manager.context)
@@ -119,20 +109,24 @@ class Link16ProtocolTests(unittest.TestCase):
             (90.0, 180.0, 64534.0, ((1 << 23) - 2, (1 << 24) - 2, 65534)),
         ):
             with self.subTest(lat=lat, lon=lon, alt=alt):
-                message = self.message.model_copy(update={'lat': lat, 'lon': lon, 'alt': alt})
-                payload = link16.encode(message)
-                _, fields = Link16Codec.decode_message(payload)
+                self.unit.data.pose = SimpleNamespace(lat=lat, lon=lon, alt=alt)
+                _, fields = Link16Codec.decode_message(link16._encode_air_ppli())
                 extension = fields['message']['extension']
                 self.assertEqual((extension['latitude_code'], extension['longitude_code'],
                                   extension['altitude_code']), expected_codes)
-                self.assert_heartbeat_close(link16.decode(payload), message)
 
     def test_position_roundtrip_stays_within_quantization_error(self):
         link16 = Link16ProtocolComponent(ProtocolType.Link16, self.manager.context)
         for lat, lon, alt in ((31.2304, 121.4737, 1234.4), (-33.8688, -151.2093, -432.6)):
             with self.subTest(lat=lat, lon=lon, alt=alt):
-                message = self.message.model_copy(update={'lat': lat, 'lon': lon, 'alt': alt})
-                self.assert_heartbeat_close(link16.decode(link16.encode(message)), message)
+                self.unit.data.pose = SimpleNamespace(lat=lat, lon=lon, alt=alt)
+                _, fields = Link16Codec.decode_message(link16._encode_air_ppli())
+                fields['message']['initial']['track_number'] = 2
+                link16._receive_ppli(2, fields['message'], 0)
+                record = link16.participants[2]
+                self.assertAlmostEqual(record.lat, lat, delta=90 / ((1 << 23) - 2))
+                self.assertAlmostEqual(record.lon, lon, delta=180 / ((1 << 24) - 2))
+                self.assertAlmostEqual(record.alt, alt, delta=0.5)
 
     def test_unknown_types_log_once_per_message_type(self):
         link16 = Link16ProtocolComponent(ProtocolType.Link16, self.manager.context)
@@ -148,7 +142,7 @@ class Link16ProtocolTests(unittest.TestCase):
         with self.assertNoLogs('sim_env.protocols.link16', level='ERROR'):
             self.assertIsNone(link16.encode(TopologyMessage()))
             self.assertIsNone(link16.encode(air_position))
-            self.assertEqual(len(link16.encode(self.message)), 36)
+            self.assertEqual(len(link16._encode_air_ppli()), 36)
 
     def test_unwrapped_component_does_not_submit_ignored_messages(self):
         link16 = Link16ProtocolComponent(ProtocolType.Link16, self.manager.context)
@@ -168,16 +162,105 @@ class Link16ProtocolTests(unittest.TestCase):
             self.manager.send(TopologyMessage(), 10, 0.03125)
             self.assertEqual(self.sent, [])
             self.assertEqual(self.duration_payloads, [])
-            self.manager.send(self.message, 10, 0.03125)
+            self.send_ppli()
             for _ in range(3):
                 self.manager.send(TopologyMessage(), 10, 0.03125)
         self.assertEqual(len(logged.records), 1)
         self.assertEqual(len(self.sent), 1)
         self.assertEqual(len(self.duration_payloads), 1)
-        self.manager.send(self.message, 10, 0.03125)
+        self.send_ppli()
         self.assertEqual([time for _, time in self.sent], [1.0078125, 13.0078125])
         self.assertEqual(len(self.duration_payloads), 2)
         self.assertEqual(self.scheduler.next_time, 0.0)
+
+    def test_bytes_and_encoded_application_messages_share_link16_slots(self):
+        self.manager.add_transmitter(self.tx)
+        self.manager.add_receiver(self.rx)
+        self.manager.start()
+        component = self.manager.components[ProtocolType.Link16]
+        payload = component._encode_air_ppli()
+        with patch.object(Link16Codec, 'decode_message', side_effect=AssertionError('full decode')):
+            self.manager.context.send_bytes(payload, 10, 0.03125)
+            # 模拟未来业务映射返回 J2.2，验证公共 send 也不能绕过选槽。
+            with patch.object(component, 'encode', return_value=payload):
+                self.manager.send(TopologyMessage(), 10, 0.03125)
+        self.assertEqual([time for _, time in self.sent], [1.0078125, 13.0078125])
+        self.assertTrue(all(signal.payload == payload for signal, _ in self.sent))
+
+    def test_bytes_cannot_transmit_before_entry(self):
+        self.manager.add_transmitter(self.tx)
+        self.manager.add_receiver(self.rx)
+        component = self.manager.components[ProtocolType.Link16]
+        payload = component._encode_air_ppli()
+        for state in (Link16State.STOPPED, Link16State.WAITING_ENTRY):
+            with self.subTest(state=state):
+                component._set_state(state)
+                with self.assertRaisesRegex(RuntimeError, 'ACTIVE'):
+                    self.manager.context.send_bytes(payload, 10, 0.03125)
+        self.assertEqual(self.sent, [])
+
+    def test_bytes_reject_external_slot_end_and_unconfigured_radio(self):
+        self.manager.add_transmitter(self.tx)
+        self.manager.add_receiver(self.rx)
+        self.manager.start()
+        component = self.manager.components[ProtocolType.Link16]
+        payload = component._encode_air_ppli()
+        with self.assertRaisesRegex(ValueError, 'slot_end_time'):
+            component._schedule_bytes(payload, 10, 0.03125, slot_end_time=2.0)
+        component.txids.add(11)
+        with self.assertRaisesRegex(ValueError, 'no configured network resources'):
+            component._schedule_bytes(payload, 11, 0.03125)
+        self.assertEqual(self.sent, [])
+        self.manager.context.send_bytes(payload, 10, 0.03125)
+        self.assertEqual(self.sent[0][1], 1.0078125)
+
+    def test_bytes_reject_incomplete_frame_without_reserving_a_slot(self):
+        self.manager.add_transmitter(self.tx)
+        self.manager.add_receiver(self.rx)
+        self.manager.start()
+        component = self.manager.components[ProtocolType.Link16]
+        payload = component._encode_air_ppli()
+        with self.assertRaisesRegex(ValueError, 'frame length'):
+            self.manager.context.send_bytes(payload[:-1], 10, 0.03125)
+        self.assertEqual(self.sent, [])
+        self.manager.context.send_bytes(payload, 10, 0.03125)
+        self.assertEqual(self.sent[0][1], 1.0078125)
+
+    def test_bytes_require_a_transmit_resource_for_the_message_type(self):
+        self.manager.add_transmitter(self.tx)
+        self.manager.add_receiver(self.rx)
+        self.manager.start()
+        payload = Link16Codec.encode_message(J02NetworkTimeUpdate, header={}, message={})
+        with self.assertRaisesRegex(ValueError, 'no unique resource'):
+            self.manager.context.send_bytes(payload, 10, 0.03125)
+        self.assertEqual(self.sent, [])
+        self.send_ppli()
+        self.assertEqual(self.sent[0][1], 1.0078125)
+
+    def test_state_transitions_stop_and_restore_all_ntr_tasks(self):
+        self.manager.add_transmitter(self.tx)
+        self.manager.add_receiver(self.rx)
+        self.manager.start()
+        component = self.manager.components[ProtocolType.Link16]
+        component._set_state(Link16State.WAITING_ENTRY)
+        self.assertIsNone(self.scheduler.next_time)
+        component._set_state(Link16State.ACTIVE)
+        component._set_state(Link16State.ACTIVE)
+        self.manager.start()
+        self.scheduler.run_due(0.0)
+        self.assertEqual([Link16Codec.identify_message(signal.payload) for signal, _ in self.sent],
+                         [J00InitialEntry, J22AirPPLI])
+        self.assertEqual(self.scheduler.next_time, 12.0)
+        component._set_state(Link16State.WAITING_ENTRY)
+        self.assertIsNone(self.scheduler.next_time)
+        component._set_state(Link16State.ACTIVE)
+        self.scheduler.run_due(0.0)
+        self.assertEqual([Link16Codec.identify_message(signal.payload) for signal, _ in self.sent],
+                         [J00InitialEntry, J22AirPPLI, J00InitialEntry, J22AirPPLI])
+        self.assertEqual([time for _, time in self.sent],
+                         [1.0, 1.0078125, 13.0, 13.0078125])
+        self.manager.reset()
+        self.assertIsNone(self.scheduler.next_time)
 
     def test_radio_registration_tdma_send_and_receive(self):
         self.manager.add_transmitter(self.tx)
@@ -189,7 +272,7 @@ class Link16ProtocolTests(unittest.TestCase):
         self.assertIs(component, self.manager.rx_components[20])
         self.assertIsInstance(component, Link16ProtocolComponent)
         self.assertEqual(component.protocol_type, ProtocolType.Link16)
-        self.manager.send(self.message, 10, 0.03125)
+        self.send_ppli()
         self.assertEqual(len(self.sent), 1)
         self.assertEqual(self.unit.federate.time, 0.0)
         self.assertEqual(self.scheduler.next_time, 0.0)
@@ -197,7 +280,7 @@ class Link16ProtocolTests(unittest.TestCase):
         self.assertEqual(len(signal.payload), 36)
         self.assertEqual(start_time, 1.0078125)
         received = []
-        self.manager.bind_message(MessageType.Heartbeat, lambda message, frame: received.append(message))
+        self.manager.bind_message(MessageType.AlleyPosition, lambda message, frame: received.append(message))
         self.manager.receive(ReceivedFrame(
             receive_time=1.0625, from_uid=1, from_txid=10,
             receive_uid=1, receive_rxid=20, payload=signal.payload,
@@ -223,19 +306,19 @@ class Link16ProtocolTests(unittest.TestCase):
         component = self.manager.tx_components[10]
         self.assertIs(component.context.clock, self.manager.clock)
         self.manager.clock.set_time(0.125)
-        self.manager.send(self.message, 10, 0.03125)
+        self.send_ppli()
         self.assertEqual(self.sent[0][1], 0.8828125)
         self.assertEqual(self.manager.clock.time, 0.125)
         self.assertEqual(self.unit.federate.time, 0.0)
         self.assertEqual(self.manager.context.time, 0.0)
         self.assertEqual(self.scheduler.next_time, 0.0)
 
-    def test_incomplete_position_is_not_delivered_as_heartbeat(self):
+    def test_incomplete_ppli_does_not_update_participants(self):
         self.manager.add_transmitter(self.tx)
         self.manager.add_receiver(self.rx)
         self.manager.start()
         received = []
-        self.manager.bind_message(MessageType.Heartbeat, lambda message, frame: received.append(message))
+        self.manager.bind_message(MessageType.AlleyPosition, lambda message, frame: received.append(message))
         payload = Link16Codec.encode_message(J22AirPPLI,
             header={'source_track_number': 1}, message={'initial': {'track_number': 1}})
         with self.assertLogs('sim_env.protocols.link16', level='WARNING'):
@@ -245,13 +328,15 @@ class Link16ProtocolTests(unittest.TestCase):
             ))
         self.assertEqual(received, [])
 
-    def test_partial_position_is_not_delivered_as_heartbeat(self):
+    def test_partial_ppli_does_not_update_participants(self):
         link16 = Link16ProtocolComponent(ProtocolType.Link16, self.manager.context)
         payload = Link16Codec.encode_message(J22AirPPLI, header={}, message={
             'initial': {'track_number': 1}, 'extension': {'latitude_code': ((1 << 23) - 2) // 2},
         })
         with self.assertLogs('sim_env.protocols.link16', level='WARNING'):
-            self.assertIsNone(link16.decode(payload))
+            _, fields = Link16Codec.decode_message(payload)
+            link16._receive_ppli(2, fields['message'], 0.0)
+        self.assertEqual(link16.participants, {})
 
     def test_link16_requires_local_resources_in_the_network_plan(self):
         self.unit.data.uid = self.tx.host_uid = self.rx.host_uid = 3
@@ -259,11 +344,11 @@ class Link16ProtocolTests(unittest.TestCase):
             self.manager.add_transmitter(self.tx)
         self.assertFalse(self.manager.ready)
 
-    def test_business_and_entry_choose_different_resources_without_blocking_each_other(self):
+    def test_ppli_and_entry_choose_different_resources_without_blocking_each_other(self):
         self.manager.add_transmitter(self.tx)
         self.manager.add_receiver(self.rx)
         self.manager.start()
-        self.manager.send(self.message, 10, 10.0)
+        self.send_ppli(10.0)
         self.scheduler.run_due(0.0)
         entries = [(signal, time) for signal, time in self.sent
                    if Link16Codec.identify_message(signal.payload) is J00InitialEntry]
@@ -317,20 +402,20 @@ class Link16ProtocolTests(unittest.TestCase):
         get_signal = self.tx.get_signal
         self.tx.get_signal = lambda payload: SimpleNamespace(payload=payload, duration=1.0)
         with self.assertRaisesRegex(ValueError, 'slot end'):
-            self.manager.send(self.message, 10, 0.03125)
+            self.send_ppli()
         self.assertEqual(self.sent, [])
         self.tx.get_signal = get_signal
-        self.manager.send(self.message, 10, 0.03125)
+        self.send_ppli()
         self.assertEqual(self.sent[0][1], 1.0078125)
 
     def test_reset_does_not_reuse_an_already_submitted_slot(self):
         self.manager.add_transmitter(self.tx)
         self.manager.add_receiver(self.rx)
         self.manager.start()
-        self.manager.send(self.message, 10, 0.03125)
+        self.send_ppli()
         self.manager.reset()
         self.manager.start()
-        self.manager.send(self.message, 10, 0.03125)
+        self.send_ppli()
         self.assertEqual([time for _, time in self.sent], [1.0078125, 13.0078125])
 
     def test_link16_requires_explicit_network_configuration(self):

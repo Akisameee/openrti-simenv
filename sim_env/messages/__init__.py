@@ -19,7 +19,6 @@ from .tasks import (
 )
 
 from .topology import (
-    HeartbeatMessage,
     TopologyLink,
     TopologyMessage
 )
@@ -36,7 +35,6 @@ __all__ = [
     "SurfacePositionMessage",
     "GroundPositionMessage",
     "TaskMessage",
-    "HeartbeatMessage",
     "TopologyLink",
     "TopologyMessage",
 ]

@@ -47,6 +47,7 @@ class ProtocolContext:
         unit: "BaseUnit",
         clock: ProtocolClock,
         message_sender: Callable[[Message, int, float], None],
+        bytes_sender: Callable[[bytes, int, float], None],
         frame_scheduler: Callable[[ScheduledFrame], None],
         message_deliverer: Callable[[Message, ReceivedFrame], None],
     ) -> None:
@@ -56,6 +57,7 @@ class ProtocolContext:
         self.unit = unit
         self.clock = clock
         self._message_sender = message_sender
+        self._bytes_sender = bytes_sender
         self._frame_scheduler = frame_scheduler
         self._message_deliverer = message_deliverer
 
@@ -73,6 +75,10 @@ class ProtocolContext:
 
     def send_message(self, message: Message, txid: int, start_time: float) -> None:
         self._message_sender(message, txid, start_time)
+
+    def send_bytes(self, payload: bytes, txid: int, start_time: float) -> None:
+        """协议内部已编码帧，经过设备的发送调度。"""
+        self._bytes_sender(payload, txid, start_time)
 
     def schedule_frame(self, frame: ScheduledFrame) -> None:
         """立即提交帧，实际发射时间由 frame.start_time 的 HLA 时间戳指定。"""
@@ -178,6 +184,13 @@ class ProtocolComponent(ABC):
         payload = self.encode(message)
         if payload is None:
             return
+        self._schedule_bytes(payload, txid, start_time, slot_end_time)
+
+    def _schedule_bytes(
+        self, payload: bytes, txid: int, start_time: float, slot_end_time: float | None = None,
+    ) -> None:
+        if txid not in self.txids:
+            raise ValueError(f'transmitter {txid} is not assigned to {self.protocol_type.name}')
         self.context.schedule_frame(ScheduledFrame(
             start_time=start_time,
             txid=txid,
@@ -185,21 +198,12 @@ class ProtocolComponent(ABC):
             slot_end_time=slot_end_time,
         ))
 
+    @abstractmethod
     def receive(self, frame: ReceivedFrame) -> None:
-        if frame.receive_rxid not in self.rxids:
-            raise ValueError(
-                f"receiver {frame.receive_rxid} is not assigned to {self.protocol_type.name}"
-            )
-        message = self.decode(frame.payload)
-        if message is not None:
-            self.context.deliver_message(message, frame)
+        """使用协议 Codec 解码，处理协议行为并按需交付应用消息。"""
+        raise NotImplementedError
 
     @abstractmethod
     def encode(self, message: Message) -> bytes | None:
         """返回 None 表示丢弃消息，不创建或预约无线帧。"""
-        raise NotImplementedError
-
-    @abstractmethod
-    def decode(self, payload: bytes) -> Message | None:
-        """返回 None 表示该帧不产生可交付的业务消息。"""
         raise NotImplementedError

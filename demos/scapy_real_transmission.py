@@ -14,7 +14,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from sim_env.common import CastType, ModulationType, ProtocolType
-from sim_env.messages import HeartbeatMessage, MessageType
+from sim_env.messages import PositionMessage, MessageType
 
 
 logging.basicConfig(
@@ -34,7 +34,7 @@ class SimEnvRadioFrame(Packet):
         ByteEnumField("protocol_type", int(ProtocolType.Link16), PROTOCOL_TYPES),
         ByteEnumField("cast_type", int(CastType.Broadcast), CAST_TYPES),
         ShortEnumField("modulation_type", int(ModulationType.QPSK), MODULATION_TYPES),
-        ByteEnumField("message_type", int(MessageType.Heartbeat), MESSAGE_TYPES),
+        ByteEnumField("message_type", int(MessageType.AlleyPosition), MESSAGE_TYPES),
         IntField("from_uid", 0),
         SignedIntField("to_uid", -1),
         IntField("freq_min", 0),
@@ -57,7 +57,7 @@ class DemoTransmitRequest:
 
 
 def build_request() -> DemoTransmitRequest:
-    message = HeartbeatMessage(
+    message = PositionMessage(
         from_uid=1001,
         lon=120.1234,
         lat=30.5678,
@@ -72,7 +72,7 @@ def build_request() -> DemoTransmitRequest:
             protocol_type=int(ProtocolType.Link16),
             cast_type=int(CastType.Broadcast),
             modulation_type=int(ModulationType.QPSK),
-            message_type=int(MessageType.Heartbeat),
+            message_type=int(MessageType.AlleyPosition),
             from_uid=message.from_uid,
             to_uid=-1,
             freq_min=960_000_000,
@@ -87,7 +87,7 @@ def build_request() -> DemoTransmitRequest:
         protocol_type=ProtocolType.Link16,
         cast_type=CastType.Broadcast,
         modulation_type=ModulationType.QPSK,
-        message_type=MessageType.Heartbeat,
+        message_type=MessageType.AlleyPosition,
         freq_min=960_000_000,
         freq_max=963_000_000,
         payload=bytes(frame),
@@ -117,11 +117,7 @@ def receiver(host: str, port: int, ready: threading.Event) -> None:
     if len(payload) != frame.payload_len:
         raise ValueError(f"payload_len mismatch: field={frame.payload_len}, actual={len(payload)}")
 
-    message = HeartbeatMessage.from_payload(
-        ProtocolType(frame.protocol_type),
-        MESSAGE_TYPES.get(frame.message_type, ""),
-        json.loads(payload.decode()),
-    )
+    message = PositionMessage.model_validate_json(payload)
     logging.info("还原语义消息: %s", message)
 
 

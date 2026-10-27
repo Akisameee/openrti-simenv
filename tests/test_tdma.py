@@ -3,11 +3,11 @@ from unittest.mock import patch
 from types import SimpleNamespace
 
 from sim_env.common import ProtocolType
-from sim_env.messages import HeartbeatMessage
+from sim_env.messages import PositionMessage
 from sim_env.protocols.clock import ProtocolClock
 from sim_env.protocols.common import ProtocolComponent, ProtocolContext, ScheduledFrame
 from sim_env.protocols.manager import ProtocolManager
-from sim_env.protocols.base.codec import decode_message, encode_message
+from sim_env.protocols.base.codec import decode_frame, encode_message
 from sim_env.protocols.tdma import FixedTDMAProtocolComponent, FixedTDMASchedule
 from sim_env.runtime import SimulationFederate
 from sim_env.runtime.scheduler import LogicalTimeScheduler
@@ -17,8 +17,8 @@ class JSONProtocol(ProtocolComponent):
     def encode(self, message):
         return encode_message(message)
 
-    def decode(self, payload):
-        return decode_message(payload)
+    def receive(self, frame):
+        self.context.deliver_message(decode_frame(frame.payload), frame)
 
 
 class TDMAHarness:
@@ -36,6 +36,7 @@ class TDMAHarness:
             unit=SimpleNamespace(data=SimpleNamespace(uid=owner)),
             clock=self.clock,
             message_sender=lambda message, txid, time: self.component.schedule_message(message, txid, time),
+            bytes_sender=lambda payload, txid, time: self.component._schedule_bytes(payload, txid, time),
             frame_scheduler=self.schedule_frame,
             message_deliverer=lambda message, frame: None,
         )
@@ -57,7 +58,7 @@ class TDMAHarness:
     def send(self, count=1, start_time=None):
         for _ in range(count):
             self.component.schedule_message(
-                HeartbeatMessage(from_uid=self.owner, lon=118.6, lat=25.5, alt=1000.0),
+                PositionMessage(from_uid=self.owner, lon=118.6, lat=25.5, alt=1000.0),
                 self.owner,
                 self.time + self.lookahead if start_time is None else start_time,
             )
@@ -148,7 +149,7 @@ class FixedTDMATests(unittest.TestCase):
         harness.component.txids.add(2)
         harness.send()
         harness.component.schedule_message(
-            HeartbeatMessage(from_uid=1, lon=118.6, lat=25.5, alt=1000.0),
+            PositionMessage(from_uid=1, lon=118.6, lat=25.5, alt=1000.0),
             2, harness.lookahead,
         )
         self.assertEqual([frame.txid for frame in harness.sent], [1, 2])

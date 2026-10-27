@@ -41,21 +41,25 @@ participants = link16.participants
 
 ## 发送与生命周期
 
-Link16 组件自行选槽，ProtocolManager 不再用 FixedTDMA 包装它。Unit 发送接口不变：Heartbeat 映射到 J2.2 和本机 PPLI 资源。
+Link16 组件自行选槽，ProtocolManager 不再用 FixedTDMA 包装它。应用调用 ProtocolManager.start() 开始参与网络；组件从 Unit 本机状态生成 J2.2，并使用本机 PPLI 资源。
 未知类型每类记录一次 error 后忽略，不占槽。J0.0 每个入网机会发送一条项目消息，未实现真实终端的完整入网消息对规则。
+内部已知类型的报文和公共字节发送入口均经过 Link16 的状态检查、资源选择和时隙分配；纯字节入口只读取标签识别类型，不完整解码，槽尾由网络计划决定。
 
 一槽只提交一条完整消息，按 J 字数检查容量，不合包、不跨槽分片。word_capacity 是上限，不表示已生成真实 STD/P2/P4 波形。
 现有 J0.0 两字、J2.2 三字，均在三字资源内；物理持续时间和 SINR 继续由既有无线层计算，RadioSignal/ReceiveSignal 未新增字段。
 
 预约后立即提交带未来 RTI 时间戳的 Interaction，没有槽准备事件或逐槽唤醒。
 reset 停周期任务、清参与者，但不能撤回已提交信号；RTI 预约区间保留，恢复后不重复占槽。
+周期任务统一随状态切换创建和取消：ACTIVE 下发布 PPLI，NTR 另发布 J0.0；离开 ACTIVE 后停止后续生成报文。
 参与者记录来自实际收到的 payload，不查询其他 Unit 真值，不证明双向连通，也不生成 Base 拓扑。
+last_received 使用 Clock.to_monotonic(receive_time) 保存接收事件的单调时刻，超时与 Clock.monotonic_time 比较；网络校时不改变记录年龄。Clock.time 继续用于 TDMA 的网络时刻，当前尚无漂移模型。
 
 严格接收门控尚未实现；动态时隙、时间同步、中继和路由未接入。
 J 系列业务字段仍是有标注的项目定义，不因资源计划改造而成为完整标准格式。
 
-原生入网报文在 Link16 内部按已知类型选槽，在最终发送时刻编码一次，随后提交 ScheduledFrame。
-Context/Manager 不再提供原生 send_frame 回调入口。现有 Heartbeat→J2.2 映射暂未改动；周期发布由协议组件维护，Unit 无须逐次触发。
+原生入网报文在 Link16 内部按已知类型选槽，以最终预约的发射时刻编码时间声明，随后立即提交 ScheduledFrame。PPLI 保留生成报文时的位置采样，不等待发射时刻重新读取位置。
+周期发布由协议组件维护，Unit 无须逐次触发。公共心跳消息与枚举项已删除，PPLI 不再经过应用 Message 编解码。
+组件的 receive 调用 Codec 解码并处理协议行为，按需交付应用消息；不再要求组件实现 decode 到应用 Message 的接口。
 ProtocolManager.send_to 目前只提供发送电台选择，Link16 未实现该选择接口；它不代表已有端到端寻址或多跳转发。
 
 ## 由用户运行的检查
@@ -64,6 +68,7 @@ ProtocolManager.send_to 目前只提供发送电台选择，Link16 未实现该�
 uv run python -m unittest discover -s tests -p 'test_link16_*.py' -v
 uv run python -m unittest discover -s tests -p 'test_tdma.py' -v
 uv run python -m unittest discover -s tests -p 'test_base_*.py' -v
+uv run python -m unittest discover -s tests -p 'test_protocol_clock.py' -v
 ```
 
 本轮只作静态审阅，没有运行测试、仿真或性能测量。

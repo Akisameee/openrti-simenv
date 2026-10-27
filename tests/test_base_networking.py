@@ -2,10 +2,11 @@ import unittest
 from types import SimpleNamespace
 
 from sim_env.common import ProtocolType, Team
-from sim_env.messages import HeartbeatMessage, MessageType, PositionMessage, TopologyLink, TopologyMessage
+from sim_env.messages import MessageType, PositionMessage, TopologyLink, TopologyMessage
 from sim_env.mobility import Pose
 from sim_env.protocols.base import BaseProtocolComponent, BaseState
 from sim_env.protocols.base.topology import TopologyManager
+from sim_env.protocols.base.codec import DiscoveryFrame, decode_frame, encode_discovery
 from sim_env.protocols.common import ReceivedFrame
 from sim_env.protocols.manager import ProtocolManager
 from sim_env.protocols.link16 import Link16NetworkConfig, Link16State
@@ -82,11 +83,29 @@ class BaseNetworkHarness:
     def receive(self, message, from_uid=2):
         self.manager.receive(ReceivedFrame(
             receive_time=self.unit.federate.time, from_uid=from_uid, from_txid=30,
-            receive_uid=1, receive_rxid=20, payload=self.component.encode(message),
+            receive_uid=1, receive_rxid=20, payload=message if isinstance(message, bytes) else self.component.encode(message),
         ))
 
 
 class BaseNetworkingTests(unittest.TestCase):
+    def test_periodic_discovery_reads_current_unit_pose_and_obeys_tdma(self):
+        for tdma in (False, True):
+            with self.subTest(tdma=tdma):
+                harness = BaseNetworkHarness(tdma=tdma)
+                harness.manager.start()
+                self.assertEqual(harness.sent, [])
+                harness.data.pose = Pose.from_lla(120.0, 30.0, 2000.0)
+                harness.unit.federate.time = 0.125
+                harness.scheduler.run_due(0.125)
+                signal, time = harness.sent[0]
+                discovery = decode_frame(signal.payload)
+                self.assertIsInstance(discovery, DiscoveryFrame)
+                self.assertEqual((discovery.from_uid, discovery.lon, discovery.lat, discovery.alt),
+                                 (1, 120.0, 30.0, 2000.0))
+                self.assertEqual(time, 1.0 if tdma else 0.15625)
+                harness.manager.reset()
+                self.assertIsNone(harness.scheduler.next_time)
+
     def test_unit_no_longer_provides_base_networking_entry_points(self):
         for name in ('heartbeat', 'update_topology', 'apply_topology_message', 'send_message_to_uids'):
             self.assertFalse(hasattr(BaseUnit, name), name)
@@ -101,11 +120,11 @@ class BaseNetworkingTests(unittest.TestCase):
         harness.scheduler.run_due(0.0)
         self.assertIs(harness.manager.get_state(ProtocolType.Base), BaseState.ACTIVE)
         self.assertEqual(len(harness.sent), 1)
-        self.assertIsInstance(harness.component.decode(harness.sent[0][0].payload), TopologyMessage)
+        self.assertIsInstance(decode_frame(harness.sent[0][0].payload), TopologyMessage)
         harness.unit.federate.time = 0.125
         harness.scheduler.run_due(0.125)
         self.assertEqual(len(harness.sent), 2)
-        self.assertIsInstance(harness.component.decode(harness.sent[1][0].payload), HeartbeatMessage)
+        self.assertIsInstance(decode_frame(harness.sent[1][0].payload), DiscoveryFrame)
         harness.manager.reset()
         self.assertIs(harness.manager.get_state(ProtocolType.Base), BaseState.STOPPED)
         self.assertIsNone(harness.scheduler.next_time)
@@ -117,9 +136,9 @@ class BaseNetworkingTests(unittest.TestCase):
         harness = BaseNetworkHarness(command=True)
         harness.manager.start()
         delivered = []
-        harness.manager.bind_message(MessageType.Heartbeat, lambda *args: delivered.append(args))
-        harness.receive(HeartbeatMessage(from_uid=2, lon=118.7, lat=25.6, alt=2000))
-        self.assertIn(2, harness.component.topology.heartbeat_positions)
+        harness.manager.bind_message(MessageType.Topology, lambda *args: delivered.append(args))
+        harness.receive(encode_discovery(2, Pose.from_lla(118.7, 25.6, 2000)))
+        self.assertIn(2, harness.component.topology.discovered_positions)
         self.assertEqual(delivered, [])
         position = PositionMessage(from_uid=2, lon=118.7, lat=25.6, alt=2000)
         harness.manager.bind_message(MessageType.AlleyPosition, lambda message, frame: delivered.append(message))
@@ -149,7 +168,7 @@ class BaseNetworkingTests(unittest.TestCase):
         message = PositionMessage(from_uid=1, lon=118.6, lat=25.5, alt=1000)
         harness.manager.send_to(message, [2, 3], 0.03125, protocol_type=ProtocolType.Base)
         self.assertEqual(len(harness.sent), 1)
-        self.assertEqual(harness.component.decode(harness.sent[0][0].payload), message)
+        self.assertEqual(decode_frame(harness.sent[0][0].payload), message)
         harness.receive(TopologyMessage())
         self.assertIs(harness.manager.get_state(ProtocolType.Base), BaseState.ACTIVE)
         self.assertEqual(network.radio_map, {})
@@ -160,7 +179,7 @@ class BaseNetworkingTests(unittest.TestCase):
         harness = BaseNetworkHarness(command=True)
         network = harness.component.topology
         self.assertIsInstance(network, TopologyManager)
-        network.on_receive_heartbeat(HeartbeatMessage(from_uid=2, lon=118.6, lat=25.5, alt=1000))
+        network.record_position(2, Pose.from_lla(118.6, 25.5, 1000))
         message = network.update()
         self.assertEqual(set(network.topology_graph.edges()), {(1, 2)})
         self.assertEqual(message.topology[1][0].to_uid, 2)
@@ -191,25 +210,23 @@ class BaseNetworkingTests(unittest.TestCase):
         self.assertIs(harness.manager.get_state(ProtocolType.Link16), Link16State.WAITING_ENTRY)
         self.assertIsNone(harness.scheduler.next_time)
         with self.assertRaisesRegex(NotImplementedError, 'routing'):
-            harness.manager.send_to(HeartbeatMessage(from_uid=1, lon=0, lat=0, alt=0), [2],
+            harness.manager.send_to(PositionMessage(from_uid=1, lon=0, lat=0, alt=0), [2],
                                     0.03125, protocol_type=ProtocolType.Link16)
 
     def test_base_rejects_traffic_until_started_and_business_until_active(self):
         for tdma in (False, True):
             with self.subTest(tdma=tdma):
                 harness = BaseNetworkHarness(tdma=tdma)
-                heartbeat = HeartbeatMessage(from_uid=1, lon=0, lat=0, alt=0)
                 position = PositionMessage(from_uid=1, lon=0, lat=0, alt=0)
-                for message in (heartbeat, position):
-                    with self.assertRaisesRegex(RuntimeError, 'STOPPED'):
-                        harness.manager.send(message, 10, 0.03125)
+                with self.assertRaisesRegex(RuntimeError, 'STOPPED'):
+                    harness.manager.send(position, 10, 0.03125)
                 harness.manager.start()
                 with self.assertRaisesRegex(RuntimeError, 'ACTIVE'):
                     harness.manager.send(position, 10, 0.03125)
                 with self.assertRaisesRegex(RuntimeError, 'ACTIVE'):
                     harness.manager.send_to(position, [2], 0.03125, protocol_type=ProtocolType.Base)
                 self.assertEqual(harness.sent, [])
-                harness.manager.send(heartbeat, 10, 0.03125)
+                harness.component._publish_discovery()
                 self.assertEqual(len(harness.sent), 1)
                 self.assertEqual(harness.sent[0][1], 1.0 if tdma else 0.03125)
                 harness.receive(TopologyMessage())
@@ -221,13 +238,13 @@ class BaseNetworkingTests(unittest.TestCase):
 
     def test_stopped_base_ignores_received_frames_and_restart_waits_for_topology(self):
         harness = BaseNetworkHarness(command=True)
-        heartbeat = HeartbeatMessage(from_uid=2, lon=0, lat=0, alt=0)
-        harness.receive(heartbeat)
+        discovery = encode_discovery(2, Pose.from_lla(0, 0, 0))
+        harness.receive(discovery)
         harness.receive(TopologyMessage())
-        harness.component.heartbeat()
+        harness.component._publish_discovery()
         harness.component.update_topology()
         self.assertEqual(harness.sent, [])
-        self.assertEqual(harness.component.topology.heartbeat_positions, {})
+        self.assertEqual(harness.component.topology.discovered_positions, {})
         self.assertIs(harness.manager.get_state(ProtocolType.Base), BaseState.STOPPED)
         harness.manager.start()
         harness.receive(TopologyMessage())

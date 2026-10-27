@@ -5,7 +5,7 @@ from math import isfinite
 from typing import Callable
 
 from ...common import ProtocolType
-from ...messages import HeartbeatMessage, Message, MessageType
+from ...messages import Message, MessageType
 from ...runtime.scheduler import EventHandle
 from ..common import ProtocolComponent, ProtocolContext, ReceivedFrame, ScheduledFrame
 from ..packet import FastPacket
@@ -33,7 +33,7 @@ class Link16Participant:
     lon: float
     alt: float
     source_track_number: int
-    last_received: float
+    last_received: float  # ProtocolClock 的单调接收时刻。
 
 
 def _encode_angle(value: float, limit: float, width: int) -> int:
@@ -92,10 +92,6 @@ class Link16ProtocolComponent(ProtocolComponent):
         self.validate()
         if self.context.owner == self.network_config.ntr_uid:
             self._set_state(Link16State.ACTIVE)
-            self._events.append(self.context.call_every(
-                self.tx_resources[1].period, self._publish_entry,
-                start_time=self.context.time, priority=-1,
-            ))
         else:
             self._set_state(Link16State.WAITING_ENTRY)
 
@@ -103,12 +99,17 @@ class Link16ProtocolComponent(ProtocolComponent):
         self._set_state(Link16State.STOPPED)
 
     def _on_state_changed(self, old_state: Enum, new_state: Enum) -> None:
+        for handle in self._events:
+            self.context.cancel(handle)
+        self._events.clear()
         if new_state is Link16State.STOPPED:
-            for handle in self._events:
-                self.context.cancel(handle)
-            self._events.clear()
             self.participants.clear()
         elif new_state is Link16State.ACTIVE:
+            if self.context.owner == self.network_config.ntr_uid:
+                self._events.append(self.context.call_every(
+                    self.tx_resources[1].period, self._publish_entry,
+                    start_time=self.context.time, priority=-1,
+                ))
             self._events.append(self.context.call_every(
                 self._ppli_resource.period, self._publish_ppli,
                 start_time=self.context.time,
@@ -128,7 +129,7 @@ class Link16ProtocolComponent(ProtocolComponent):
                     self.context.owner, self.context.time)
 
     def _encode_initial_entry(self, start_time: float) -> bytes:
-        # 编码器在最终预约时刻调用；所有声明均进入实际 payload。
+        # 用最终预约的发射时刻编码时间声明；所有声明均进入实际 payload。
         ticks = round(self.context.clock.to_local(start_time) * (1 << 32))
         seconds, fraction = divmod(ticks, 1 << 32)
         local_time = self.context.clock.to_local(start_time) - self.network_config.time_origin
@@ -153,37 +154,25 @@ class Link16ProtocolComponent(ProtocolComponent):
             return
         if self.state is not Link16State.ACTIVE:
             return
-        now = self.context.clock.time
+        now = self.context.clock.monotonic_time
         expired = [station for station, record in self.participants.items()
                    if now - record.last_received >= self.network_config.participant_timeout]
         for station in expired:
             del self.participants[station]
             logger.info('[link16] EXPIRE owner=%d track=%d', self.context.owner, station)
-        pose = unit.data.pose
-        self.schedule_message(HeartbeatMessage(
-            from_uid=self.context.owner, lat=pose.lat, lon=pose.lon, alt=pose.alt,
-        ), self.networking_txid, self.context.time + self.context.lookahead)
+        self._schedule_payload(
+            J22AirPPLI, self._encode_air_ppli(), self.networking_txid,
+            self.context.time + self.context.lookahead,
+        )
         logger.debug('[link16] PPLI_TX owner=%d participants=%d',
                      self.context.owner, len(self.participants))
 
-    def validate_send(self, message: Message, txid: int) -> None:
-        super().validate_send(message, txid)
-        if message.message_type in self._message_encoders:
-            if self.state is not Link16State.ACTIVE:
-                raise RuntimeError(f'Link16 business traffic requires ACTIVE, current state is {self.state}')
-            if txid != self.networking_txid:
-                raise ValueError(f'Link16 transmitter {txid} has no configured network resources')
-
-    def schedule_message(
-        self, message: Message, txid: int, start_time: float, slot_end_time: float | None = None,
+    def _schedule_bytes(
+        self, payload: bytes, txid: int, start_time: float, slot_end_time: float | None = None,
     ) -> None:
-        self.validate_send(message, txid)
         if slot_end_time is not None:
             raise ValueError('Link16 slot_end_time is determined by its network resources')
-        payload = self.encode(message)
-        if payload is not None:
-            self._schedule_payload(self._message_encoders[message.message_type][1],
-                                   payload, txid, start_time)
+        self._schedule_payload(Link16Codec.identify_message(payload), payload, txid, start_time)
 
     def _schedule_payload(
         self, message_type: type[FastPacket], payload: bytes | Callable[[float], bytes],
@@ -239,25 +228,11 @@ class Link16ProtocolComponent(ProtocolComponent):
             return
         if self.state is not Link16State.ACTIVE:
             return
-        decoder = self._message_decoders.get(message_type)
-        if decoder is None:
+        if message_type is J22AirPPLI:
+            self._receive_ppli(source, fields['message'], frame.receive_time)
+        else:
             logger.debug('[link16] owner=%d ignoring control message %s',
                          self.context.owner, message_type.__name__)
-            return
-        message = decoder(self, fields['message'])
-        if message is None:
-            return
-        if isinstance(message, HeartbeatMessage):
-            if message.from_uid != self.context.owner:
-                self.participants[message.from_uid] = Link16Participant(
-                    lat=message.lat, lon=message.lon, alt=message.alt,
-                    source_track_number=source,
-                    last_received=self.context.clock.to_local(frame.receive_time),
-                )
-                logger.debug('[link16] PPLI_RX owner=%d track=%d source=%d participants=%d',
-                             self.context.owner, message.from_uid, source, len(self.participants))
-            return
-        self.context.deliver_message(message, frame)
 
     def _receive_entry(self, source: int, fields: dict) -> None:
         if self.state is not Link16State.WAITING_ENTRY or source != self.network_config.ntr_uid:
@@ -272,42 +247,31 @@ class Link16ProtocolComponent(ProtocolComponent):
                     self.context.owner, source, self.context.time)
 
     def encode(self, message: Message) -> bytes | None:
-        encoder = self._message_encoders.get(message.message_type)
-        if encoder is None or not isinstance(message, encoder[0]):
-            if message.message_type not in self._ignored_message_types:
-                logger.error(
-                    '[link16] owner=%d unsupported message type %s; ignoring messages of this type',
-                    self.context.owner, message.message_type.name,
-                )
-                self._ignored_message_types.add(message.message_type)
-            return None
-        # 当前场景约定 UID 直接作为 15 位站号，越界由 Codec 拒绝，不截位。
-        return Link16Codec.encode_message(
-            encoder[1], header={'source_track_number': self.context.owner},
-            message=encoder[2](self, message),
-        )
+        # 业务报文尚未接入；入网和 PPLI 由组件内部生成。
+        if message.message_type not in self._ignored_message_types:
+            logger.error(
+                '[link16] owner=%d unsupported message type %s; ignoring messages of this type',
+                self.context.owner, message.message_type.name,
+            )
+            self._ignored_message_types.add(message.message_type)
+        return None
 
-    def decode(self, payload: bytes) -> Message | None:
-        message_type, fields = Link16Codec.decode_message(payload)
-        decoder = self._message_decoders.get(message_type)
-        if decoder is None:
-            raise ValueError(f'no business decoder registered for {message_type.__name__}')
-        return decoder(self, fields['message'])
-
-    def _encode_air_ppli(self, message: HeartbeatMessage) -> dict:
+    def _encode_air_ppli(self) -> bytes:
+        pose = self.context.unit.data.pose
         maximum = (1 << _ALTITUDE_BITS) - 2 - _ALTITUDE_BIAS
-        if not isfinite(message.alt) or not -_ALTITUDE_BIAS <= message.alt <= maximum:
+        if not isfinite(pose.alt) or not -_ALTITUDE_BIAS <= pose.alt <= maximum:
             raise ValueError(f'altitude must be finite and within [-{_ALTITUDE_BIAS}, {maximum}] metres')
-        return {
-            'initial': {'track_number': message.from_uid},
-            'extension': {
-                'latitude_code': _encode_angle(message.lat, 90, _LATITUDE_BITS),
-                'longitude_code': _encode_angle(message.lon, 180, _LONGITUDE_BITS),
-                'altitude_code': round(message.alt) + _ALTITUDE_BIAS,
-            },
-        }
+        return Link16Codec.encode_message(J22AirPPLI,
+            header={'source_track_number': self.context.owner}, message={
+                'initial': {'track_number': self.context.owner},
+                'extension': {
+                    'latitude_code': _encode_angle(pose.lat, 90, _LATITUDE_BITS),
+                    'longitude_code': _encode_angle(pose.lon, 180, _LONGITUDE_BITS),
+                    'altitude_code': round(pose.alt) + _ALTITUDE_BIAS,
+                },
+            })
 
-    def _decode_air_ppli(self, fields: dict) -> HeartbeatMessage | None:
+    def _receive_ppli(self, source: int, fields: dict, receive_time: float) -> None:
         track_number = fields['initial']['track_number']
         extension = fields['extension']
         lat = _decode_angle(extension['latitude_code'], 90, _LATITUDE_BITS)
@@ -319,15 +283,15 @@ class Link16ProtocolComponent(ProtocolComponent):
                 '[link16] owner=%d ignoring J2.2 with incomplete position: track=%d',
                 self.context.owner, track_number,
             )
-            return None
-        return HeartbeatMessage(from_uid=track_number, lat=lat, lon=lon, alt=alt)
+            return
+        if track_number != self.context.owner:
+            self.participants[track_number] = Link16Participant(
+                lat=lat, lon=lon, alt=alt, source_track_number=source,
+                last_received=self.context.clock.to_monotonic(receive_time),
+            )
+            logger.debug('[link16] PPLI_RX owner=%d track=%d source=%d participants=%d',
+                         self.context.owner, track_number, source, len(self.participants))
 
-    _message_encoders = {
-        MessageType.Heartbeat: (HeartbeatMessage, J22AirPPLI, _encode_air_ppli),
-    }
-    _message_decoders = {
-        J22AirPPLI: _decode_air_ppli,
-    }
     _message_npgs = {
         J00InitialEntry: (1,),
         J22AirPPLI: (5, 6),

@@ -65,9 +65,6 @@ class FixedTDMAProtocolComponent(ProtocolComponent):
     def encode(self, message: Message) -> bytes | None:
         return self.codec.encode(message)
 
-    def decode(self, payload: bytes) -> Message | None:
-        return self.codec.decode(payload)
-
     def start(self) -> None:
         self.codec.start()
 
@@ -104,19 +101,18 @@ class FixedTDMAProtocolComponent(ProtocolComponent):
             )
         return duration
 
-    def schedule_message(
+    def _schedule_bytes(
         self,
-        message: Message,
+        payload: bytes,
         txid: int,
         start_time: float,
         slot_end_time: float | None = None,
     ) -> None:
         """start_time 是 RTI 最早发送时刻；按本地时钟选槽后立即提交。"""
-        self.validate_send(message, txid)
+        if txid not in self.txids:
+            raise ValueError(f'transmitter {txid} is not assigned to {self.protocol_type.name}')
         self._validate_timing(start_time, slot_end_time)
-        payload = self.encode(message)
-        if payload is not None:
-            self._schedule_payload(payload, txid, start_time)
+        self._schedule_payload(payload, txid, start_time)
 
     def _validate_timing(self, start_time: float, slot_end_time: float | None) -> None:
         self.validate()

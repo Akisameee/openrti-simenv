@@ -2,9 +2,10 @@ from types import SimpleNamespace
 from pathlib import Path
 import json
 import unittest
+from unittest.mock import patch
 
 from sim_env.common import ProtocolType
-from sim_env.messages import HeartbeatMessage, MessageType
+from sim_env.messages import MessageType
 from sim_env.protocols.common import ReceivedFrame
 from sim_env.protocols.link16 import Link16NetworkConfig, Link16State
 from sim_env.protocols.link16.codec import Link16Codec
@@ -47,7 +48,7 @@ class NetworkHarness:
             manager.add_receiver(SimpleNamespace(
                 id=uid * 10 + 1, host_uid=uid, protocol_type=ProtocolType.Link16,
             ))
-            manager.bind_message(MessageType.Heartbeat,
+            manager.bind_message(MessageType.AlleyPosition,
                 lambda message, frame, receiver=uid: self.delivered.append((receiver, message)))
             self.units[uid], self.managers[uid] = unit, manager
 
@@ -79,6 +80,20 @@ class NetworkHarness:
 
 
 class Link16NetworkingTests(unittest.TestCase):
+    def test_periodic_ppli_reads_unit_pose_without_application_send(self):
+        harness = NetworkHarness()
+        for manager in harness.managers.values():
+            manager.start()
+        harness.advance(1.25)
+        pose = harness.units[2].data.pose
+        pose.lat, pose.lon, pose.alt = 30.0, 120.0, 2000.0
+        harness.advance(2.75)
+        record = harness.component(1).participants[2]
+        self.assertAlmostEqual(record.lat, 30.0, delta=0.00002)
+        self.assertAlmostEqual(record.lon, 120.0, delta=0.00003)
+        self.assertEqual(record.alt, 2000.0)
+        self.assertEqual(harness.delivered, [])
+
     def test_scene_has_configured_ntrs_and_rejects_a_ntr_from_another_team(self):
         path = Path(__file__).resolve().parents[1] / 'resources/init_envs/offline_link16_41_41.json'
         data = json.loads(path.read_text())
@@ -163,14 +178,12 @@ class Link16NetworkingTests(unittest.TestCase):
         self.assertIs(harness.component(2).state, Link16State.ACTIVE)
         self.assertEqual(len(harness.sent), 1)
 
-    def test_waiting_member_rejects_business_and_ignores_ppli(self):
+    def test_waiting_member_does_not_publish_or_record_ppli(self):
         harness = NetworkHarness()
         manager = harness.managers[2]
         manager.start()
-        heartbeat = HeartbeatMessage(from_uid=1, lat=25.5, lon=118.6, alt=1000)
-        with self.assertRaisesRegex(RuntimeError, 'ACTIVE'):
-            manager.send(heartbeat, 20, 0.03125)
-        payload = harness.component(1).encode(heartbeat)
+        harness.component(2)._publish_ppli()
+        payload = harness.component(1)._encode_air_ppli()
         harness.receive(2, payload, 0.0)
         self.assertEqual(harness.component(2).participants, {})
         self.assertEqual(harness.delivered, [])
@@ -179,8 +192,11 @@ class Link16NetworkingTests(unittest.TestCase):
     def test_participant_identity_and_position_are_decoded_from_ppli(self):
         harness = NetworkHarness()
         harness.managers[1].start()
-        heartbeat = HeartbeatMessage(from_uid=7, lat=25.6, lon=118.7, alt=2000)
-        payload = harness.component(2).encode(heartbeat)
+        pose = harness.units[2].data.pose
+        pose.lat, pose.lon, pose.alt = 25.6, 118.7, 2000
+        _, fields = Link16Codec.decode_message(harness.component(2)._encode_air_ppli())
+        fields['message']['initial']['track_number'] = 7
+        payload = Link16Codec.encode_message(J22AirPPLI, **fields)
         harness.receive(1, payload, 0.0, physical_sender=999)
         record = harness.component(1).participants[7]
         self.assertEqual(record.source_track_number, 2)
@@ -206,6 +222,35 @@ class Link16NetworkingTests(unittest.TestCase):
         harness.advance(7.5)
         self.assertIs(harness.component(2).state, Link16State.ACTIVE)
         self.assertIn(2, harness.component(1).participants)
+
+    def test_participant_timeout_uses_receive_time_despite_clock_corrections(self):
+        for corrected_time in (100.0, -100.0):
+            with self.subTest(corrected_time=corrected_time):
+                harness = NetworkHarness()
+                manager = harness.managers[1]
+                manager.start()
+                manager.clock.set_time(20.0)
+                # 接收事件发生于 0.25，处理于 1.0；超时基准必须仍是接收事件。
+                harness.units[1].federate.time = 1.0
+                harness.receive(1, harness.component(2)._encode_air_ppli(), 0.25)
+                component = harness.component(1)
+                self.assertEqual(component.participants[2].last_received, 0.25)
+                manager.clock.set_time(corrected_time)
+                component._publish_ppli()
+                self.assertIn(2, component.participants)
+                harness.units[1].federate.time = 2.25
+                component._publish_ppli()
+                self.assertNotIn(2, component.participants)
+
+    def test_receive_decodes_once_before_handling_protocol_traffic(self):
+        harness = NetworkHarness()
+        harness.managers[1].start()
+        payload = harness.component(2)._encode_air_ppli()
+        with patch.object(Link16Codec, 'decode_message', wraps=Link16Codec.decode_message) as decode:
+            harness.receive(1, payload, 0.0)
+        decode.assert_called_once_with(payload)
+        self.assertIn(2, harness.component(1).participants)
+        self.assertEqual(harness.delivered, [])
 
     def test_malformed_frame_is_dropped_without_stopping_the_component(self):
         harness = NetworkHarness()

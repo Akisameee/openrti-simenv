@@ -4,10 +4,11 @@ from enum import Enum
 from types import SimpleNamespace
 
 from sim_env.common import ProtocolType, Team
-from sim_env.messages import HeartbeatMessage, PositionMessage
+from sim_env.messages import PositionMessage, TopologyMessage
 from sim_env.protocols.common import ProtocolComponent, ProtocolContext, ReceivedFrame, ScheduledFrame
 from sim_env.protocols.clock import ProtocolClock
 from sim_env.protocols.base import BaseProtocolComponent
+from sim_env.protocols.base.codec import decode_frame
 from sim_env.protocols.manager import ProtocolManager
 from sim_env.runtime.scheduler import LogicalTimeScheduler
 from sim_env.radios import FrequencyBand
@@ -30,6 +31,7 @@ class BaseProtocolTests(unittest.TestCase):
             unit=unit,
             clock=ProtocolClock(lambda: 0.0),
             message_sender=lambda message, txid, time: None,
+            bytes_sender=lambda payload, txid, time: None,
             frame_scheduler=frames.append,
             message_deliverer=lambda message, frame: messages.append(message),
         )
@@ -37,15 +39,15 @@ class BaseProtocolTests(unittest.TestCase):
         component.txids.add(10)
         component.rxids.add(20)
         component.start()
-        heartbeat = HeartbeatMessage(from_uid=1, lon=118.6, lat=25.5, alt=1000.0)
-        component.schedule_message(heartbeat, 10, 0.001)
+        topology = TopologyMessage()
+        component.schedule_message(topology, 10, 0.001)
         self.assertEqual(len(frames), 1)
         self.assertEqual(frames[0].start_time, 0.001)
         self.assertEqual(frames[0].txid, 10)
         self.assertEqual(json.loads(frames[0].payload), {
-            'message_type': 'Heartbeat', 'payload': heartbeat.model_dump(mode='json'),
+            'message_type': 'Topology', 'payload': topology.model_dump(mode='json'),
         })
-        self.assertEqual(component.decode(frames[0].payload), heartbeat)
+        self.assertEqual(decode_frame(frames[0].payload), topology)
         position = PositionMessage(from_uid=1, lon=118.6, lat=25.5, alt=1000.0)
         component.receive(ReceivedFrame(
             receive_time=0.01, from_uid=1, from_txid=10,
@@ -98,8 +100,8 @@ class BaseProtocolTests(unittest.TestCase):
             def encode(self, message):
                 return b''
 
-            def decode(self, payload):
-                return None
+            def receive(self, frame):
+                pass
 
         component = StatefulProtocol()
         self.assertIs(component.state, State.COLD)

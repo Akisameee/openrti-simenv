@@ -733,10 +733,6 @@
                 <name>MessageType</name>
                 <representation>HLAinteger32BE</representation>
                 <enumerator>
-                    <name>Heartbeat</name>
-                    <value>0</value>
-                </enumerator>
-                <enumerator>
                     <name>AlleyPosition</name>
                     <value>1</value>
                 </enumerator>

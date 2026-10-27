@@ -34,6 +34,20 @@ class ProtocolClockTests(unittest.TestCase):
         self.assertEqual(first.time, 2.0)
         self.assertEqual(second.time, 1.0)
 
+    def test_monotonic_time_and_event_timestamps_are_unaffected_by_corrections(self):
+        simulation_time = [5.0]
+        clock = ProtocolClock(lambda: simulation_time[0], offset=0.125)
+        received = clock.to_monotonic(4.0)
+        self.assertEqual(clock.monotonic_time, 5.0)
+        for network_time in (100.0, -100.0):
+            clock.set_time(network_time)
+            self.assertEqual(clock.time, network_time)
+            self.assertEqual(clock.monotonic_time - received, 1.0)
+            self.assertEqual(clock.to_monotonic(4.0), received)
+        simulation_time[0] = 6.0
+        self.assertEqual(clock.monotonic_time - received, 2.0)
+        self.assertEqual(clock.time, -99.0)
+
     def test_nonfinite_offset_or_time_is_rejected(self):
         clock = ProtocolClock(lambda: 1.0)
         for value in (float('nan'), float('inf'), float('-inf')):

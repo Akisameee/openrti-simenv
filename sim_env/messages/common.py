@@ -7,7 +7,6 @@ from sim_env.common import CastType, ProtocolType
 from ..utils import NamedEnumMixin
 
 class MessageType(NamedEnumMixin, HLAIntEnumDataType):
-    Heartbeat = 0
     AlleyPosition = 1
     EnemyPosition = 2
     Task = 3

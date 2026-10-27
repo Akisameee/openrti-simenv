@@ -5,7 +5,6 @@ from scapy.fields import ByteEnumField, IntField, ShortField
 
 
 MESSAGE_TYPES = {
-    0: "Heartbeat",
     1: "AlleyPosition",
     2: "EnemyPosition",
     3: "Task",

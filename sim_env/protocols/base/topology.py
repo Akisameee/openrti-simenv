@@ -8,7 +8,7 @@ import networkx as nx
 from networkx.utils import UnionFind
 
 from ...common import ProtocolType
-from ...messages import HeartbeatMessage, TopologyLink, TopologyMessage
+from ...messages import TopologyLink, TopologyMessage
 from ...mobility import Pose, Position
 from ...radios import FrequencyBand
 from ...units.common import UnitData, UnitType
@@ -31,7 +31,7 @@ class TopologyManager:
         self.active_incident_edges: set[Tuple[int, int]] = set()
         self.max_comm_range = unit.config.max_comm_range
         self.networking_freq_band = unit.team_config.networking_freq_band
-        self.heartbeat_positions: Dict[int, Pose] = {}
+        self.discovered_positions: Dict[int, Pose] = {}
         self.topology_message = TopologyMessage()
         self.topology_graph = nx.Graph(team=unit.data.team.name)
         self._freq_pool_cache: Dict[str, List[FrequencyBand]] = {}
@@ -226,15 +226,13 @@ class TopologyManager:
 
         return mst
 
-    def on_receive_heartbeat(self, heartbeat_message: HeartbeatMessage) -> None:
+    def record_position(self, uid: int, position: Position) -> None:
         if not self.unit.alive or self.unit.data.type != UnitType.Command:
             return
-        unit_data = self.unit.federate.unit_datas.uid_map[heartbeat_message.from_uid]
+        unit_data = self.unit.federate.unit_datas.uid_map[uid]
         if unit_data is None or not unit_data.alive or unit_data.team != self.unit.data.team:
             return
-        self.heartbeat_positions[heartbeat_message.from_uid] = Pose.from_pos(
-            heartbeat_message.to_position()
-        )
+        self.discovered_positions[uid] = Pose.from_pos(position)
 
     def on_receive_topology(self, topology_message: TopologyMessage) -> None:
         self.topology_message = topology_message
@@ -277,11 +275,11 @@ class TopologyManager:
             team=self.unit.data.team,
             alive=True,
         )
-        self.heartbeat_positions[self.unit.data.uid] = self.unit.data.pose.model_copy()
+        self.discovered_positions[self.unit.data.uid] = self.unit.data.pose.model_copy()
 
         known_unit_datas: List[UnitData] = []
         for unit_data in team_unit_datas:
-            pose = self.heartbeat_positions.get(unit_data.uid)
+            pose = self.discovered_positions.get(unit_data.uid)
             if pose is None:
                 continue
             known_unit_data = unit_data.model_copy()

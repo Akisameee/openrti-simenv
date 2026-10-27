@@ -3,11 +3,12 @@ from enum import Enum
 from typing import Iterable, cast
 
 from ...common import ProtocolType
-from ...messages import HeartbeatMessage, Message, MessageType, TopologyMessage
+from ...messages import Message, MessageType, TopologyMessage
+from ...mobility import Position
 from ...runtime.scheduler import EventHandle
 from ...units.common import UnitType
 from ..common import ProtocolComponent, ProtocolContext, ReceivedFrame
-from .codec import decode_message, encode_message
+from .codec import DiscoveryFrame, decode_frame, encode_discovery, encode_message
 from .router import TopologyRouter
 from .topology import TopologyManager
 
@@ -53,7 +54,7 @@ class BaseProtocolComponent(ProtocolComponent):
         slots = max(1, round(interval / unit.config.update_interval))
         phase = self.context.owner % slots * unit.config.update_interval
         self._events.append(self.context.call_every(
-            interval, self.heartbeat, start_time=self.context.time + phase,
+            interval, self._publish_discovery, start_time=self.context.time + phase,
         ))
         if unit.data.type == UnitType.Command:
             self._events.append(self.context.call_every(
@@ -61,16 +62,15 @@ class BaseProtocolComponent(ProtocolComponent):
                 start_time=self.context.time,
             ))
 
-    def heartbeat(self) -> None:
+    def _publish_discovery(self) -> None:
         if self.state is BaseState.STOPPED:
             return
         unit = self.context.unit
-        message = HeartbeatMessage(
-            from_uid=unit.data.uid, lon=unit.data.pose.lon, lat=unit.data.pose.lat, alt=unit.data.pose.alt,
+        self.topology.record_position(unit.data.uid, unit.data.pose)
+        self.context.send_bytes(
+            encode_discovery(unit.data.uid, unit.data.pose), self.topology.networking_txid,
+            self.context.time + self.context.lookahead,
         )
-        self.topology.on_receive_heartbeat(message)
-        self.context.send_message(message, self.topology.networking_txid,
-                                  self.context.time + self.context.lookahead)
 
     def update_topology(self) -> None:
         if self.state is BaseState.STOPPED:
@@ -89,7 +89,7 @@ class BaseProtocolComponent(ProtocolComponent):
         super().validate_send(message, txid)
         if self.state is BaseState.STOPPED:
             raise RuntimeError('Base cannot send while STOPPED')
-        if message.message_type not in (MessageType.Heartbeat, MessageType.Topology):
+        if message.message_type != MessageType.Topology:
             self._require_active()
 
     def route(self, to_uids: Iterable[int]) -> Iterable[int]:
@@ -101,10 +101,12 @@ class BaseProtocolComponent(ProtocolComponent):
             raise ValueError(f'receiver {frame.receive_rxid} is not assigned to {self.protocol_type.name}')
         if self.state is BaseState.STOPPED:
             return
-        message = self.decode(frame.payload)
-        if message.message_type == MessageType.Heartbeat:
-            self.topology.on_receive_heartbeat(cast(HeartbeatMessage, message))
-            logging.debug('接收到心跳: %s', frame)
+        message = decode_frame(frame.payload)
+        if isinstance(message, DiscoveryFrame):
+            self.topology.record_position(
+                message.from_uid, Position.from_lla(message.lon, message.lat, message.alt),
+            )
+            logging.debug('接收到 Base 发现帧: %s', frame)
         elif message.message_type == MessageType.Topology:
             unit = self.context.unit
             sender = unit.federate.unit_datas.uid_map[frame.from_uid]
@@ -118,6 +120,3 @@ class BaseProtocolComponent(ProtocolComponent):
 
     def encode(self, message: Message) -> bytes:
         return encode_message(message)
-
-    def decode(self, payload: bytes) -> Message:
-        return decode_message(payload)

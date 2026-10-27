@@ -52,6 +52,7 @@ class ProtocolManager:
             unit=unit,
             clock=self.clock,
             message_sender=self.send,
+            bytes_sender=self._send_bytes,
             frame_scheduler=self._schedule_frame,
             message_deliverer=self._deliver_message,
         )
@@ -93,6 +94,7 @@ class ProtocolManager:
             component.validate()
 
     def start(self) -> None:
+        """开始本 Unit 的组网；各协议自行维护入网、发现和周期发布。"""
         self.validate()
         for component in self.components.values():
             component.start()
@@ -170,6 +172,9 @@ class ProtocolManager:
         except KeyError as exc:
             raise KeyError(f"Unknown transmitter: {txid}") from exc
         component.schedule_message(message, txid, start_time, slot_end_time)
+
+    def _send_bytes(self, payload: bytes, txid: int, start_time: float) -> None:
+        self.tx_components[txid]._schedule_bytes(payload, txid, start_time)
 
     def receive(self, frame: ReceivedFrame) -> None:
         component = self.rx_components.get(frame.receive_rxid)
