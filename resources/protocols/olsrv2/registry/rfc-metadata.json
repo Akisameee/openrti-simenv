@@ -1,0 +1,208 @@
+[
+  {
+    "id": "RFC2501",
+    "title": "Mobile Ad hoc Networking (MANET): Routing Protocol Performance Issues and Evaluation Considerations",
+    "current-status": "INFORMATIONAL",
+    "publication-status": "INFORMATIONAL",
+    "date": "January 1999"
+  },
+  {
+    "id": "RFC3626",
+    "title": "Optimized Link State Routing Protocol (OLSR)",
+    "current-status": "EXPERIMENTAL",
+    "publication-status": "EXPERIMENTAL",
+    "date": "October 2003"
+  },
+  {
+    "id": "RFC5148",
+    "title": "Jitter Considerations in Mobile Ad Hoc Networks (MANETs)",
+    "current-status": "INFORMATIONAL",
+    "publication-status": "INFORMATIONAL",
+    "date": "February 2008"
+  },
+  {
+    "id": "RFC5444",
+    "title": "Generalized Mobile Ad Hoc Network (MANET) Packet/Message Format",
+    "current-status": "PROPOSED STANDARD",
+    "publication-status": "PROPOSED STANDARD",
+    "date": "February 2009",
+    "updated-by": "RFC7631 RFC8245"
+  },
+  {
+    "id": "RFC5497",
+    "title": "Representing Multi-Value Time in Mobile Ad Hoc Networks (MANETs)",
+    "current-status": "PROPOSED STANDARD",
+    "publication-status": "PROPOSED STANDARD",
+    "date": "March 2009"
+  },
+  {
+    "id": "RFC5498",
+    "title": "IANA Allocations for Mobile Ad Hoc Network (MANET) Protocols",
+    "current-status": "PROPOSED STANDARD",
+    "publication-status": "PROPOSED STANDARD",
+    "date": "March 2009"
+  },
+  {
+    "id": "RFC5889",
+    "title": "IP Addressing Model in Ad Hoc Networks",
+    "current-status": "INFORMATIONAL",
+    "publication-status": "INFORMATIONAL",
+    "date": "September 2010"
+  },
+  {
+    "id": "RFC6130",
+    "title": "Mobile Ad Hoc Network (MANET) Neighborhood Discovery Protocol (NHDP)",
+    "current-status": "PROPOSED STANDARD",
+    "publication-status": "PROPOSED STANDARD",
+    "date": "April 2011",
+    "updated-by": "RFC7183 RFC7188 RFC7466"
+  },
+  {
+    "id": "RFC6621",
+    "title": "Simplified Multicast Forwarding",
+    "current-status": "EXPERIMENTAL",
+    "publication-status": "EXPERIMENTAL",
+    "date": "May 2012"
+  },
+  {
+    "id": "RFC6779",
+    "title": "Definition of Managed Objects for the Neighborhood Discovery Protocol",
+    "current-status": "PROPOSED STANDARD",
+    "publication-status": "PROPOSED STANDARD",
+    "date": "October 2012",
+    "obsoleted-by": "RFC7939"
+  },
+  {
+    "id": "RFC7181",
+    "title": "The Optimized Link State Routing Protocol Version 2",
+    "current-status": "PROPOSED STANDARD",
+    "publication-status": "PROPOSED STANDARD",
+    "date": "April 2014",
+    "updated-by": "RFC7183 RFC7187 RFC7188 RFC7466"
+  },
+  {
+    "id": "RFC7182",
+    "title": "Integrity Check Value and Timestamp TLV Definitions for Mobile Ad Hoc Networks (MANETs)",
+    "current-status": "PROPOSED STANDARD",
+    "publication-status": "PROPOSED STANDARD",
+    "date": "April 2014",
+    "obsoletes": "RFC6622"
+  },
+  {
+    "id": "RFC7183",
+    "title": "Integrity Protection for the Neighborhood Discovery Protocol (NHDP) and Optimized Link State Routing Protocol Version 2 (OLSRv2)",
+    "current-status": "PROPOSED STANDARD",
+    "publication-status": "PROPOSED STANDARD",
+    "date": "April 2014",
+    "updates": "RFC6130 RFC7181"
+  },
+  {
+    "id": "RFC7184",
+    "title": "Definition of Managed Objects for the Optimized Link State Routing Protocol Version 2",
+    "current-status": "PROPOSED STANDARD",
+    "publication-status": "PROPOSED STANDARD",
+    "date": "April 2014"
+  },
+  {
+    "id": "RFC7185",
+    "title": "Link Metrics for the Mobile Ad Hoc Network (MANET) Routing Protocol OLSRv2 - Rationale",
+    "current-status": "INFORMATIONAL",
+    "publication-status": "INFORMATIONAL",
+    "date": "April 2014"
+  },
+  {
+    "id": "RFC7186",
+    "title": "Security Threats for the Neighborhood Discovery Protocol (NHDP)",
+    "current-status": "INFORMATIONAL",
+    "publication-status": "INFORMATIONAL",
+    "date": "April 2014",
+    "updated-by": "RFC7985"
+  },
+  {
+    "id": "RFC7187",
+    "title": "Routing Multipoint Relay Optimization for the Optimized Link State Routing Protocol Version 2 (OLSRv2)",
+    "current-status": "PROPOSED STANDARD",
+    "publication-status": "PROPOSED STANDARD",
+    "date": "April 2014",
+    "updates": "RFC7181"
+  },
+  {
+    "id": "RFC7188",
+    "title": "Optimized Link State Routing Protocol Version 2 (OLSRv2) and MANET Neighborhood Discovery Protocol (NHDP) Extension TLVs",
+    "current-status": "PROPOSED STANDARD",
+    "publication-status": "PROPOSED STANDARD",
+    "date": "April 2014",
+    "updates": "RFC6130 RFC7181",
+    "updated-by": "RFC7722"
+  },
+  {
+    "id": "RFC7466",
+    "title": "An Optimization for the Mobile Ad Hoc Network (MANET) Neighborhood Discovery Protocol (NHDP)",
+    "current-status": "PROPOSED STANDARD",
+    "publication-status": "PROPOSED STANDARD",
+    "date": "March 2015",
+    "updates": "RFC6130 RFC7181"
+  },
+  {
+    "id": "RFC7631",
+    "title": "TLV Naming in the Mobile Ad Hoc Network (MANET) Generalized Packet/Message Format",
+    "current-status": "PROPOSED STANDARD",
+    "publication-status": "PROPOSED STANDARD",
+    "date": "September 2015",
+    "updates": "RFC5444",
+    "updated-by": "RFC7722"
+  },
+  {
+    "id": "RFC7722",
+    "title": "Multi-Topology Extension for the Optimized Link State Routing Protocol Version 2 (OLSRv2)",
+    "current-status": "EXPERIMENTAL",
+    "publication-status": "EXPERIMENTAL",
+    "date": "December 2015",
+    "updates": "RFC7188 RFC7631"
+  },
+  {
+    "id": "RFC7779",
+    "title": "Directional Airtime Metric Based on Packet Sequence Numbers for Optimized Link State Routing Version 2 (OLSRv2)",
+    "current-status": "EXPERIMENTAL",
+    "publication-status": "EXPERIMENTAL",
+    "date": "April 2016"
+  },
+  {
+    "id": "RFC7939",
+    "title": "Definition of Managed Objects for the Neighborhood Discovery Protocol",
+    "current-status": "PROPOSED STANDARD",
+    "publication-status": "PROPOSED STANDARD",
+    "date": "August 2016",
+    "obsoletes": "RFC6779"
+  },
+  {
+    "id": "RFC7985",
+    "title": "Security Threats to Simplified Multicast Forwarding (SMF)",
+    "current-status": "INFORMATIONAL",
+    "publication-status": "INFORMATIONAL",
+    "date": "November 2016",
+    "updates": "RFC7186"
+  },
+  {
+    "id": "RFC8116",
+    "title": "Security Threats to the Optimized Link State Routing Protocol Version 2 (OLSRv2)",
+    "current-status": "INFORMATIONAL",
+    "publication-status": "INFORMATIONAL",
+    "date": "May 2017"
+  },
+  {
+    "id": "RFC8175",
+    "title": "Dynamic Link Exchange Protocol (DLEP)",
+    "current-status": "PROPOSED STANDARD",
+    "publication-status": "PROPOSED STANDARD",
+    "date": "June 2017"
+  },
+  {
+    "id": "RFC8245",
+    "title": "Rules for Designing Protocols Using the Generalized Packet/Message Format from RFC 5444",
+    "current-status": "PROPOSED STANDARD",
+    "publication-status": "PROPOSED STANDARD",
+    "date": "October 2017",
+    "updates": "RFC5444"
+  }
+]

@@ -1,0 +1,488 @@
+[
+  {
+    "path": "rfc/rfc2501.txt",
+    "url": "https://www.rfc-editor.org/rfc/rfc2501.txt",
+    "resolved_url": "https://www.rfc-editor.org/rfc/rfc2501.txt",
+    "retrieved_at_utc": "2026-10-27T06:13:58.159599+00:00",
+    "bytes": 28912,
+    "sha256": "9cf287c75dcfb3d9e0ce7dcb10a7e5cd5455c22af008d6a80e23119a864a306c",
+    "content_type": "text/plain;charset=utf-8",
+    "status": "downloaded"
+  },
+  {
+    "path": "rfc/rfc2501.pdf",
+    "url": "https://www.rfc-editor.org/rfc/pdfrfc/rfc2501.txt.pdf",
+    "status": "failed",
+    "error": "HTTP Error 404: Not Found"
+  },
+  {
+    "path": "rfc/rfc3626.txt",
+    "url": "https://www.rfc-editor.org/rfc/rfc3626.txt",
+    "resolved_url": "https://www.rfc-editor.org/rfc/rfc3626.txt",
+    "retrieved_at_utc": "2026-10-27T06:13:58.377144+00:00",
+    "bytes": 161265,
+    "sha256": "722a7b5838ac29fe71aa48fa91ae619ab1ef8c128a754a84a98d705cefe17580",
+    "content_type": "text/plain;charset=utf-8",
+    "status": "downloaded"
+  },
+  {
+    "path": "rfc/rfc3626.pdf",
+    "url": "https://www.rfc-editor.org/rfc/pdfrfc/rfc3626.txt.pdf",
+    "status": "failed",
+    "error": "HTTP Error 404: Not Found"
+  },
+  {
+    "path": "rfc/rfc5148.txt",
+    "url": "https://www.rfc-editor.org/rfc/rfc5148.txt",
+    "resolved_url": "https://www.rfc-editor.org/rfc/rfc5148.txt",
+    "retrieved_at_utc": "2026-10-27T06:13:58.981930+00:00",
+    "bytes": 26379,
+    "sha256": "d09c66dd0060a5684cb639d2c9fc257ed8cb4d7314fc0182c30d9767b5afd36a",
+    "content_type": "text/plain;charset=utf-8",
+    "status": "downloaded"
+  },
+  {
+    "path": "rfc/rfc5148.pdf",
+    "url": "https://www.rfc-editor.org/rfc/pdfrfc/rfc5148.txt.pdf",
+    "status": "failed",
+    "error": "HTTP Error 404: Not Found"
+  },
+  {
+    "path": "rfc/rfc5444.txt",
+    "url": "https://www.rfc-editor.org/rfc/rfc5444.txt",
+    "resolved_url": "https://www.rfc-editor.org/rfc/rfc5444.txt",
+    "retrieved_at_utc": "2026-10-27T06:14:00.180069+00:00",
+    "bytes": 139048,
+    "sha256": "07097bf766b0197c4b8f110bba3cd90d3d8319a8869f0f1a9ccafc15b73639cd",
+    "content_type": "text/plain;charset=utf-8",
+    "status": "downloaded"
+  },
+  {
+    "path": "rfc/rfc5444.pdf",
+    "url": "https://www.rfc-editor.org/rfc/pdfrfc/rfc5444.txt.pdf",
+    "status": "failed",
+    "error": "HTTP Error 404: Not Found"
+  },
+  {
+    "path": "rfc/rfc5497.txt",
+    "url": "https://www.rfc-editor.org/rfc/rfc5497.txt",
+    "resolved_url": "https://www.rfc-editor.org/rfc/rfc5497.txt",
+    "retrieved_at_utc": "2026-10-27T06:14:12.379289+00:00",
+    "bytes": 30653,
+    "sha256": "5c4d63d8029095106a7f2dba09531287688efeb2623e341231f5510b779d52c6",
+    "content_type": "text/plain;charset=utf-8",
+    "status": "downloaded"
+  },
+  {
+    "path": "rfc/rfc5497.pdf",
+    "url": "https://www.rfc-editor.org/rfc/pdfrfc/rfc5497.txt.pdf",
+    "status": "failed",
+    "error": "HTTP Error 404: Not Found"
+  },
+  {
+    "path": "rfc/rfc5498.txt",
+    "url": "https://www.rfc-editor.org/rfc/rfc5498.txt",
+    "resolved_url": "https://www.rfc-editor.org/rfc/rfc5498.txt",
+    "retrieved_at_utc": "2026-10-27T06:14:13.073945+00:00",
+    "bytes": 8399,
+    "sha256": "ea26e9dde204a4a9e17f11103d9cc31daf2181d6f4e8616a72a91ab5fecda69f",
+    "content_type": "text/plain;charset=utf-8",
+    "status": "downloaded"
+  },
+  {
+    "path": "rfc/rfc5498.pdf",
+    "url": "https://www.rfc-editor.org/rfc/pdfrfc/rfc5498.txt.pdf",
+    "status": "failed",
+    "error": "HTTP Error 404: Not Found"
+  },
+  {
+    "path": "rfc/rfc6130.txt",
+    "url": "https://www.rfc-editor.org/rfc/rfc6130.txt",
+    "resolved_url": "https://www.rfc-editor.org/rfc/rfc6130.txt",
+    "retrieved_at_utc": "2026-10-27T06:14:14.063808+00:00",
+    "bytes": 190678,
+    "sha256": "7555e7aaafdccd36088082e798ab87deda5fa772e72b287979788165246c473a",
+    "content_type": "text/plain;charset=utf-8",
+    "status": "downloaded"
+  },
+  {
+    "path": "rfc/rfc6130.pdf",
+    "url": "https://www.rfc-editor.org/rfc/pdfrfc/rfc6130.txt.pdf",
+    "status": "failed",
+    "error": "HTTP Error 404: Not Found"
+  },
+  {
+    "path": "rfc/rfc6621.txt",
+    "url": "https://www.rfc-editor.org/rfc/rfc6621.txt",
+    "resolved_url": "https://www.rfc-editor.org/rfc/rfc6621.txt",
+    "retrieved_at_utc": "2026-10-27T06:14:15.147062+00:00",
+    "bytes": 139674,
+    "sha256": "4003c4d49bbd1b450701e24c13f4a1ddbf8834afb249dd96ee5f9f18d64ee4d4",
+    "content_type": "text/plain;charset=utf-8",
+    "status": "downloaded"
+  },
+  {
+    "path": "rfc/rfc6621.pdf",
+    "url": "https://www.rfc-editor.org/rfc/pdfrfc/rfc6621.txt.pdf",
+    "status": "failed",
+    "error": "HTTP Error 404: Not Found"
+  },
+  {
+    "path": "rfc/rfc7181.txt",
+    "url": "https://www.rfc-editor.org/rfc/rfc7181.txt",
+    "resolved_url": "https://www.rfc-editor.org/rfc/rfc7181.txt",
+    "retrieved_at_utc": "2026-10-27T06:14:26.880067+00:00",
+    "bytes": 253538,
+    "sha256": "a5eaa55facce5496a0aabf1dc583fc69d831b93c95bba56114922ebd40a197fc",
+    "content_type": "text/plain;charset=utf-8",
+    "status": "downloaded"
+  },
+  {
+    "path": "rfc/rfc7181.pdf",
+    "url": "https://www.rfc-editor.org/rfc/pdfrfc/rfc7181.txt.pdf",
+    "status": "failed",
+    "error": "HTTP Error 404: Not Found"
+  },
+  {
+    "path": "rfc/rfc7182.txt",
+    "url": "https://www.rfc-editor.org/rfc/rfc7182.txt",
+    "resolved_url": "https://www.rfc-editor.org/rfc/rfc7182.txt",
+    "retrieved_at_utc": "2026-10-27T06:14:28.055321+00:00",
+    "bytes": 68671,
+    "sha256": "94cb491c5f0388658f14ee8c853fab8aba9304e1ae520e8c154928d33409ccc3",
+    "content_type": "text/plain;charset=utf-8",
+    "status": "downloaded"
+  },
+  {
+    "path": "rfc/rfc7182.pdf",
+    "url": "https://www.rfc-editor.org/rfc/pdfrfc/rfc7182.txt.pdf",
+    "status": "failed",
+    "error": "HTTP Error 404: Not Found"
+  },
+  {
+    "path": "rfc/rfc7183.txt",
+    "url": "https://www.rfc-editor.org/rfc/rfc7183.txt",
+    "resolved_url": "https://www.rfc-editor.org/rfc/rfc7183.txt",
+    "retrieved_at_utc": "2026-10-27T06:14:30.108158+00:00",
+    "bytes": 32730,
+    "sha256": "8279d878ba11726d4b1fd9ff770a2d1ca70234568b8764d20da6f80cd8761534",
+    "content_type": "text/plain;charset=utf-8",
+    "status": "downloaded"
+  },
+  {
+    "path": "rfc/rfc7183.pdf",
+    "url": "https://www.rfc-editor.org/rfc/pdfrfc/rfc7183.txt.pdf",
+    "status": "failed",
+    "error": "HTTP Error 404: Not Found"
+  },
+  {
+    "path": "rfc/rfc7184.txt",
+    "url": "https://www.rfc-editor.org/rfc/rfc7184.txt",
+    "resolved_url": "https://www.rfc-editor.org/rfc/rfc7184.txt",
+    "retrieved_at_utc": "2026-10-27T06:14:31.252517+00:00",
+    "bytes": 175224,
+    "sha256": "c7e0f5009634eed9506182105671b1ac3f098eeaffc0a2da0a8602af7585a4c8",
+    "content_type": "text/plain;charset=utf-8",
+    "status": "downloaded"
+  },
+  {
+    "path": "rfc/rfc7184.pdf",
+    "url": "https://www.rfc-editor.org/rfc/pdfrfc/rfc7184.txt.pdf",
+    "status": "failed",
+    "error": "HTTP Error 404: Not Found"
+  },
+  {
+    "path": "rfc/rfc7185.txt",
+    "url": "https://www.rfc-editor.org/rfc/rfc7185.txt",
+    "resolved_url": "https://www.rfc-editor.org/rfc/rfc7185.txt",
+    "retrieved_at_utc": "2026-10-27T06:14:41.765430+00:00",
+    "bytes": 59906,
+    "sha256": "05068da03ba8593d5a267f1e173a080551c6b1092ac330bf61e0d565793c6146",
+    "content_type": "text/plain;charset=utf-8",
+    "status": "downloaded"
+  },
+  {
+    "path": "rfc/rfc7185.pdf",
+    "url": "https://www.rfc-editor.org/rfc/pdfrfc/rfc7185.txt.pdf",
+    "status": "failed",
+    "error": "HTTP Error 404: Not Found"
+  },
+  {
+    "path": "rfc/rfc7186.txt",
+    "url": "https://www.rfc-editor.org/rfc/rfc7186.txt",
+    "resolved_url": "https://www.rfc-editor.org/rfc/rfc7186.txt",
+    "retrieved_at_utc": "2026-10-27T06:14:43.430925+00:00",
+    "bytes": 45763,
+    "sha256": "8779bdb2714ce4e0e5497cab19df3b18fb9bb3dbd6209a466568c7a6275b0893",
+    "content_type": "text/plain;charset=utf-8",
+    "status": "downloaded"
+  },
+  {
+    "path": "rfc/rfc7186.pdf",
+    "url": "https://www.rfc-editor.org/rfc/pdfrfc/rfc7186.txt.pdf",
+    "status": "failed",
+    "error": "HTTP Error 404: Not Found"
+  },
+  {
+    "path": "rfc/rfc7187.txt",
+    "url": "https://www.rfc-editor.org/rfc/rfc7187.txt",
+    "resolved_url": "https://www.rfc-editor.org/rfc/rfc7187.txt",
+    "retrieved_at_utc": "2026-10-27T06:14:45.286018+00:00",
+    "bytes": 9341,
+    "sha256": "9b9b16cbd310432bd512a13d9919a5b3d5a815dd749ce90c1b88a73d95098264",
+    "content_type": "text/plain;charset=utf-8",
+    "status": "downloaded"
+  },
+  {
+    "path": "rfc/rfc7187.pdf",
+    "url": "https://www.rfc-editor.org/rfc/pdfrfc/rfc7187.txt.pdf",
+    "status": "failed",
+    "error": "HTTP Error 404: Not Found"
+  },
+  {
+    "path": "rfc/rfc7188.txt",
+    "url": "https://www.rfc-editor.org/rfc/rfc7188.txt",
+    "resolved_url": "https://www.rfc-editor.org/rfc/rfc7188.txt",
+    "retrieved_at_utc": "2026-10-27T06:14:46.456217+00:00",
+    "bytes": 36174,
+    "sha256": "d2f5239548f6b2b1c03d70f594029a39d3e105b5177f696666d492815f79b97e",
+    "content_type": "text/plain;charset=utf-8",
+    "status": "downloaded"
+  },
+  {
+    "path": "rfc/rfc7188.pdf",
+    "url": "https://www.rfc-editor.org/rfc/pdfrfc/rfc7188.txt.pdf",
+    "status": "failed",
+    "error": "HTTP Error 404: Not Found"
+  },
+  {
+    "path": "rfc/rfc7466.txt",
+    "url": "https://www.rfc-editor.org/rfc/rfc7466.txt",
+    "resolved_url": "https://www.rfc-editor.org/rfc/rfc7466.txt",
+    "retrieved_at_utc": "2026-10-27T06:14:57.679511+00:00",
+    "bytes": 17949,
+    "sha256": "b6375b33eaf5642a1448ed0e176e9d87b65a38e47ee9b979944e628db97e945e",
+    "content_type": "text/plain;charset=utf-8",
+    "status": "downloaded"
+  },
+  {
+    "path": "rfc/rfc7466.pdf",
+    "url": "https://www.rfc-editor.org/rfc/pdfrfc/rfc7466.txt.pdf",
+    "status": "failed",
+    "error": "HTTP Error 404: Not Found"
+  },
+  {
+    "path": "rfc/rfc7631.txt",
+    "url": "https://www.rfc-editor.org/rfc/rfc7631.txt",
+    "resolved_url": "https://www.rfc-editor.org/rfc/rfc7631.txt",
+    "retrieved_at_utc": "2026-10-27T06:14:58.752787+00:00",
+    "bytes": 34376,
+    "sha256": "496a7477965e4ca85797878fb3b9dbcb43965a48d777457fe07394fc9c68b153",
+    "content_type": "text/plain;charset=utf-8",
+    "status": "downloaded"
+  },
+  {
+    "path": "rfc/rfc7631.pdf",
+    "url": "https://www.rfc-editor.org/rfc/pdfrfc/rfc7631.txt.pdf",
+    "status": "failed",
+    "error": "HTTP Error 404: Not Found"
+  },
+  {
+    "path": "rfc/rfc7722.txt",
+    "url": "https://www.rfc-editor.org/rfc/rfc7722.txt",
+    "resolved_url": "https://www.rfc-editor.org/rfc/rfc7722.txt",
+    "retrieved_at_utc": "2026-10-27T06:15:01.047096+00:00",
+    "bytes": 52375,
+    "sha256": "bb7318471c8209aa42fb6ba9aec5f30ab76781ae7ae9a93968807792c3f62e0c",
+    "content_type": "text/plain;charset=utf-8",
+    "status": "downloaded"
+  },
+  {
+    "path": "rfc/rfc7722.pdf",
+    "url": "https://www.rfc-editor.org/rfc/pdfrfc/rfc7722.txt.pdf",
+    "status": "failed",
+    "error": "HTTP Error 404: Not Found"
+  },
+  {
+    "path": "rfc/rfc7779.txt",
+    "url": "https://www.rfc-editor.org/rfc/rfc7779.txt",
+    "resolved_url": "https://www.rfc-editor.org/rfc/rfc7779.txt",
+    "retrieved_at_utc": "2026-10-27T06:15:02.029513+00:00",
+    "bytes": 43953,
+    "sha256": "055d0d84633fbe88f7105d1cf2320ac3f6b083cd672f7e60ce66c61a029632a9",
+    "content_type": "text/plain;charset=utf-8",
+    "status": "downloaded"
+  },
+  {
+    "path": "rfc/rfc7779.pdf",
+    "url": "https://www.rfc-editor.org/rfc/pdfrfc/rfc7779.txt.pdf",
+    "status": "failed",
+    "error": "HTTP Error 404: Not Found"
+  },
+  {
+    "path": "rfc/rfc8116.txt",
+    "url": "https://www.rfc-editor.org/rfc/rfc8116.txt",
+    "resolved_url": "https://www.rfc-editor.org/rfc/rfc8116.txt",
+    "retrieved_at_utc": "2026-10-27T06:15:12.583713+00:00",
+    "bytes": 59118,
+    "sha256": "cd2dc3ccb7b22f1335370e4b68b00ff24fa4fa5ed3e11ab640090608a86608e3",
+    "content_type": "text/plain;charset=utf-8",
+    "status": "downloaded"
+  },
+  {
+    "path": "rfc/rfc8116.pdf",
+    "url": "https://www.rfc-editor.org/rfc/pdfrfc/rfc8116.txt.pdf",
+    "status": "failed",
+    "error": "HTTP Error 404: Not Found"
+  },
+  {
+    "path": "rfc/rfc8175.txt",
+    "url": "https://www.rfc-editor.org/rfc/rfc8175.txt",
+    "resolved_url": "https://www.rfc-editor.org/rfc/rfc8175.txt",
+    "retrieved_at_utc": "2026-10-27T06:15:14.699171+00:00",
+    "bytes": 177898,
+    "sha256": "dba14928eed98e1d292f6bba6b399784d32c8ee4e80d1e5ceb12624fb4011081",
+    "content_type": "text/plain;charset=utf-8",
+    "status": "downloaded"
+  },
+  {
+    "path": "rfc/rfc8175.pdf",
+    "url": "https://www.rfc-editor.org/rfc/pdfrfc/rfc8175.txt.pdf",
+    "status": "failed",
+    "error": "HTTP Error 404: Not Found"
+  },
+  {
+    "path": "rfc/rfc8245.txt",
+    "url": "https://www.rfc-editor.org/rfc/rfc8245.txt",
+    "resolved_url": "https://www.rfc-editor.org/rfc/rfc8245.txt",
+    "retrieved_at_utc": "2026-10-27T06:15:16.097717+00:00",
+    "bytes": 66723,
+    "sha256": "ddaee8ad076d2e01719013c92dcf31063d34ea84a709c914ea21d75647f3e2ea",
+    "content_type": "text/plain;charset=utf-8",
+    "status": "downloaded"
+  },
+  {
+    "path": "rfc/rfc8245.pdf",
+    "url": "https://www.rfc-editor.org/rfc/pdfrfc/rfc8245.txt.pdf",
+    "status": "failed",
+    "error": "HTTP Error 404: Not Found"
+  },
+  {
+    "path": "registry/manet-parameters.xml",
+    "url": "https://www.iana.org/assignments/manet-parameters/manet-parameters.xml",
+    "resolved_url": "https://www.iana.org/assignments/manet-parameters/manet-parameters.xml",
+    "retrieved_at_utc": "2026-10-27T06:15:17.295422+00:00",
+    "bytes": 46790,
+    "sha256": "26ad328098e12baa9c387217b6c31b020952110087e078a9bace728ba784b10c",
+    "content_type": "application/xml",
+    "status": "downloaded"
+  },
+  {
+    "path": "registry/rfc-metadata.json",
+    "url": "https://www.rfc-editor.org/rfc/rfc-index.xml",
+    "resolved_url": "https://www.rfc-editor.org/rfc-index.xml",
+    "retrieved_at_utc": "2026-10-27T06:15:21.183428+00:00",
+    "bytes": 6871,
+    "sha256": "e00efe944be8828b3f8a9dbb41ebd23c5132eb16f65277983a2ff67649dabf84",
+    "content_type": "application/xml;charset=utf-8",
+    "status": "downloaded-and-filtered",
+    "source_sha256": "21a3e7b483d90a83e24d39fc222300598579f6e1128487058c28a0f2a40ba2af",
+    "source_bytes": 13736665,
+    "transformation": "Selected document metadata extracted from the official RFC index; unrelated RFC entries omitted."
+  },
+  {
+    "path": "implementations/oonf-commit.json",
+    "url": "https://api.github.com/repos/OLSR/OONF/commits/master",
+    "resolved_url": "https://api.github.com/repos/OLSR/OONF/commits/master",
+    "retrieved_at_utc": "2026-10-27T06:15:22.036125+00:00",
+    "bytes": 7106,
+    "sha256": "94a2a818a53e9d15a6d4f57dd1a8b2243c92cc1e530bee87fe96266a7a514cfa",
+    "content_type": "application/json; charset=utf-8",
+    "status": "downloaded"
+  },
+  {
+    "path": "references/nrl-olsr.html",
+    "url": "https://www.nrl.navy.mil/Our-Work/Areas-of-Research/Information-Technology/NCS/OLSR/",
+    "status": "failed",
+    "error": "HTTP Error 403: Forbidden"
+  },
+  {
+    "path": "references/nrl-smf.html",
+    "url": "https://www.nrl.navy.mil/Our-Work/Areas-of-Research/Information-Technology/NCS/SMF/",
+    "status": "failed",
+    "error": "HTTP Error 403: Forbidden"
+  },
+  {
+    "path": "implementations/oonf-477e716110ee210f9ce03a75ecacd55a06fd600f.tar.gz",
+    "url": "https://codeload.github.com/OLSR/OONF/tar.gz/477e716110ee210f9ce03a75ecacd55a06fd600f",
+    "resolved_url": "https://codeload.github.com/OLSR/OONF/tar.gz/477e716110ee210f9ce03a75ecacd55a06fd600f",
+    "retrieved_at_utc": "2026-10-27T06:15:42.454577+00:00",
+    "bytes": 922230,
+    "sha256": "93c35f66c1853d35afb2506c6e8d2608f7e806bda4c462405a2875d5a813143d",
+    "content_type": "application/x-gzip",
+    "status": "downloaded"
+  },
+  {
+    "path": "implementations/oonf-README.md",
+    "url": "https://raw.githubusercontent.com/OLSR/OONF/477e716110ee210f9ce03a75ecacd55a06fd600f/README.md",
+    "resolved_url": "https://raw.githubusercontent.com/OLSR/OONF/477e716110ee210f9ce03a75ecacd55a06fd600f/README.md",
+    "retrieved_at_utc": "2026-10-27T06:15:43.118964+00:00",
+    "bytes": 1843,
+    "sha256": "63dc4e7a4d96ed0bd192937865dd2e0e40b8add91882bc3a64c7ea8252f773a4",
+    "content_type": "text/plain; charset=utf-8",
+    "status": "downloaded"
+  },
+  {
+    "path": "implementations/oonf-LICENSE",
+    "url": "https://raw.githubusercontent.com/OLSR/OONF/477e716110ee210f9ce03a75ecacd55a06fd600f/LICENSE",
+    "resolved_url": "https://raw.githubusercontent.com/OLSR/OONF/477e716110ee210f9ce03a75ecacd55a06fd600f/LICENSE",
+    "retrieved_at_utc": "2026-10-27T06:15:43.848979+00:00",
+    "bytes": 1750,
+    "sha256": "0d77f73d23a4fabcda9d32429ba28040f1259fe2575dbd9b21be16906ea83e9d",
+    "content_type": "text/plain; charset=utf-8",
+    "status": "downloaded"
+  },
+  {
+    "path": "rfc/rfc5889.txt",
+    "url": "https://www.rfc-editor.org/rfc/rfc5889.txt",
+    "status": "downloaded",
+    "bytes": 14918,
+    "sha256": "f52246fdefa1f4222109ca017a9e992930739835718a48b54616769e51096f26",
+    "retrieved_at_utc": "2026-10-27T06:16:56.773207+00:00"
+  },
+  {
+    "path": "rfc/rfc6779.txt",
+    "url": "https://www.rfc-editor.org/rfc/rfc6779.txt",
+    "status": "downloaded",
+    "bytes": 131403,
+    "sha256": "288bfe1d522bcf675c7b31384b7f05fa005f72b64c2a499e8659ebc21d2fae34",
+    "retrieved_at_utc": "2026-10-27T06:16:57.073106+00:00"
+  },
+  {
+    "path": "rfc/rfc7939.txt",
+    "url": "https://www.rfc-editor.org/rfc/rfc7939.txt",
+    "status": "downloaded",
+    "bytes": 140619,
+    "sha256": "60c166f2734782df0b44d9db2f03785715d7baf5a39713612497dc46e6a17e83",
+    "retrieved_at_utc": "2026-10-27T06:16:57.205128+00:00"
+  },
+  {
+    "path": "rfc/rfc7985.txt",
+    "url": "https://www.rfc-editor.org/rfc/rfc7985.txt",
+    "status": "downloaded",
+    "bytes": 35822,
+    "sha256": "0a5c7a6c9222cb52d3746f18cb861af682a4700b67618b823e6e6af875ff172d",
+    "retrieved_at_utc": "2026-10-27T06:16:57.621115+00:00"
+  },
+  {
+    "path": "registry/errata.json",
+    "url": "https://www.rfc-editor.org/errata.json",
+    "status": "downloaded-and-filtered",
+    "bytes": 44204,
+    "sha256": "47f85ac8876a4579d233a08225dc4d6c49831bed34cfe92279cbcfa281c46072",
+    "retrieved_at_utc": "2026-10-27T06:17:01.937489+00:00",
+    "source_sha256": "23fe2627c26acf3fe70087763fefce39ec9cb5cdfaaaf51977742e844929762c",
+    "source_bytes": 11775016,
+    "transformation": "Selected errata whose doc-id matches collected RFCs; original entries preserved."
+  }
+]
