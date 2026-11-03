@@ -10,6 +10,7 @@ from .clock import ProtocolClock
 from .common import ProtocolComponent, ProtocolContext, ReceivedFrame, ScheduledFrame
 from .base import BaseProtocolComponent
 from .link16 import Link16ProtocolComponent
+from .olsrv2.component import OLSRv2ProtocolComponent
 from .tdma import FixedTDMAProtocolComponent
 
 if TYPE_CHECKING:
@@ -25,6 +26,7 @@ class ProtocolManager:
     component_factories: ClassVar[dict[ProtocolType, ComponentFactory]] = {
         ProtocolType.Base: BaseProtocolComponent,
         ProtocolType.Link16: Link16ProtocolComponent,
+        ProtocolType.OLSRv2: OLSRv2ProtocolComponent,
     }
 
     def __init__(
@@ -55,6 +57,7 @@ class ProtocolManager:
             bytes_sender=self._send_bytes,
             frame_scheduler=self._schedule_frame,
             message_deliverer=self._deliver_message,
+            transmit_duration=self._transmit_duration,
         )
 
     @classmethod
@@ -119,6 +122,8 @@ class ProtocolManager:
             schedule = self.unit.team_config.tdma.get(protocol_type)
             if protocol_type == ProtocolType.Link16 and schedule is not None:
                 raise ValueError('Link16 uses link16.resources instead of a generic TDMA schedule')
+            if protocol_type == ProtocolType.OLSRv2 and schedule is not None:
+                raise ValueError('OLSRv2 control timing does not support generic TDMA')
             component = factory(protocol_type, self.context)
             if schedule is not None:
                 component = FixedTDMAProtocolComponent(

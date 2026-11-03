@@ -7,9 +7,9 @@ from .information import (
     IPAddress, LinkStatus, OLSRv2LinkTuple, OLSRv2NeighborTuple, OLSRv2TwoHopTuple,
 )
 from .mpr import flooding_graph, routing_graph, select_mprs
-from .nhdp import NHDP, AddressTLV, _Hello, _overlap
+from .nhdp import NHDP, _Hello, _overlap
 from .wire import (
-    TLV, OLSRMessageTLV, OLSRAddressTLV, MetricKind,
+    TLV, AddressTLV, OLSRMessageTLV, OLSRAddressTLV, MetricKind,
     MPRWillingValue, MPRValue, LinkMetricValue, encode_metric, decode_metric,
 )
 

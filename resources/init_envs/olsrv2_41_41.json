@@ -1,0 +1,5497 @@
+{
+    "n_mobility_federate": 1,
+    "n_unit_federate": 1,
+    "n_transmit_federate": 1,
+    "n_topology_federate": 1,
+    "time": 0.0,
+    "max_run_time": 10000.0,
+    "lookahead": 0.001,
+    "log_level": 20,
+    "random_seed": 42,
+    "speed_limit": null,
+    "team_configs": {
+        "Red": {
+            "networking_freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "freq_ranges": [
+                {
+                    "name": "OLSRV2_RED",
+                    "freq_min": 29650000,
+                    "freq_max": 29750000,
+                    "protocol_type": "OLSRv2",
+                    "split_interval": 100000,
+                    "n_split": 1
+                }
+            ],
+            "olsrv2": {
+                "nodes": {
+                    "0": {
+                        "originator": "10.1.0.1",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 0,
+                                "rxid": 0,
+                                "addresses": [
+                                    "10.1.0.1"
+                                ],
+                                "source_address": "10.1.0.1",
+                                "mac": "02:00:01:00:00:01"
+                            }
+                        }
+                    },
+                    "1": {
+                        "originator": "10.1.0.2",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 1,
+                                "rxid": 1,
+                                "addresses": [
+                                    "10.1.0.2"
+                                ],
+                                "source_address": "10.1.0.2",
+                                "mac": "02:00:01:00:00:02"
+                            }
+                        }
+                    },
+                    "2": {
+                        "originator": "10.1.0.3",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 2,
+                                "rxid": 2,
+                                "addresses": [
+                                    "10.1.0.3"
+                                ],
+                                "source_address": "10.1.0.3",
+                                "mac": "02:00:01:00:00:03"
+                            }
+                        }
+                    },
+                    "3": {
+                        "originator": "10.1.0.4",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 3,
+                                "rxid": 3,
+                                "addresses": [
+                                    "10.1.0.4"
+                                ],
+                                "source_address": "10.1.0.4",
+                                "mac": "02:00:01:00:00:04"
+                            }
+                        }
+                    },
+                    "4": {
+                        "originator": "10.1.0.5",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 4,
+                                "rxid": 4,
+                                "addresses": [
+                                    "10.1.0.5"
+                                ],
+                                "source_address": "10.1.0.5",
+                                "mac": "02:00:01:00:00:05"
+                            }
+                        }
+                    },
+                    "5": {
+                        "originator": "10.1.0.6",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 5,
+                                "rxid": 5,
+                                "addresses": [
+                                    "10.1.0.6"
+                                ],
+                                "source_address": "10.1.0.6",
+                                "mac": "02:00:01:00:00:06"
+                            }
+                        }
+                    },
+                    "6": {
+                        "originator": "10.1.0.7",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 6,
+                                "rxid": 6,
+                                "addresses": [
+                                    "10.1.0.7"
+                                ],
+                                "source_address": "10.1.0.7",
+                                "mac": "02:00:01:00:00:07"
+                            }
+                        }
+                    },
+                    "7": {
+                        "originator": "10.1.0.8",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 7,
+                                "rxid": 7,
+                                "addresses": [
+                                    "10.1.0.8"
+                                ],
+                                "source_address": "10.1.0.8",
+                                "mac": "02:00:01:00:00:08"
+                            }
+                        }
+                    },
+                    "8": {
+                        "originator": "10.1.0.9",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 8,
+                                "rxid": 8,
+                                "addresses": [
+                                    "10.1.0.9"
+                                ],
+                                "source_address": "10.1.0.9",
+                                "mac": "02:00:01:00:00:09"
+                            }
+                        }
+                    },
+                    "9": {
+                        "originator": "10.1.0.10",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 9,
+                                "rxid": 9,
+                                "addresses": [
+                                    "10.1.0.10"
+                                ],
+                                "source_address": "10.1.0.10",
+                                "mac": "02:00:01:00:00:0a"
+                            }
+                        }
+                    },
+                    "10": {
+                        "originator": "10.1.0.11",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 10,
+                                "rxid": 10,
+                                "addresses": [
+                                    "10.1.0.11"
+                                ],
+                                "source_address": "10.1.0.11",
+                                "mac": "02:00:01:00:00:0b"
+                            }
+                        }
+                    },
+                    "11": {
+                        "originator": "10.1.0.12",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 11,
+                                "rxid": 11,
+                                "addresses": [
+                                    "10.1.0.12"
+                                ],
+                                "source_address": "10.1.0.12",
+                                "mac": "02:00:01:00:00:0c"
+                            }
+                        }
+                    },
+                    "12": {
+                        "originator": "10.1.0.13",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 12,
+                                "rxid": 12,
+                                "addresses": [
+                                    "10.1.0.13"
+                                ],
+                                "source_address": "10.1.0.13",
+                                "mac": "02:00:01:00:00:0d"
+                            }
+                        }
+                    },
+                    "13": {
+                        "originator": "10.1.0.14",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 13,
+                                "rxid": 13,
+                                "addresses": [
+                                    "10.1.0.14"
+                                ],
+                                "source_address": "10.1.0.14",
+                                "mac": "02:00:01:00:00:0e"
+                            }
+                        }
+                    },
+                    "14": {
+                        "originator": "10.1.0.15",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 14,
+                                "rxid": 14,
+                                "addresses": [
+                                    "10.1.0.15"
+                                ],
+                                "source_address": "10.1.0.15",
+                                "mac": "02:00:01:00:00:0f"
+                            }
+                        }
+                    },
+                    "15": {
+                        "originator": "10.1.0.16",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 15,
+                                "rxid": 15,
+                                "addresses": [
+                                    "10.1.0.16"
+                                ],
+                                "source_address": "10.1.0.16",
+                                "mac": "02:00:01:00:00:10"
+                            }
+                        }
+                    },
+                    "16": {
+                        "originator": "10.1.0.17",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 16,
+                                "rxid": 16,
+                                "addresses": [
+                                    "10.1.0.17"
+                                ],
+                                "source_address": "10.1.0.17",
+                                "mac": "02:00:01:00:00:11"
+                            }
+                        }
+                    },
+                    "17": {
+                        "originator": "10.1.0.18",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 17,
+                                "rxid": 17,
+                                "addresses": [
+                                    "10.1.0.18"
+                                ],
+                                "source_address": "10.1.0.18",
+                                "mac": "02:00:01:00:00:12"
+                            }
+                        }
+                    },
+                    "18": {
+                        "originator": "10.1.0.19",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 18,
+                                "rxid": 18,
+                                "addresses": [
+                                    "10.1.0.19"
+                                ],
+                                "source_address": "10.1.0.19",
+                                "mac": "02:00:01:00:00:13"
+                            }
+                        }
+                    },
+                    "19": {
+                        "originator": "10.1.0.20",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 19,
+                                "rxid": 19,
+                                "addresses": [
+                                    "10.1.0.20"
+                                ],
+                                "source_address": "10.1.0.20",
+                                "mac": "02:00:01:00:00:14"
+                            }
+                        }
+                    },
+                    "20": {
+                        "originator": "10.1.0.21",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 20,
+                                "rxid": 20,
+                                "addresses": [
+                                    "10.1.0.21"
+                                ],
+                                "source_address": "10.1.0.21",
+                                "mac": "02:00:01:00:00:15"
+                            }
+                        }
+                    },
+                    "21": {
+                        "originator": "10.1.0.22",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 21,
+                                "rxid": 21,
+                                "addresses": [
+                                    "10.1.0.22"
+                                ],
+                                "source_address": "10.1.0.22",
+                                "mac": "02:00:01:00:00:16"
+                            }
+                        }
+                    },
+                    "22": {
+                        "originator": "10.1.0.23",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 22,
+                                "rxid": 22,
+                                "addresses": [
+                                    "10.1.0.23"
+                                ],
+                                "source_address": "10.1.0.23",
+                                "mac": "02:00:01:00:00:17"
+                            }
+                        }
+                    },
+                    "23": {
+                        "originator": "10.1.0.24",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 23,
+                                "rxid": 23,
+                                "addresses": [
+                                    "10.1.0.24"
+                                ],
+                                "source_address": "10.1.0.24",
+                                "mac": "02:00:01:00:00:18"
+                            }
+                        }
+                    },
+                    "24": {
+                        "originator": "10.1.0.25",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 24,
+                                "rxid": 24,
+                                "addresses": [
+                                    "10.1.0.25"
+                                ],
+                                "source_address": "10.1.0.25",
+                                "mac": "02:00:01:00:00:19"
+                            }
+                        }
+                    },
+                    "25": {
+                        "originator": "10.1.0.26",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 25,
+                                "rxid": 25,
+                                "addresses": [
+                                    "10.1.0.26"
+                                ],
+                                "source_address": "10.1.0.26",
+                                "mac": "02:00:01:00:00:1a"
+                            }
+                        }
+                    },
+                    "26": {
+                        "originator": "10.1.0.27",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 26,
+                                "rxid": 26,
+                                "addresses": [
+                                    "10.1.0.27"
+                                ],
+                                "source_address": "10.1.0.27",
+                                "mac": "02:00:01:00:00:1b"
+                            }
+                        }
+                    },
+                    "27": {
+                        "originator": "10.1.0.28",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 27,
+                                "rxid": 27,
+                                "addresses": [
+                                    "10.1.0.28"
+                                ],
+                                "source_address": "10.1.0.28",
+                                "mac": "02:00:01:00:00:1c"
+                            }
+                        }
+                    },
+                    "28": {
+                        "originator": "10.1.0.29",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 28,
+                                "rxid": 28,
+                                "addresses": [
+                                    "10.1.0.29"
+                                ],
+                                "source_address": "10.1.0.29",
+                                "mac": "02:00:01:00:00:1d"
+                            }
+                        }
+                    },
+                    "29": {
+                        "originator": "10.1.0.30",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 29,
+                                "rxid": 29,
+                                "addresses": [
+                                    "10.1.0.30"
+                                ],
+                                "source_address": "10.1.0.30",
+                                "mac": "02:00:01:00:00:1e"
+                            }
+                        }
+                    },
+                    "30": {
+                        "originator": "10.1.0.31",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 30,
+                                "rxid": 30,
+                                "addresses": [
+                                    "10.1.0.31"
+                                ],
+                                "source_address": "10.1.0.31",
+                                "mac": "02:00:01:00:00:1f"
+                            }
+                        }
+                    },
+                    "31": {
+                        "originator": "10.1.0.32",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 31,
+                                "rxid": 31,
+                                "addresses": [
+                                    "10.1.0.32"
+                                ],
+                                "source_address": "10.1.0.32",
+                                "mac": "02:00:01:00:00:20"
+                            }
+                        }
+                    },
+                    "32": {
+                        "originator": "10.1.0.33",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 32,
+                                "rxid": 32,
+                                "addresses": [
+                                    "10.1.0.33"
+                                ],
+                                "source_address": "10.1.0.33",
+                                "mac": "02:00:01:00:00:21"
+                            }
+                        }
+                    },
+                    "33": {
+                        "originator": "10.1.0.34",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 33,
+                                "rxid": 33,
+                                "addresses": [
+                                    "10.1.0.34"
+                                ],
+                                "source_address": "10.1.0.34",
+                                "mac": "02:00:01:00:00:22"
+                            }
+                        }
+                    },
+                    "34": {
+                        "originator": "10.1.0.35",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 34,
+                                "rxid": 34,
+                                "addresses": [
+                                    "10.1.0.35"
+                                ],
+                                "source_address": "10.1.0.35",
+                                "mac": "02:00:01:00:00:23"
+                            }
+                        }
+                    },
+                    "35": {
+                        "originator": "10.1.0.36",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 35,
+                                "rxid": 35,
+                                "addresses": [
+                                    "10.1.0.36"
+                                ],
+                                "source_address": "10.1.0.36",
+                                "mac": "02:00:01:00:00:24"
+                            }
+                        }
+                    },
+                    "36": {
+                        "originator": "10.1.0.37",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 36,
+                                "rxid": 36,
+                                "addresses": [
+                                    "10.1.0.37"
+                                ],
+                                "source_address": "10.1.0.37",
+                                "mac": "02:00:01:00:00:25"
+                            }
+                        }
+                    },
+                    "37": {
+                        "originator": "10.1.0.38",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 37,
+                                "rxid": 37,
+                                "addresses": [
+                                    "10.1.0.38"
+                                ],
+                                "source_address": "10.1.0.38",
+                                "mac": "02:00:01:00:00:26"
+                            }
+                        }
+                    },
+                    "38": {
+                        "originator": "10.1.0.39",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 38,
+                                "rxid": 38,
+                                "addresses": [
+                                    "10.1.0.39"
+                                ],
+                                "source_address": "10.1.0.39",
+                                "mac": "02:00:01:00:00:27"
+                            }
+                        }
+                    },
+                    "39": {
+                        "originator": "10.1.0.40",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 39,
+                                "rxid": 39,
+                                "addresses": [
+                                    "10.1.0.40"
+                                ],
+                                "source_address": "10.1.0.40",
+                                "mac": "02:00:01:00:00:28"
+                            }
+                        }
+                    },
+                    "40": {
+                        "originator": "10.1.0.41",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 40,
+                                "rxid": 40,
+                                "addresses": [
+                                    "10.1.0.41"
+                                ],
+                                "source_address": "10.1.0.41",
+                                "mac": "02:00:01:00:00:29"
+                            }
+                        }
+                    }
+                },
+                "mtu": 1500
+            }
+        },
+        "Blue": {
+            "networking_freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "freq_ranges": [
+                {
+                    "name": "OLSRV2_BLUE",
+                    "freq_min": 29800000,
+                    "freq_max": 29900000,
+                    "protocol_type": "OLSRv2",
+                    "split_interval": 100000,
+                    "n_split": 1
+                }
+            ],
+            "olsrv2": {
+                "nodes": {
+                    "41": {
+                        "originator": "10.2.0.1",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 41,
+                                "rxid": 41,
+                                "addresses": [
+                                    "10.2.0.1"
+                                ],
+                                "source_address": "10.2.0.1",
+                                "mac": "02:00:02:00:00:01"
+                            }
+                        }
+                    },
+                    "42": {
+                        "originator": "10.2.0.2",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 42,
+                                "rxid": 42,
+                                "addresses": [
+                                    "10.2.0.2"
+                                ],
+                                "source_address": "10.2.0.2",
+                                "mac": "02:00:02:00:00:02"
+                            }
+                        }
+                    },
+                    "43": {
+                        "originator": "10.2.0.3",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 43,
+                                "rxid": 43,
+                                "addresses": [
+                                    "10.2.0.3"
+                                ],
+                                "source_address": "10.2.0.3",
+                                "mac": "02:00:02:00:00:03"
+                            }
+                        }
+                    },
+                    "44": {
+                        "originator": "10.2.0.4",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 44,
+                                "rxid": 44,
+                                "addresses": [
+                                    "10.2.0.4"
+                                ],
+                                "source_address": "10.2.0.4",
+                                "mac": "02:00:02:00:00:04"
+                            }
+                        }
+                    },
+                    "45": {
+                        "originator": "10.2.0.5",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 45,
+                                "rxid": 45,
+                                "addresses": [
+                                    "10.2.0.5"
+                                ],
+                                "source_address": "10.2.0.5",
+                                "mac": "02:00:02:00:00:05"
+                            }
+                        }
+                    },
+                    "46": {
+                        "originator": "10.2.0.6",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 46,
+                                "rxid": 46,
+                                "addresses": [
+                                    "10.2.0.6"
+                                ],
+                                "source_address": "10.2.0.6",
+                                "mac": "02:00:02:00:00:06"
+                            }
+                        }
+                    },
+                    "47": {
+                        "originator": "10.2.0.7",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 47,
+                                "rxid": 47,
+                                "addresses": [
+                                    "10.2.0.7"
+                                ],
+                                "source_address": "10.2.0.7",
+                                "mac": "02:00:02:00:00:07"
+                            }
+                        }
+                    },
+                    "48": {
+                        "originator": "10.2.0.8",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 48,
+                                "rxid": 48,
+                                "addresses": [
+                                    "10.2.0.8"
+                                ],
+                                "source_address": "10.2.0.8",
+                                "mac": "02:00:02:00:00:08"
+                            }
+                        }
+                    },
+                    "49": {
+                        "originator": "10.2.0.9",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 49,
+                                "rxid": 49,
+                                "addresses": [
+                                    "10.2.0.9"
+                                ],
+                                "source_address": "10.2.0.9",
+                                "mac": "02:00:02:00:00:09"
+                            }
+                        }
+                    },
+                    "50": {
+                        "originator": "10.2.0.10",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 50,
+                                "rxid": 50,
+                                "addresses": [
+                                    "10.2.0.10"
+                                ],
+                                "source_address": "10.2.0.10",
+                                "mac": "02:00:02:00:00:0a"
+                            }
+                        }
+                    },
+                    "51": {
+                        "originator": "10.2.0.11",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 51,
+                                "rxid": 51,
+                                "addresses": [
+                                    "10.2.0.11"
+                                ],
+                                "source_address": "10.2.0.11",
+                                "mac": "02:00:02:00:00:0b"
+                            }
+                        }
+                    },
+                    "52": {
+                        "originator": "10.2.0.12",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 52,
+                                "rxid": 52,
+                                "addresses": [
+                                    "10.2.0.12"
+                                ],
+                                "source_address": "10.2.0.12",
+                                "mac": "02:00:02:00:00:0c"
+                            }
+                        }
+                    },
+                    "53": {
+                        "originator": "10.2.0.13",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 53,
+                                "rxid": 53,
+                                "addresses": [
+                                    "10.2.0.13"
+                                ],
+                                "source_address": "10.2.0.13",
+                                "mac": "02:00:02:00:00:0d"
+                            }
+                        }
+                    },
+                    "54": {
+                        "originator": "10.2.0.14",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 54,
+                                "rxid": 54,
+                                "addresses": [
+                                    "10.2.0.14"
+                                ],
+                                "source_address": "10.2.0.14",
+                                "mac": "02:00:02:00:00:0e"
+                            }
+                        }
+                    },
+                    "55": {
+                        "originator": "10.2.0.15",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 55,
+                                "rxid": 55,
+                                "addresses": [
+                                    "10.2.0.15"
+                                ],
+                                "source_address": "10.2.0.15",
+                                "mac": "02:00:02:00:00:0f"
+                            }
+                        }
+                    },
+                    "56": {
+                        "originator": "10.2.0.16",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 56,
+                                "rxid": 56,
+                                "addresses": [
+                                    "10.2.0.16"
+                                ],
+                                "source_address": "10.2.0.16",
+                                "mac": "02:00:02:00:00:10"
+                            }
+                        }
+                    },
+                    "57": {
+                        "originator": "10.2.0.17",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 57,
+                                "rxid": 57,
+                                "addresses": [
+                                    "10.2.0.17"
+                                ],
+                                "source_address": "10.2.0.17",
+                                "mac": "02:00:02:00:00:11"
+                            }
+                        }
+                    },
+                    "58": {
+                        "originator": "10.2.0.18",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 58,
+                                "rxid": 58,
+                                "addresses": [
+                                    "10.2.0.18"
+                                ],
+                                "source_address": "10.2.0.18",
+                                "mac": "02:00:02:00:00:12"
+                            }
+                        }
+                    },
+                    "59": {
+                        "originator": "10.2.0.19",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 59,
+                                "rxid": 59,
+                                "addresses": [
+                                    "10.2.0.19"
+                                ],
+                                "source_address": "10.2.0.19",
+                                "mac": "02:00:02:00:00:13"
+                            }
+                        }
+                    },
+                    "60": {
+                        "originator": "10.2.0.20",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 60,
+                                "rxid": 60,
+                                "addresses": [
+                                    "10.2.0.20"
+                                ],
+                                "source_address": "10.2.0.20",
+                                "mac": "02:00:02:00:00:14"
+                            }
+                        }
+                    },
+                    "61": {
+                        "originator": "10.2.0.21",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 61,
+                                "rxid": 61,
+                                "addresses": [
+                                    "10.2.0.21"
+                                ],
+                                "source_address": "10.2.0.21",
+                                "mac": "02:00:02:00:00:15"
+                            }
+                        }
+                    },
+                    "62": {
+                        "originator": "10.2.0.22",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 62,
+                                "rxid": 62,
+                                "addresses": [
+                                    "10.2.0.22"
+                                ],
+                                "source_address": "10.2.0.22",
+                                "mac": "02:00:02:00:00:16"
+                            }
+                        }
+                    },
+                    "63": {
+                        "originator": "10.2.0.23",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 63,
+                                "rxid": 63,
+                                "addresses": [
+                                    "10.2.0.23"
+                                ],
+                                "source_address": "10.2.0.23",
+                                "mac": "02:00:02:00:00:17"
+                            }
+                        }
+                    },
+                    "64": {
+                        "originator": "10.2.0.24",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 64,
+                                "rxid": 64,
+                                "addresses": [
+                                    "10.2.0.24"
+                                ],
+                                "source_address": "10.2.0.24",
+                                "mac": "02:00:02:00:00:18"
+                            }
+                        }
+                    },
+                    "65": {
+                        "originator": "10.2.0.25",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 65,
+                                "rxid": 65,
+                                "addresses": [
+                                    "10.2.0.25"
+                                ],
+                                "source_address": "10.2.0.25",
+                                "mac": "02:00:02:00:00:19"
+                            }
+                        }
+                    },
+                    "66": {
+                        "originator": "10.2.0.26",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 66,
+                                "rxid": 66,
+                                "addresses": [
+                                    "10.2.0.26"
+                                ],
+                                "source_address": "10.2.0.26",
+                                "mac": "02:00:02:00:00:1a"
+                            }
+                        }
+                    },
+                    "67": {
+                        "originator": "10.2.0.27",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 67,
+                                "rxid": 67,
+                                "addresses": [
+                                    "10.2.0.27"
+                                ],
+                                "source_address": "10.2.0.27",
+                                "mac": "02:00:02:00:00:1b"
+                            }
+                        }
+                    },
+                    "68": {
+                        "originator": "10.2.0.28",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 68,
+                                "rxid": 68,
+                                "addresses": [
+                                    "10.2.0.28"
+                                ],
+                                "source_address": "10.2.0.28",
+                                "mac": "02:00:02:00:00:1c"
+                            }
+                        }
+                    },
+                    "69": {
+                        "originator": "10.2.0.29",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 69,
+                                "rxid": 69,
+                                "addresses": [
+                                    "10.2.0.29"
+                                ],
+                                "source_address": "10.2.0.29",
+                                "mac": "02:00:02:00:00:1d"
+                            }
+                        }
+                    },
+                    "70": {
+                        "originator": "10.2.0.30",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 70,
+                                "rxid": 70,
+                                "addresses": [
+                                    "10.2.0.30"
+                                ],
+                                "source_address": "10.2.0.30",
+                                "mac": "02:00:02:00:00:1e"
+                            }
+                        }
+                    },
+                    "71": {
+                        "originator": "10.2.0.31",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 71,
+                                "rxid": 71,
+                                "addresses": [
+                                    "10.2.0.31"
+                                ],
+                                "source_address": "10.2.0.31",
+                                "mac": "02:00:02:00:00:1f"
+                            }
+                        }
+                    },
+                    "72": {
+                        "originator": "10.2.0.32",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 72,
+                                "rxid": 72,
+                                "addresses": [
+                                    "10.2.0.32"
+                                ],
+                                "source_address": "10.2.0.32",
+                                "mac": "02:00:02:00:00:20"
+                            }
+                        }
+                    },
+                    "73": {
+                        "originator": "10.2.0.33",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 73,
+                                "rxid": 73,
+                                "addresses": [
+                                    "10.2.0.33"
+                                ],
+                                "source_address": "10.2.0.33",
+                                "mac": "02:00:02:00:00:21"
+                            }
+                        }
+                    },
+                    "74": {
+                        "originator": "10.2.0.34",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 74,
+                                "rxid": 74,
+                                "addresses": [
+                                    "10.2.0.34"
+                                ],
+                                "source_address": "10.2.0.34",
+                                "mac": "02:00:02:00:00:22"
+                            }
+                        }
+                    },
+                    "75": {
+                        "originator": "10.2.0.35",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 75,
+                                "rxid": 75,
+                                "addresses": [
+                                    "10.2.0.35"
+                                ],
+                                "source_address": "10.2.0.35",
+                                "mac": "02:00:02:00:00:23"
+                            }
+                        }
+                    },
+                    "76": {
+                        "originator": "10.2.0.36",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 76,
+                                "rxid": 76,
+                                "addresses": [
+                                    "10.2.0.36"
+                                ],
+                                "source_address": "10.2.0.36",
+                                "mac": "02:00:02:00:00:24"
+                            }
+                        }
+                    },
+                    "77": {
+                        "originator": "10.2.0.37",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 77,
+                                "rxid": 77,
+                                "addresses": [
+                                    "10.2.0.37"
+                                ],
+                                "source_address": "10.2.0.37",
+                                "mac": "02:00:02:00:00:25"
+                            }
+                        }
+                    },
+                    "78": {
+                        "originator": "10.2.0.38",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 78,
+                                "rxid": 78,
+                                "addresses": [
+                                    "10.2.0.38"
+                                ],
+                                "source_address": "10.2.0.38",
+                                "mac": "02:00:02:00:00:26"
+                            }
+                        }
+                    },
+                    "79": {
+                        "originator": "10.2.0.39",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 79,
+                                "rxid": 79,
+                                "addresses": [
+                                    "10.2.0.39"
+                                ],
+                                "source_address": "10.2.0.39",
+                                "mac": "02:00:02:00:00:27"
+                            }
+                        }
+                    },
+                    "80": {
+                        "originator": "10.2.0.40",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 80,
+                                "rxid": 80,
+                                "addresses": [
+                                    "10.2.0.40"
+                                ],
+                                "source_address": "10.2.0.40",
+                                "mac": "02:00:02:00:00:28"
+                            }
+                        }
+                    },
+                    "81": {
+                        "originator": "10.2.0.41",
+                        "interfaces": {
+                            "radio": {
+                                "txid": 81,
+                                "rxid": 81,
+                                "addresses": [
+                                    "10.2.0.41"
+                                ],
+                                "source_address": "10.2.0.41",
+                                "mac": "02:00:02:00:00:29"
+                            }
+                        }
+                    }
+                },
+                "mtu": 1500
+            }
+        }
+    },
+    "unit_datas": [
+        {
+            "uid": 0,
+            "name": "R_Command_0",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.6,
+                "lat": 25.5,
+                "alt": 1000.0,
+                "roll": 0.0,
+                "pitch": 0.0,
+                "yaw": 0.0
+            },
+            "target": {
+                "lon": 118.6,
+                "lat": 25.5,
+                "alt": 1000.0,
+                "roll": 0.0,
+                "pitch": 0.0,
+                "yaw": 0.0
+            },
+            "txids": [
+                0
+            ],
+            "rxids": [
+                0
+            ]
+        },
+        {
+            "uid": 1,
+            "name": "R_Recon_1",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.61468591106961,
+                "lat": 25.47117755027945,
+                "alt": 916.2665041122972,
+                "roll": -1.5239224321405254,
+                "pitch": 1.0395938216106053,
+                "yaw": -0.15736807870079073
+            },
+            "target": {
+                "lon": 118.61468591106961,
+                "lat": 25.47117755027945,
+                "alt": 916.2665041122972,
+                "roll": -1.5239224321405254,
+                "pitch": 1.0395938216106053,
+                "yaw": -0.15736807870079073
+            },
+            "txids": [
+                1
+            ],
+            "rxids": [
+                1
+            ]
+        },
+        {
+            "uid": 2,
+            "name": "R_Recon_2",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.6556663184775,
+                "lat": 25.449389215955428,
+                "alt": 1092.7323128002072,
+                "roll": 1.354507934342517,
+                "pitch": -2.7493936712521965,
+                "yaw": 0.9544461763778882
+            },
+            "target": {
+                "lon": 118.6556663184775,
+                "lat": 25.449389215955428,
+                "alt": 1092.7323128002072,
+                "roll": 1.354507934342517,
+                "pitch": -2.7493936712521965,
+                "yaw": 0.9544461763778882
+            },
+            "txids": [
+                2
+            ],
+            "rxids": [
+                2
+            ]
+        },
+        {
+            "uid": 3,
+            "name": "R_Recon_3",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.59916973035813,
+                "lat": 25.517033506439542,
+                "alt": 1070.0,
+                "roll": 1.400594722645037,
+                "pitch": 1.3252397408283132,
+                "yaw": 2.836040083126729
+            },
+            "target": {
+                "lon": 118.59916973035813,
+                "lat": 25.517033506439542,
+                "alt": 1070.0,
+                "roll": 1.400594722645037,
+                "pitch": 1.3252397408283132,
+                "yaw": 2.836040083126729
+            },
+            "txids": [
+                3
+            ],
+            "rxids": [
+                3
+            ]
+        },
+        {
+            "uid": 4,
+            "name": "R_Recon_4",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.54000119654056,
+                "lat": 25.43669155330618,
+                "alt": 966.8873167514979,
+                "roll": 2.712033630496192,
+                "pitch": -1.9383903431797178,
+                "yaw": 2.4432410846653427
+            },
+            "target": {
+                "lon": 118.54000119654056,
+                "lat": 25.43669155330618,
+                "alt": 966.8873167514979,
+                "roll": 2.712033630496192,
+                "pitch": -1.9383903431797178,
+                "yaw": 2.4432410846653427
+            },
+            "txids": [
+                4
+            ],
+            "rxids": [
+                4
+            ]
+        },
+        {
+            "uid": 5,
+            "name": "R_Recon_5",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.54845675504475,
+                "lat": 25.44934591236578,
+                "alt": 961.2751749848545,
+                "roll": 1.58141415311328,
+                "pitch": 1.2450292777493965,
+                "yaw": 0.1637491931175239
+            },
+            "target": {
+                "lon": 118.54845675504475,
+                "lat": 25.44934591236578,
+                "alt": 961.2751749848545,
+                "roll": 1.58141415311328,
+                "pitch": 1.2450292777493965,
+                "yaw": 0.1637491931175239
+            },
+            "txids": [
+                5
+            ],
+            "rxids": [
+                5
+            ]
+        },
+        {
+            "uid": 6,
+            "name": "R_Recon_6",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.68772925378396,
+                "lat": 25.480894479335305,
+                "alt": 964.3230968474256,
+                "roll": -2.9826365931870136,
+                "pitch": 0.20850446295235292,
+                "yaw": 0.2782098572972034
+            },
+            "target": {
+                "lon": 118.68772925378396,
+                "lat": 25.480894479335305,
+                "alt": 964.3230968474256,
+                "roll": -2.9826365931870136,
+                "pitch": 0.20850446295235292,
+                "yaw": 0.2782098572972034
+            },
+            "txids": [
+                6
+            ],
+            "rxids": [
+                6
+            ]
+        },
+        {
+            "uid": 7,
+            "name": "R_Recon_7",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.57299103183307,
+                "lat": 25.46116775430123,
+                "alt": 951.7565500448839,
+                "roll": 0.6787541070069842,
+                "pitch": -1.722479920250314,
+                "yaw": 0.37729851003380466
+            },
+            "target": {
+                "lon": 118.57299103183307,
+                "lat": 25.46116775430123,
+                "alt": 951.7565500448839,
+                "roll": 0.6787541070069842,
+                "pitch": -1.722479920250314,
+                "yaw": 0.37729851003380466
+            },
+            "txids": [
+                7
+            ],
+            "rxids": [
+                7
+            ]
+        },
+        {
+            "uid": 8,
+            "name": "R_Recon_8",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.5497869066356,
+                "lat": 25.452780182194367,
+                "alt": 933.2904621290621,
+                "roll": -0.7618573105538275,
+                "pitch": 2.8089120214364467,
+                "yaw": 1.629271333668643
+            },
+            "target": {
+                "lon": 118.5497869066356,
+                "lat": 25.452780182194367,
+                "alt": 933.2904621290621,
+                "roll": -0.7618573105538275,
+                "pitch": 2.8089120214364467,
+                "yaw": 1.629271333668643
+            },
+            "txids": [
+                8
+            ],
+            "rxids": [
+                8
+            ]
+        },
+        {
+            "uid": 9,
+            "name": "R_Recon_9",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.52193507909314,
+                "lat": 25.451452661725636,
+                "alt": 1073.6690221415568,
+                "roll": -1.6411636505467344,
+                "pitch": 2.097254809893359,
+                "yaw": -3.0282246516891536
+            },
+            "target": {
+                "lon": 118.52193507909314,
+                "lat": 25.451452661725636,
+                "alt": 1073.6690221415568,
+                "roll": -1.6411636505467344,
+                "pitch": 2.097254809893359,
+                "yaw": -3.0282246516891536
+            },
+            "txids": [
+                9
+            ],
+            "rxids": [
+                9
+            ]
+        },
+        {
+            "uid": 10,
+            "name": "R_Recon_10",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.62475355600466,
+                "lat": 25.570538069611505,
+                "alt": 1046.6990217101063,
+                "roll": -1.7221586895600456,
+                "pitch": 2.5301114759711645,
+                "yaw": -1.2000001197112038
+            },
+            "target": {
+                "lon": 118.62475355600466,
+                "lat": 25.570538069611505,
+                "alt": 1046.6990217101063,
+                "roll": -1.7221586895600456,
+                "pitch": 2.5301114759711645,
+                "yaw": -1.2000001197112038
+            },
+            "txids": [
+                10
+            ],
+            "rxids": [
+                10
+            ]
+        },
+        {
+            "uid": 11,
+            "name": "R_Recon_11",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.61213676142268,
+                "lat": 25.54789095440713,
+                "alt": 976.9513627426365,
+                "roll": -1.1893876699068648,
+                "pitch": -2.231503250145888,
+                "yaw": -0.8445541350865939
+            },
+            "target": {
+                "lon": 118.61213676142268,
+                "lat": 25.54789095440713,
+                "alt": 976.9513627426365,
+                "roll": -1.1893876699068648,
+                "pitch": -2.231503250145888,
+                "yaw": -0.8445541350865939
+            },
+            "txids": [
+                11
+            ],
+            "rxids": [
+                11
+            ]
+        },
+        {
+            "uid": 12,
+            "name": "R_Recon_12",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.58426747307627,
+                "lat": 25.56614110767712,
+                "alt": 985.0,
+                "roll": -2.1094234525446875,
+                "pitch": -2.418867258741958,
+                "yaw": 1.4405218264019624
+            },
+            "target": {
+                "lon": 118.58426747307627,
+                "lat": 25.56614110767712,
+                "alt": 985.0,
+                "roll": -2.1094234525446875,
+                "pitch": -2.418867258741958,
+                "yaw": 1.4405218264019624
+            },
+            "txids": [
+                12
+            ],
+            "rxids": [
+                12
+            ]
+        },
+        {
+            "uid": 13,
+            "name": "R_Recon_13",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.65090934434531,
+                "lat": 25.487637880910526,
+                "alt": 1045.029360528917,
+                "roll": 2.6531286860214793,
+                "pitch": 2.948632298618712,
+                "yaw": 1.2693147863585015
+            },
+            "target": {
+                "lon": 118.65090934434531,
+                "lat": 25.487637880910526,
+                "alt": 1045.029360528917,
+                "roll": 2.6531286860214793,
+                "pitch": 2.948632298618712,
+                "yaw": 1.2693147863585015
+            },
+            "txids": [
+                13
+            ],
+            "rxids": [
+                13
+            ]
+        },
+        {
+            "uid": 14,
+            "name": "R_Recon_14",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.56965344645144,
+                "lat": 25.446265228421545,
+                "alt": 947.7866673529841,
+                "roll": -2.3088906400436127,
+                "pitch": 1.928264000569599,
+                "yaw": 1.240596924213519
+            },
+            "target": {
+                "lon": 118.56965344645144,
+                "lat": 25.446265228421545,
+                "alt": 947.7866673529841,
+                "roll": -2.3088906400436127,
+                "pitch": 1.928264000569599,
+                "yaw": 1.240596924213519
+            },
+            "txids": [
+                14
+            ],
+            "rxids": [
+                14
+            ]
+        },
+        {
+            "uid": 15,
+            "name": "R_Recon_15",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.59438129144962,
+                "lat": 25.47266975081056,
+                "alt": 908.9559040142614,
+                "roll": -2.519568381072977,
+                "pitch": -2.9210149860199306,
+                "yaw": 2.3179661671839558
+            },
+            "target": {
+                "lon": 118.59438129144962,
+                "lat": 25.47266975081056,
+                "alt": 908.9559040142614,
+                "roll": -2.519568381072977,
+                "pitch": -2.9210149860199306,
+                "yaw": 2.3179661671839558
+            },
+            "txids": [
+                15
+            ],
+            "rxids": [
+                15
+            ]
+        },
+        {
+            "uid": 16,
+            "name": "R_Strike_16",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.57195023015477,
+                "lat": 25.41407602652478,
+                "alt": 1067.2822383090188,
+                "roll": 1.682632973886764,
+                "pitch": -0.3705197545835479,
+                "yaw": 2.542605091800475
+            },
+            "target": {
+                "lon": 118.57195023015477,
+                "lat": 25.41407602652478,
+                "alt": 1067.2822383090188,
+                "roll": 1.682632973886764,
+                "pitch": -0.3705197545835479,
+                "yaw": 2.542605091800475
+            },
+            "txids": [
+                16
+            ],
+            "rxids": [
+                16
+            ]
+        },
+        {
+            "uid": 17,
+            "name": "R_Strike_17",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.57116436847944,
+                "lat": 25.561008637355542,
+                "alt": 995.0377065923146,
+                "roll": 2.4416352578810727,
+                "pitch": -1.284130644265849,
+                "yaw": -2.908983548083083
+            },
+            "target": {
+                "lon": 118.57116436847944,
+                "lat": 25.561008637355542,
+                "alt": 995.0377065923146,
+                "roll": 2.4416352578810727,
+                "pitch": -1.284130644265849,
+                "yaw": -2.908983548083083
+            },
+            "txids": [
+                17
+            ],
+            "rxids": [
+                17
+            ]
+        },
+        {
+            "uid": 18,
+            "name": "R_Strike_18",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.63621327894919,
+                "lat": 25.43898344773367,
+                "alt": 1000.931333791275,
+                "roll": 1.1411586119700008,
+                "pitch": -2.4197778554397975,
+                "yaw": 0.661749061678087
+            },
+            "target": {
+                "lon": 118.63621327894919,
+                "lat": 25.43898344773367,
+                "alt": 1000.931333791275,
+                "roll": 1.1411586119700008,
+                "pitch": -2.4197778554397975,
+                "yaw": 0.661749061678087
+            },
+            "txids": [
+                18
+            ],
+            "rxids": [
+                18
+            ]
+        },
+        {
+            "uid": 19,
+            "name": "R_Strike_19",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.67807384888843,
+                "lat": 25.53330176574544,
+                "alt": 1087.6499055895156,
+                "roll": 1.240841945232484,
+                "pitch": 0.10325537252740835,
+                "yaw": -0.600846524523662
+            },
+            "target": {
+                "lon": 118.67807384888843,
+                "lat": 25.53330176574544,
+                "alt": 1087.6499055895156,
+                "roll": 1.240841945232484,
+                "pitch": 0.10325537252740835,
+                "yaw": -0.600846524523662
+            },
+            "txids": [
+                19
+            ],
+            "rxids": [
+                19
+            ]
+        },
+        {
+            "uid": 20,
+            "name": "R_Strike_20",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.6298604277171,
+                "lat": 25.42606332459975,
+                "alt": 1032.7806199420147,
+                "roll": 0.7913502845556444,
+                "pitch": -2.6192490211212025,
+                "yaw": -3.0611467335150486
+            },
+            "target": {
+                "lon": 118.6298604277171,
+                "lat": 25.42606332459975,
+                "alt": 1032.7806199420147,
+                "roll": 0.7913502845556444,
+                "pitch": -2.6192490211212025,
+                "yaw": -3.0611467335150486
+            },
+            "txids": [
+                20
+            ],
+            "rxids": [
+                20
+            ]
+        },
+        {
+            "uid": 21,
+            "name": "R_Strike_21",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.6542600518451,
+                "lat": 25.531937016213398,
+                "alt": 954.6155276067818,
+                "roll": 3.0287155047602585,
+                "pitch": 1.6450773950201505,
+                "yaw": 2.9941061233547144
+            },
+            "target": {
+                "lon": 118.6542600518451,
+                "lat": 25.531937016213398,
+                "alt": 954.6155276067818,
+                "roll": 3.0287155047602585,
+                "pitch": 1.6450773950201505,
+                "yaw": 2.9941061233547144
+            },
+            "txids": [
+                21
+            ],
+            "rxids": [
+                21
+            ]
+        },
+        {
+            "uid": 22,
+            "name": "R_Strike_22",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.57607081379174,
+                "lat": 25.55413211445767,
+                "alt": 918.0,
+                "roll": -2.2738059205201204,
+                "pitch": 1.5334927809624288,
+                "yaw": -2.936864438614284
+            },
+            "target": {
+                "lon": 118.57607081379174,
+                "lat": 25.55413211445767,
+                "alt": 918.0,
+                "roll": -2.2738059205201204,
+                "pitch": 1.5334927809624288,
+                "yaw": -2.936864438614284
+            },
+            "txids": [
+                22
+            ],
+            "rxids": [
+                22
+            ]
+        },
+        {
+            "uid": 23,
+            "name": "R_Strike_23",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.65617677717445,
+                "lat": 25.434996222130877,
+                "alt": 1038.5928964558784,
+                "roll": -1.556544588707982,
+                "pitch": 2.8585496643338075,
+                "yaw": -0.09583075134219499
+            },
+            "target": {
+                "lon": 118.65617677717445,
+                "lat": 25.434996222130877,
+                "alt": 1038.5928964558784,
+                "roll": -1.556544588707982,
+                "pitch": 2.8585496643338075,
+                "yaw": -0.09583075134219499
+            },
+            "txids": [
+                23
+            ],
+            "rxids": [
+                23
+            ]
+        },
+        {
+            "uid": 24,
+            "name": "R_Strike_24",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.5923723410495,
+                "lat": 25.415408180067484,
+                "alt": 940.6731058854094,
+                "roll": 0.5924295413377272,
+                "pitch": -1.0787808603674574,
+                "yaw": 3.0912011526652856
+            },
+            "target": {
+                "lon": 118.5923723410495,
+                "lat": 25.415408180067484,
+                "alt": 940.6731058854094,
+                "roll": 0.5924295413377272,
+                "pitch": -1.0787808603674574,
+                "yaw": 3.0912011526652856
+            },
+            "txids": [
+                24
+            ],
+            "rxids": [
+                24
+            ]
+        },
+        {
+            "uid": 25,
+            "name": "R_Strike_25",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.53957646170242,
+                "lat": 25.560379486651943,
+                "alt": 993.0,
+                "roll": -2.2509303337195536,
+                "pitch": -2.400089068849133,
+                "yaw": -1.2330884930548098
+            },
+            "target": {
+                "lon": 118.53957646170242,
+                "lat": 25.560379486651943,
+                "alt": 993.0,
+                "roll": -2.2509303337195536,
+                "pitch": -2.400089068849133,
+                "yaw": -1.2330884930548098
+            },
+            "txids": [
+                25
+            ],
+            "rxids": [
+                25
+            ]
+        },
+        {
+            "uid": 26,
+            "name": "R_Jam_26",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.57342930501532,
+                "lat": 25.49126063317421,
+                "alt": 960.4370201473,
+                "roll": -0.8053822301728926,
+                "pitch": 2.8358697623280333,
+                "yaw": 1.0530159246286344
+            },
+            "target": {
+                "lon": 118.57342930501532,
+                "lat": 25.49126063317421,
+                "alt": 960.4370201473,
+                "roll": -0.8053822301728926,
+                "pitch": 2.8358697623280333,
+                "yaw": 1.0530159246286344
+            },
+            "txids": [
+                26
+            ],
+            "rxids": [
+                26
+            ]
+        },
+        {
+            "uid": 27,
+            "name": "R_Jam_27",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.53874547584063,
+                "lat": 25.47921726423924,
+                "alt": 980.9101343074025,
+                "roll": -1.4852007914170204,
+                "pitch": -1.0724604566075007,
+                "yaw": 1.488550523071436
+            },
+            "target": {
+                "lon": 118.53874547584063,
+                "lat": 25.47921726423924,
+                "alt": 980.9101343074025,
+                "roll": -1.4852007914170204,
+                "pitch": -1.0724604566075007,
+                "yaw": 1.488550523071436
+            },
+            "txids": [
+                27
+            ],
+            "rxids": [
+                27
+            ]
+        },
+        {
+            "uid": 28,
+            "name": "R_Jam_28",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.51576772030204,
+                "lat": 25.52810710168735,
+                "alt": 994.1317794159347,
+                "roll": -0.5675552176744345,
+                "pitch": 1.5613177051730762,
+                "yaw": 1.3099018771758324
+            },
+            "target": {
+                "lon": 118.51576772030204,
+                "lat": 25.52810710168735,
+                "alt": 994.1317794159347,
+                "roll": -0.5675552176744345,
+                "pitch": 1.5613177051730762,
+                "yaw": 1.3099018771758324
+            },
+            "txids": [
+                28
+            ],
+            "rxids": [
+                28
+            ]
+        },
+        {
+            "uid": 29,
+            "name": "R_Jam_29",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.66109765479396,
+                "lat": 25.476311270855785,
+                "alt": 1069.649023299163,
+                "roll": -2.156872116904992,
+                "pitch": -0.6589389016872582,
+                "yaw": -0.06033825839467433
+            },
+            "target": {
+                "lon": 118.66109765479396,
+                "lat": 25.476311270855785,
+                "alt": 1069.649023299163,
+                "roll": -2.156872116904992,
+                "pitch": -0.6589389016872582,
+                "yaw": -0.06033825839467433
+            },
+            "txids": [
+                29
+            ],
+            "rxids": [
+                29
+            ]
+        },
+        {
+            "uid": 30,
+            "name": "R_Jam_30",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.6877302645859,
+                "lat": 25.46100239265537,
+                "alt": 966.9707346577827,
+                "roll": 2.9246461506464057,
+                "pitch": -0.08805340671361117,
+                "yaw": 1.7607915175696967
+            },
+            "target": {
+                "lon": 118.6877302645859,
+                "lat": 25.46100239265537,
+                "alt": 966.9707346577827,
+                "roll": 2.9246461506464057,
+                "pitch": -0.08805340671361117,
+                "yaw": 1.7607915175696967
+            },
+            "txids": [
+                30
+            ],
+            "rxids": [
+                30
+            ]
+        },
+        {
+            "uid": 31,
+            "name": "R_Jam_31",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.62593630429586,
+                "lat": 25.44368595381731,
+                "alt": 931.1513610631063,
+                "roll": 0.7857909991623759,
+                "pitch": 2.8552407358696374,
+                "yaw": -1.9434739391280158
+            },
+            "target": {
+                "lon": 118.62593630429586,
+                "lat": 25.44368595381731,
+                "alt": 931.1513610631063,
+                "roll": 0.7857909991623759,
+                "pitch": 2.8552407358696374,
+                "yaw": -1.9434739391280158
+            },
+            "txids": [
+                31
+            ],
+            "rxids": [
+                31
+            ]
+        },
+        {
+            "uid": 32,
+            "name": "R_Jam_32",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.55670832740299,
+                "lat": 25.534265022360145,
+                "alt": 991.4252202398554,
+                "roll": 1.0859091181605915,
+                "pitch": -1.2954693255228187,
+                "yaw": -0.8666176377267916
+            },
+            "target": {
+                "lon": 118.55670832740299,
+                "lat": 25.534265022360145,
+                "alt": 991.4252202398554,
+                "roll": 1.0859091181605915,
+                "pitch": -1.2954693255228187,
+                "yaw": -0.8666176377267916
+            },
+            "txids": [
+                32
+            ],
+            "rxids": [
+                32
+            ]
+        },
+        {
+            "uid": 33,
+            "name": "R_Jam_33",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.62031574247388,
+                "lat": 25.50597278291397,
+                "alt": 1089.850033419339,
+                "roll": -1.9401549608519166,
+                "pitch": -1.0649022061105393,
+                "yaw": -1.027892604142853
+            },
+            "target": {
+                "lon": 118.62031574247388,
+                "lat": 25.50597278291397,
+                "alt": 1089.850033419339,
+                "roll": -1.9401549608519166,
+                "pitch": -1.0649022061105393,
+                "yaw": -1.027892604142853
+            },
+            "txids": [
+                33
+            ],
+            "rxids": [
+                33
+            ]
+        },
+        {
+            "uid": 34,
+            "name": "R_Jam_34",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.53329762419173,
+                "lat": 25.482260164482604,
+                "alt": 976.1081972507782,
+                "roll": -2.837647854357387,
+                "pitch": 2.1290354118960018,
+                "yaw": -1.6573746806899803
+            },
+            "target": {
+                "lon": 118.53329762419173,
+                "lat": 25.482260164482604,
+                "alt": 976.1081972507782,
+                "roll": -2.837647854357387,
+                "pitch": 2.1290354118960018,
+                "yaw": -1.6573746806899803
+            },
+            "txids": [
+                34
+            ],
+            "rxids": [
+                34
+            ]
+        },
+        {
+            "uid": 35,
+            "name": "R_Jam_35",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.67660855458388,
+                "lat": 25.519653822781166,
+                "alt": 1057.5336121335308,
+                "roll": -0.4770019915230743,
+                "pitch": -2.536329797870888,
+                "yaw": 1.8482160770722391
+            },
+            "target": {
+                "lon": 118.67660855458388,
+                "lat": 25.519653822781166,
+                "alt": 1057.5336121335308,
+                "roll": -0.4770019915230743,
+                "pitch": -2.536329797870888,
+                "yaw": 1.8482160770722391
+            },
+            "txids": [
+                35
+            ],
+            "rxids": [
+                35
+            ]
+        },
+        {
+            "uid": 36,
+            "name": "R_Comm_36",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.58152699028665,
+                "lat": 25.55181194543061,
+                "alt": 923.826540986528,
+                "roll": -1.3300796892848912,
+                "pitch": -1.0555190382467723,
+                "yaw": -2.338957076986261
+            },
+            "target": {
+                "lon": 118.58152699028665,
+                "lat": 25.55181194543061,
+                "alt": 923.826540986528,
+                "roll": -1.3300796892848912,
+                "pitch": -1.0555190382467723,
+                "yaw": -2.338957076986261
+            },
+            "txids": [
+                36
+            ],
+            "rxids": [
+                36
+            ]
+        },
+        {
+            "uid": 37,
+            "name": "R_Comm_37",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.59035634769268,
+                "lat": 25.43545989513656,
+                "alt": 1015.8661688628083,
+                "roll": 0.2198007241716966,
+                "pitch": 0.5155859773978984,
+                "yaw": -1.4577914890898815
+            },
+            "target": {
+                "lon": 118.59035634769268,
+                "lat": 25.43545989513656,
+                "alt": 1015.8661688628083,
+                "roll": 0.2198007241716966,
+                "pitch": 0.5155859773978984,
+                "yaw": -1.4577914890898815
+            },
+            "txids": [
+                37
+            ],
+            "rxids": [
+                37
+            ]
+        },
+        {
+            "uid": 38,
+            "name": "R_Comm_38",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.65717540955498,
+                "lat": 25.447664874439067,
+                "alt": 943.1603305084357,
+                "roll": -0.010149681216256479,
+                "pitch": 0.4821585947915459,
+                "yaw": -1.5124071864950597
+            },
+            "target": {
+                "lon": 118.65717540955498,
+                "lat": 25.447664874439067,
+                "alt": 943.1603305084357,
+                "roll": -0.010149681216256479,
+                "pitch": 0.4821585947915459,
+                "yaw": -1.5124071864950597
+            },
+            "txids": [
+                38
+            ],
+            "rxids": [
+                38
+            ]
+        },
+        {
+            "uid": 39,
+            "name": "R_Comm_39",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.58104689746443,
+                "lat": 25.545689916602004,
+                "alt": 925.5767141187553,
+                "roll": -1.2245441435523132,
+                "pitch": -1.6451731638726304,
+                "yaw": -2.5605674172892856
+            },
+            "target": {
+                "lon": 118.58104689746443,
+                "lat": 25.545689916602004,
+                "alt": 925.5767141187553,
+                "roll": -1.2245441435523132,
+                "pitch": -1.6451731638726304,
+                "yaw": -2.5605674172892856
+            },
+            "txids": [
+                39
+            ],
+            "rxids": [
+                39
+            ]
+        },
+        {
+            "uid": 40,
+            "name": "R_Comm_40",
+            "team": "Red",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.57835158448015,
+                "lat": 25.51935308332345,
+                "alt": 1051.8614485558453,
+                "roll": -0.29824418133863784,
+                "pitch": 0.1270749343804991,
+                "yaw": 2.6139288276202297
+            },
+            "target": {
+                "lon": 118.57835158448015,
+                "lat": 25.51935308332345,
+                "alt": 1051.8614485558453,
+                "roll": -0.29824418133863784,
+                "pitch": 0.1270749343804991,
+                "yaw": 2.6139288276202297
+            },
+            "txids": [
+                40
+            ],
+            "rxids": [
+                40
+            ]
+        },
+        {
+            "uid": 41,
+            "name": "B_Command_41",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.4,
+                "lat": 25.5,
+                "alt": 1000.0,
+                "roll": 0.0,
+                "pitch": 0.0,
+                "yaw": 0.0
+            },
+            "target": {
+                "lon": 118.4,
+                "lat": 25.5,
+                "alt": 1000.0,
+                "roll": 0.0,
+                "pitch": 0.0,
+                "yaw": 0.0
+            },
+            "txids": [
+                41
+            ],
+            "rxids": [
+                41
+            ]
+        },
+        {
+            "uid": 42,
+            "name": "B_Recon_42",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.3334916599477,
+                "lat": 25.547626325930707,
+                "alt": 949.8719092967757,
+                "roll": 0.32960983082083306,
+                "pitch": 1.2232640824890755,
+                "yaw": -2.4666921077571113
+            },
+            "target": {
+                "lon": 118.3334916599477,
+                "lat": 25.547626325930707,
+                "alt": 949.8719092967757,
+                "roll": 0.32960983082083306,
+                "pitch": 1.2232640824890755,
+                "yaw": -2.4666921077571113
+            },
+            "txids": [
+                42
+            ],
+            "rxids": [
+                42
+            ]
+        },
+        {
+            "uid": 43,
+            "name": "B_Recon_43",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.47832654762696,
+                "lat": 25.463843041925717,
+                "alt": 1068.2528157102774,
+                "roll": -1.19554881768402,
+                "pitch": 0.7950314401487688,
+                "yaw": 3.1147090785681124
+            },
+            "target": {
+                "lon": 118.47832654762696,
+                "lat": 25.463843041925717,
+                "alt": 1068.2528157102774,
+                "roll": -1.19554881768402,
+                "pitch": 0.7950314401487688,
+                "yaw": 3.1147090785681124
+            },
+            "txids": [
+                43
+            ],
+            "rxids": [
+                43
+            ]
+        },
+        {
+            "uid": 44,
+            "name": "B_Recon_44",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.46351188128203,
+                "lat": 25.430774697109495,
+                "alt": 1036.8957109867529,
+                "roll": 2.0666874705268343,
+                "pitch": -1.2557649927817776,
+                "yaw": 1.5329509035315843
+            },
+            "target": {
+                "lon": 118.46351188128203,
+                "lat": 25.430774697109495,
+                "alt": 1036.8957109867529,
+                "roll": 2.0666874705268343,
+                "pitch": -1.2557649927817776,
+                "yaw": 1.5329509035315843
+            },
+            "txids": [
+                44
+            ],
+            "rxids": [
+                44
+            ]
+        },
+        {
+            "uid": 45,
+            "name": "B_Recon_45",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.43409613694168,
+                "lat": 25.555232391679432,
+                "alt": 978.7451508752797,
+                "roll": -1.010425850048918,
+                "pitch": -2.698856917601488,
+                "yaw": 1.775923501411775
+            },
+            "target": {
+                "lon": 118.43409613694168,
+                "lat": 25.555232391679432,
+                "alt": 978.7451508752797,
+                "roll": -1.010425850048918,
+                "pitch": -2.698856917601488,
+                "yaw": 1.775923501411775
+            },
+            "txids": [
+                45
+            ],
+            "rxids": [
+                45
+            ]
+        },
+        {
+            "uid": 46,
+            "name": "B_Recon_46",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.48573956336544,
+                "lat": 25.486269944272127,
+                "alt": 932.9293969406982,
+                "roll": -2.5306401291750817,
+                "pitch": 1.4335774655717328,
+                "yaw": -0.1834336897771056
+            },
+            "target": {
+                "lon": 118.48573956336544,
+                "lat": 25.486269944272127,
+                "alt": 932.9293969406982,
+                "roll": -2.5306401291750817,
+                "pitch": 1.4335774655717328,
+                "yaw": -0.1834336897771056
+            },
+            "txids": [
+                46
+            ],
+            "rxids": [
+                46
+            ]
+        },
+        {
+            "uid": 47,
+            "name": "B_Recon_47",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.4179738987509,
+                "lat": 25.51400190474184,
+                "alt": 959.0,
+                "roll": 1.2431824782578724,
+                "pitch": 3.0615745365761446,
+                "yaw": 2.953703604781884
+            },
+            "target": {
+                "lon": 118.4179738987509,
+                "lat": 25.51400190474184,
+                "alt": 959.0,
+                "roll": 1.2431824782578724,
+                "pitch": 3.0615745365761446,
+                "yaw": 2.953703604781884
+            },
+            "txids": [
+                47
+            ],
+            "rxids": [
+                47
+            ]
+        },
+        {
+            "uid": 48,
+            "name": "B_Recon_48",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.40659321750557,
+                "lat": 25.53804285477138,
+                "alt": 939.0971841992211,
+                "roll": 2.6870692908583864,
+                "pitch": -2.3703367980960763,
+                "yaw": -3.0888946619697695
+            },
+            "target": {
+                "lon": 118.40659321750557,
+                "lat": 25.53804285477138,
+                "alt": 939.0971841992211,
+                "roll": 2.6870692908583864,
+                "pitch": -2.3703367980960763,
+                "yaw": -3.0888946619697695
+            },
+            "txids": [
+                48
+            ],
+            "rxids": [
+                48
+            ]
+        },
+        {
+            "uid": 49,
+            "name": "B_Recon_49",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.44548055695347,
+                "lat": 25.53399566388693,
+                "alt": 1005.0,
+                "roll": -2.312660402408795,
+                "pitch": 1.926176270112343,
+                "yaw": -2.7841811839280384
+            },
+            "target": {
+                "lon": 118.44548055695347,
+                "lat": 25.53399566388693,
+                "alt": 1005.0,
+                "roll": -2.312660402408795,
+                "pitch": 1.926176270112343,
+                "yaw": -2.7841811839280384
+            },
+            "txids": [
+                49
+            ],
+            "rxids": [
+                49
+            ]
+        },
+        {
+            "uid": 50,
+            "name": "B_Recon_50",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.4502349001978,
+                "lat": 25.487592317725642,
+                "alt": 975.4129798443107,
+                "roll": -0.3382950142594625,
+                "pitch": 0.9302747659854855,
+                "yaw": 2.706931966611827
+            },
+            "target": {
+                "lon": 118.4502349001978,
+                "lat": 25.487592317725642,
+                "alt": 975.4129798443107,
+                "roll": -0.3382950142594625,
+                "pitch": 0.9302747659854855,
+                "yaw": 2.706931966611827
+            },
+            "txids": [
+                50
+            ],
+            "rxids": [
+                50
+            ]
+        },
+        {
+            "uid": 51,
+            "name": "B_Recon_51",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.4136077619019,
+                "lat": 25.51821015375204,
+                "alt": 1076.0,
+                "roll": 1.7591465016052288,
+                "pitch": 1.7384627457740054,
+                "yaw": 0.4644806071615051
+            },
+            "target": {
+                "lon": 118.4136077619019,
+                "lat": 25.51821015375204,
+                "alt": 1076.0,
+                "roll": 1.7591465016052288,
+                "pitch": 1.7384627457740054,
+                "yaw": 0.4644806071615051
+            },
+            "txids": [
+                51
+            ],
+            "rxids": [
+                51
+            ]
+        },
+        {
+            "uid": 52,
+            "name": "B_Recon_52",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.47369738259312,
+                "lat": 25.44225404077379,
+                "alt": 981.3516712662172,
+                "roll": 1.785036383717979,
+                "pitch": 1.7539276656256026,
+                "yaw": -2.3568383625451883
+            },
+            "target": {
+                "lon": 118.47369738259312,
+                "lat": 25.44225404077379,
+                "alt": 981.3516712662172,
+                "roll": 1.785036383717979,
+                "pitch": 1.7539276656256026,
+                "yaw": -2.3568383625451883
+            },
+            "txids": [
+                52
+            ],
+            "rxids": [
+                52
+            ]
+        },
+        {
+            "uid": 53,
+            "name": "B_Recon_53",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.38527323267793,
+                "lat": 25.456332314553663,
+                "alt": 958.2922311868942,
+                "roll": 2.236750577786027,
+                "pitch": -0.015649356818463023,
+                "yaw": -0.3253106893108981
+            },
+            "target": {
+                "lon": 118.38527323267793,
+                "lat": 25.456332314553663,
+                "alt": 958.2922311868942,
+                "roll": 2.236750577786027,
+                "pitch": -0.015649356818463023,
+                "yaw": -0.3253106893108981
+            },
+            "txids": [
+                53
+            ],
+            "rxids": [
+                53
+            ]
+        },
+        {
+            "uid": 54,
+            "name": "B_Recon_54",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.32759874322842,
+                "lat": 25.49709204654328,
+                "alt": 959.4922938998311,
+                "roll": 3.070967612069272,
+                "pitch": 0.17778103158373337,
+                "yaw": 2.4478670974778636
+            },
+            "target": {
+                "lon": 118.32759874322842,
+                "lat": 25.49709204654328,
+                "alt": 959.4922938998311,
+                "roll": 3.070967612069272,
+                "pitch": 0.17778103158373337,
+                "yaw": 2.4478670974778636
+            },
+            "txids": [
+                54
+            ],
+            "rxids": [
+                54
+            ]
+        },
+        {
+            "uid": 55,
+            "name": "B_Recon_55",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.49360382395955,
+                "lat": 25.524699065019337,
+                "alt": 1033.204423709329,
+                "roll": 1.6487931355708625,
+                "pitch": 0.9930820424814835,
+                "yaw": 2.807197146276925
+            },
+            "target": {
+                "lon": 118.49360382395955,
+                "lat": 25.524699065019337,
+                "alt": 1033.204423709329,
+                "roll": 1.6487931355708625,
+                "pitch": 0.9930820424814835,
+                "yaw": 2.807197146276925
+            },
+            "txids": [
+                55
+            ],
+            "rxids": [
+                55
+            ]
+        },
+        {
+            "uid": 56,
+            "name": "B_Recon_56",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.48671851497919,
+                "lat": 25.474123951497518,
+                "alt": 902.4909262999514,
+                "roll": -1.6635269422226604,
+                "pitch": -0.8604106463204122,
+                "yaw": -1.6524120797441182
+            },
+            "target": {
+                "lon": 118.48671851497919,
+                "lat": 25.474123951497518,
+                "alt": 902.4909262999514,
+                "roll": -1.6635269422226604,
+                "pitch": -0.8604106463204122,
+                "yaw": -1.6524120797441182
+            },
+            "txids": [
+                56
+            ],
+            "rxids": [
+                56
+            ]
+        },
+        {
+            "uid": 57,
+            "name": "B_Strike_57",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.3891993096687,
+                "lat": 25.49574383500994,
+                "alt": 1096.8151375248317,
+                "roll": 0.14074682017142903,
+                "pitch": 2.889666433939553,
+                "yaw": -2.6861946140997395
+            },
+            "target": {
+                "lon": 118.3891993096687,
+                "lat": 25.49574383500994,
+                "alt": 1096.8151375248317,
+                "roll": 0.14074682017142903,
+                "pitch": 2.889666433939553,
+                "yaw": -2.6861946140997395
+            },
+            "txids": [
+                57
+            ],
+            "rxids": [
+                57
+            ]
+        },
+        {
+            "uid": 58,
+            "name": "B_Strike_58",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.36091083335354,
+                "lat": 25.47512232112894,
+                "alt": 923.033015964251,
+                "roll": 2.0025473831886265,
+                "pitch": -1.002294971481581,
+                "yaw": -2.332181747161766
+            },
+            "target": {
+                "lon": 118.36091083335354,
+                "lat": 25.47512232112894,
+                "alt": 923.033015964251,
+                "roll": 2.0025473831886265,
+                "pitch": -1.002294971481581,
+                "yaw": -2.332181747161766
+            },
+            "txids": [
+                58
+            ],
+            "rxids": [
+                58
+            ]
+        },
+        {
+            "uid": 59,
+            "name": "B_Strike_59",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.429910662684,
+                "lat": 25.55487202271788,
+                "alt": 1049.600982557537,
+                "roll": 0.38893459813226583,
+                "pitch": 2.929628734273974,
+                "yaw": -2.37714966151424
+            },
+            "target": {
+                "lon": 118.429910662684,
+                "lat": 25.55487202271788,
+                "alt": 1049.600982557537,
+                "roll": 0.38893459813226583,
+                "pitch": 2.929628734273974,
+                "yaw": -2.37714966151424
+            },
+            "txids": [
+                59
+            ],
+            "rxids": [
+                59
+            ]
+        },
+        {
+            "uid": 60,
+            "name": "B_Strike_60",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.39060706283071,
+                "lat": 25.415787787926973,
+                "alt": 985.5650295834838,
+                "roll": 1.3736330702902046,
+                "pitch": 2.6050257919669546,
+                "yaw": -1.1808899519870553
+            },
+            "target": {
+                "lon": 118.39060706283071,
+                "lat": 25.415787787926973,
+                "alt": 985.5650295834838,
+                "roll": 1.3736330702902046,
+                "pitch": 2.6050257919669546,
+                "yaw": -1.1808899519870553
+            },
+            "txids": [
+                60
+            ],
+            "rxids": [
+                60
+            ]
+        },
+        {
+            "uid": 61,
+            "name": "B_Strike_61",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.35816334123457,
+                "lat": 25.575554375570718,
+                "alt": 904.0002963107811,
+                "roll": -2.813264459288558,
+                "pitch": 1.2279644812593622,
+                "yaw": 1.5640485259524501
+            },
+            "target": {
+                "lon": 118.35816334123457,
+                "lat": 25.575554375570718,
+                "alt": 904.0002963107811,
+                "roll": -2.813264459288558,
+                "pitch": 1.2279644812593622,
+                "yaw": 1.5640485259524501
+            },
+            "txids": [
+                61
+            ],
+            "rxids": [
+                61
+            ]
+        },
+        {
+            "uid": 62,
+            "name": "B_Strike_62",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.39607076652806,
+                "lat": 25.45900814627974,
+                "alt": 917.7208007951402,
+                "roll": 1.0663031339941291,
+                "pitch": 1.8473966766552694,
+                "yaw": 0.10549417039158415
+            },
+            "target": {
+                "lon": 118.39607076652806,
+                "lat": 25.45900814627974,
+                "alt": 917.7208007951402,
+                "roll": 1.0663031339941291,
+                "pitch": 1.8473966766552694,
+                "yaw": 0.10549417039158415
+            },
+            "txids": [
+                62
+            ],
+            "rxids": [
+                62
+            ]
+        },
+        {
+            "uid": 63,
+            "name": "B_Strike_63",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.4839393540919,
+                "lat": 25.548116370883914,
+                "alt": 947.0,
+                "roll": 0.18062832433047138,
+                "pitch": -3.0306817744724768,
+                "yaw": 1.4390472086063264
+            },
+            "target": {
+                "lon": 118.4839393540919,
+                "lat": 25.548116370883914,
+                "alt": 947.0,
+                "roll": 0.18062832433047138,
+                "pitch": -3.0306817744724768,
+                "yaw": 1.4390472086063264
+            },
+            "txids": [
+                63
+            ],
+            "rxids": [
+                63
+            ]
+        },
+        {
+            "uid": 64,
+            "name": "B_Strike_64",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.44790716989768,
+                "lat": 25.513885216010177,
+                "alt": 1086.2007188377988,
+                "roll": -2.058853822681815,
+                "pitch": 1.4856161166600854,
+                "yaw": -1.1145280135817424
+            },
+            "target": {
+                "lon": 118.44790716989768,
+                "lat": 25.513885216010177,
+                "alt": 1086.2007188377988,
+                "roll": -2.058853822681815,
+                "pitch": 1.4856161166600854,
+                "yaw": -1.1145280135817424
+            },
+            "txids": [
+                64
+            ],
+            "rxids": [
+                64
+            ]
+        },
+        {
+            "uid": 65,
+            "name": "B_Strike_65",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.36184220928648,
+                "lat": 25.482634949939637,
+                "alt": 1060.1691576955411,
+                "roll": -1.1287796331651632,
+                "pitch": 2.0298992169808727,
+                "yaw": -2.1990592601129713
+            },
+            "target": {
+                "lon": 118.36184220928648,
+                "lat": 25.482634949939637,
+                "alt": 1060.1691576955411,
+                "roll": -1.1287796331651632,
+                "pitch": 2.0298992169808727,
+                "yaw": -2.1990592601129713
+            },
+            "txids": [
+                65
+            ],
+            "rxids": [
+                65
+            ]
+        },
+        {
+            "uid": 66,
+            "name": "B_Strike_66",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.398125732586,
+                "lat": 25.497724930039606,
+                "alt": 1093.8320584832322,
+                "roll": 3.0965836577999424,
+                "pitch": 1.6593883429661167,
+                "yaw": -0.4525722429312449
+            },
+            "target": {
+                "lon": 118.398125732586,
+                "lat": 25.497724930039606,
+                "alt": 1093.8320584832322,
+                "roll": 3.0965836577999424,
+                "pitch": 1.6593883429661167,
+                "yaw": -0.4525722429312449
+            },
+            "txids": [
+                66
+            ],
+            "rxids": [
+                66
+            ]
+        },
+        {
+            "uid": 67,
+            "name": "B_Jam_67",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.48084643666883,
+                "lat": 25.517353747007125,
+                "alt": 967.2408812431705,
+                "roll": 1.6729960413802942,
+                "pitch": -0.889126755805401,
+                "yaw": -2.397459439276797
+            },
+            "target": {
+                "lon": 118.48084643666883,
+                "lat": 25.517353747007125,
+                "alt": 967.2408812431705,
+                "roll": 1.6729960413802942,
+                "pitch": -0.889126755805401,
+                "yaw": -2.397459439276797
+            },
+            "txids": [
+                67
+            ],
+            "rxids": [
+                67
+            ]
+        },
+        {
+            "uid": 68,
+            "name": "B_Jam_68",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.47805705573906,
+                "lat": 25.48132718415575,
+                "alt": 904.6530157933194,
+                "roll": -1.824389136719468,
+                "pitch": 2.603383808557256,
+                "yaw": -2.7722563999085112
+            },
+            "target": {
+                "lon": 118.47805705573906,
+                "lat": 25.48132718415575,
+                "alt": 904.6530157933194,
+                "roll": -1.824389136719468,
+                "pitch": 2.603383808557256,
+                "yaw": -2.7722563999085112
+            },
+            "txids": [
+                68
+            ],
+            "rxids": [
+                68
+            ]
+        },
+        {
+            "uid": 69,
+            "name": "B_Jam_69",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.39343729427043,
+                "lat": 25.42450717373609,
+                "alt": 913.6739389247491,
+                "roll": 2.1208742536282426,
+                "pitch": 1.7349319518478854,
+                "yaw": -2.5916531175871143
+            },
+            "target": {
+                "lon": 118.39343729427043,
+                "lat": 25.42450717373609,
+                "alt": 913.6739389247491,
+                "roll": 2.1208742536282426,
+                "pitch": 1.7349319518478854,
+                "yaw": -2.5916531175871143
+            },
+            "txids": [
+                69
+            ],
+            "rxids": [
+                69
+            ]
+        },
+        {
+            "uid": 70,
+            "name": "B_Jam_70",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.48476585575668,
+                "lat": 25.518465109928012,
+                "alt": 1001.7569575840148,
+                "roll": -2.458075533355954,
+                "pitch": -3.135930009661471,
+                "yaw": -0.6683893677374901
+            },
+            "target": {
+                "lon": 118.48476585575668,
+                "lat": 25.518465109928012,
+                "alt": 1001.7569575840148,
+                "roll": -2.458075533355954,
+                "pitch": -3.135930009661471,
+                "yaw": -0.6683893677374901
+            },
+            "txids": [
+                70
+            ],
+            "rxids": [
+                70
+            ]
+        },
+        {
+            "uid": 71,
+            "name": "B_Jam_71",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.37136575362848,
+                "lat": 25.534203326433104,
+                "alt": 1008.3606052010746,
+                "roll": -3.036782765826179,
+                "pitch": -1.4564186581037843,
+                "yaw": -1.9886520534432615
+            },
+            "target": {
+                "lon": 118.37136575362848,
+                "lat": 25.534203326433104,
+                "alt": 1008.3606052010746,
+                "roll": -3.036782765826179,
+                "pitch": -1.4564186581037843,
+                "yaw": -1.9886520534432615
+            },
+            "txids": [
+                71
+            ],
+            "rxids": [
+                71
+            ]
+        },
+        {
+            "uid": 72,
+            "name": "B_Jam_72",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.4401560294797,
+                "lat": 25.501145303014162,
+                "alt": 903.7038984389999,
+                "roll": -0.3446677808101297,
+                "pitch": -2.7571942701344323,
+                "yaw": -1.0631022777976256
+            },
+            "target": {
+                "lon": 118.4401560294797,
+                "lat": 25.501145303014162,
+                "alt": 903.7038984389999,
+                "roll": -0.3446677808101297,
+                "pitch": -2.7571942701344323,
+                "yaw": -1.0631022777976256
+            },
+            "txids": [
+                72
+            ],
+            "rxids": [
+                72
+            ]
+        },
+        {
+            "uid": 73,
+            "name": "B_Jam_73",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.42659039831845,
+                "lat": 25.46074749898198,
+                "alt": 917.1614355951072,
+                "roll": 1.977203956874452,
+                "pitch": -0.4016033624931046,
+                "yaw": -0.8228709565811414
+            },
+            "target": {
+                "lon": 118.42659039831845,
+                "lat": 25.46074749898198,
+                "alt": 917.1614355951072,
+                "roll": 1.977203956874452,
+                "pitch": -0.4016033624931046,
+                "yaw": -0.8228709565811414
+            },
+            "txids": [
+                73
+            ],
+            "rxids": [
+                73
+            ]
+        },
+        {
+            "uid": 74,
+            "name": "B_Jam_74",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.45685234421022,
+                "lat": 25.454533932084672,
+                "alt": 956.1172037520206,
+                "roll": -0.9009832608957242,
+                "pitch": -3.031635682991966,
+                "yaw": 0.6184039110017454
+            },
+            "target": {
+                "lon": 118.45685234421022,
+                "lat": 25.454533932084672,
+                "alt": 956.1172037520206,
+                "roll": -0.9009832608957242,
+                "pitch": -3.031635682991966,
+                "yaw": 0.6184039110017454
+            },
+            "txids": [
+                74
+            ],
+            "rxids": [
+                74
+            ]
+        },
+        {
+            "uid": 75,
+            "name": "B_Jam_75",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.44405560213133,
+                "lat": 25.463302418246432,
+                "alt": 921.140816740544,
+                "roll": -1.0931066939432017,
+                "pitch": 2.558863914337377,
+                "yaw": 2.122129654870747
+            },
+            "target": {
+                "lon": 118.44405560213133,
+                "lat": 25.463302418246432,
+                "alt": 921.140816740544,
+                "roll": -1.0931066939432017,
+                "pitch": 2.558863914337377,
+                "yaw": 2.122129654870747
+            },
+            "txids": [
+                75
+            ],
+            "rxids": [
+                75
+            ]
+        },
+        {
+            "uid": 76,
+            "name": "B_Jam_76",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.32657444074081,
+                "lat": 25.508207038072168,
+                "alt": 996.160652073433,
+                "roll": -1.032224744331983,
+                "pitch": -2.013703902316373,
+                "yaw": -2.652072987397961
+            },
+            "target": {
+                "lon": 118.32657444074081,
+                "lat": 25.508207038072168,
+                "alt": 996.160652073433,
+                "roll": -1.032224744331983,
+                "pitch": -2.013703902316373,
+                "yaw": -2.652072987397961
+            },
+            "txids": [
+                76
+            ],
+            "rxids": [
+                76
+            ]
+        },
+        {
+            "uid": 77,
+            "name": "B_Comm_77",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.37421904445347,
+                "lat": 25.451218922261862,
+                "alt": 998.6411425474117,
+                "roll": -1.7912707812452295,
+                "pitch": 1.4670802656208108,
+                "yaw": 1.6991859461334133
+            },
+            "target": {
+                "lon": 118.37421904445347,
+                "lat": 25.451218922261862,
+                "alt": 998.6411425474117,
+                "roll": -1.7912707812452295,
+                "pitch": 1.4670802656208108,
+                "yaw": 1.6991859461334133
+            },
+            "txids": [
+                77
+            ],
+            "rxids": [
+                77
+            ]
+        },
+        {
+            "uid": 78,
+            "name": "B_Comm_78",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.34860181179369,
+                "lat": 25.46701975602246,
+                "alt": 949.5791538745088,
+                "roll": 1.6944165810546616,
+                "pitch": -2.2359787559221327,
+                "yaw": -2.466720951479297
+            },
+            "target": {
+                "lon": 118.34860181179369,
+                "lat": 25.46701975602246,
+                "alt": 949.5791538745088,
+                "roll": 1.6944165810546616,
+                "pitch": -2.2359787559221327,
+                "yaw": -2.466720951479297
+            },
+            "txids": [
+                78
+            ],
+            "rxids": [
+                78
+            ]
+        },
+        {
+            "uid": 79,
+            "name": "B_Comm_79",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.32434803203837,
+                "lat": 25.53517311707877,
+                "alt": 976.8066760048108,
+                "roll": 2.94280781993901,
+                "pitch": -0.24134890575174373,
+                "yaw": -1.4957529588002159
+            },
+            "target": {
+                "lon": 118.32434803203837,
+                "lat": 25.53517311707877,
+                "alt": 976.8066760048108,
+                "roll": 2.94280781993901,
+                "pitch": -0.24134890575174373,
+                "yaw": -1.4957529588002159
+            },
+            "txids": [
+                79
+            ],
+            "rxids": [
+                79
+            ]
+        },
+        {
+            "uid": 80,
+            "name": "B_Comm_80",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.40430703511286,
+                "lat": 25.476269459525444,
+                "alt": 1079.0230599669617,
+                "roll": 1.8442943460414316,
+                "pitch": -1.4714990005880129,
+                "yaw": 0.9267814635554945
+            },
+            "target": {
+                "lon": 118.40430703511286,
+                "lat": 25.476269459525444,
+                "alt": 1079.0230599669617,
+                "roll": 1.8442943460414316,
+                "pitch": -1.4714990005880129,
+                "yaw": 0.9267814635554945
+            },
+            "txids": [
+                80
+            ],
+            "rxids": [
+                80
+            ]
+        },
+        {
+            "uid": 81,
+            "name": "B_Comm_81",
+            "team": "Blue",
+            "type": "Base",
+            "state": "Idle",
+            "protocol_type": "OLSRv2",
+            "pose": {
+                "lon": 118.44618515127178,
+                "lat": 25.553171581451277,
+                "alt": 1049.2375852124346,
+                "roll": -0.06827239271192909,
+                "pitch": 1.4057604285235836,
+                "yaw": 0.9697562413117584
+            },
+            "target": {
+                "lon": 118.44618515127178,
+                "lat": 25.553171581451277,
+                "alt": 1049.2375852124346,
+                "roll": -0.06827239271192909,
+                "pitch": 1.4057604285235836,
+                "yaw": 0.9697562413117584
+            },
+            "txids": [
+                81
+            ],
+            "rxids": [
+                81
+            ]
+        }
+    ],
+    "radio_transmitters": [
+        {
+            "host_uid": 0,
+            "id": 0,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 1,
+            "id": 1,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 2,
+            "id": 2,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 3,
+            "id": 3,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 4,
+            "id": 4,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 5,
+            "id": 5,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 6,
+            "id": 6,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 7,
+            "id": 7,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 8,
+            "id": 8,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 9,
+            "id": 9,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 10,
+            "id": 10,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 11,
+            "id": 11,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 12,
+            "id": 12,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 13,
+            "id": 13,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 14,
+            "id": 14,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 15,
+            "id": 15,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 16,
+            "id": 16,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 17,
+            "id": 17,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 18,
+            "id": 18,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 19,
+            "id": 19,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 20,
+            "id": 20,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 21,
+            "id": 21,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 22,
+            "id": 22,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 23,
+            "id": 23,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 24,
+            "id": 24,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 25,
+            "id": 25,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 26,
+            "id": 26,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 27,
+            "id": 27,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 28,
+            "id": 28,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 29,
+            "id": 29,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 30,
+            "id": 30,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 31,
+            "id": 31,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 32,
+            "id": 32,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 33,
+            "id": 33,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 34,
+            "id": 34,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 35,
+            "id": 35,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 36,
+            "id": 36,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 37,
+            "id": 37,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 38,
+            "id": 38,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 39,
+            "id": 39,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 40,
+            "id": 40,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 41,
+            "id": 41,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 42,
+            "id": 42,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 43,
+            "id": 43,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 44,
+            "id": 44,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 45,
+            "id": 45,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 46,
+            "id": 46,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 47,
+            "id": 47,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 48,
+            "id": 48,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 49,
+            "id": 49,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 50,
+            "id": 50,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 51,
+            "id": 51,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 52,
+            "id": 52,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 53,
+            "id": 53,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 54,
+            "id": 54,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 55,
+            "id": 55,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 56,
+            "id": 56,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 57,
+            "id": 57,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 58,
+            "id": 58,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 59,
+            "id": 59,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 60,
+            "id": 60,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 61,
+            "id": 61,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 62,
+            "id": 62,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 63,
+            "id": 63,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 64,
+            "id": 64,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 65,
+            "id": 65,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 66,
+            "id": 66,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 67,
+            "id": 67,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 68,
+            "id": 68,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 69,
+            "id": 69,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 70,
+            "id": 70,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 71,
+            "id": 71,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 72,
+            "id": 72,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 73,
+            "id": 73,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 74,
+            "id": 74,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 75,
+            "id": 75,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 76,
+            "id": 76,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 77,
+            "id": 77,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 78,
+            "id": 78,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 79,
+            "id": 79,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 80,
+            "id": 80,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        },
+        {
+            "host_uid": 81,
+            "id": 81,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0,
+            "transmitted_power": 30.0,
+            "modulation_type": "BPSK"
+        }
+    ],
+    "radio_receivers": [
+        {
+            "host_uid": 0,
+            "id": 0,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 1,
+            "id": 1,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 2,
+            "id": 2,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 3,
+            "id": 3,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 4,
+            "id": 4,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 5,
+            "id": 5,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 6,
+            "id": 6,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 7,
+            "id": 7,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 8,
+            "id": 8,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 9,
+            "id": 9,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 10,
+            "id": 10,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 11,
+            "id": 11,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 12,
+            "id": 12,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 13,
+            "id": 13,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 14,
+            "id": 14,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 15,
+            "id": 15,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 16,
+            "id": 16,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 17,
+            "id": 17,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 18,
+            "id": 18,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 19,
+            "id": 19,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 20,
+            "id": 20,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 21,
+            "id": 21,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 22,
+            "id": 22,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 23,
+            "id": 23,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 24,
+            "id": 24,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 25,
+            "id": 25,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 26,
+            "id": 26,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 27,
+            "id": 27,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 28,
+            "id": 28,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 29,
+            "id": 29,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 30,
+            "id": 30,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 31,
+            "id": 31,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 32,
+            "id": 32,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 33,
+            "id": 33,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 34,
+            "id": 34,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 35,
+            "id": 35,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 36,
+            "id": 36,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 37,
+            "id": 37,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 38,
+            "id": 38,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 39,
+            "id": 39,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 40,
+            "id": 40,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29650000,
+                "freq_max": 29750000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 41,
+            "id": 41,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 42,
+            "id": 42,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 43,
+            "id": 43,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 44,
+            "id": 44,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 45,
+            "id": 45,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 46,
+            "id": 46,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 47,
+            "id": 47,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 48,
+            "id": 48,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 49,
+            "id": 49,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 50,
+            "id": 50,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 51,
+            "id": 51,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 52,
+            "id": 52,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 53,
+            "id": 53,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 54,
+            "id": 54,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 55,
+            "id": 55,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 56,
+            "id": 56,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 57,
+            "id": 57,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 58,
+            "id": 58,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 59,
+            "id": 59,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 60,
+            "id": 60,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 61,
+            "id": 61,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 62,
+            "id": 62,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 63,
+            "id": 63,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 64,
+            "id": 64,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 65,
+            "id": 65,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 66,
+            "id": 66,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 67,
+            "id": 67,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 68,
+            "id": 68,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 69,
+            "id": 69,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 70,
+            "id": 70,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 71,
+            "id": 71,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 72,
+            "id": 72,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 73,
+            "id": 73,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 74,
+            "id": 74,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 75,
+            "id": 75,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 76,
+            "id": 76,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 77,
+            "id": 77,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 78,
+            "id": 78,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 79,
+            "id": 79,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 80,
+            "id": 80,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        },
+        {
+            "host_uid": 81,
+            "id": 81,
+            "protocol_type": "OLSRv2",
+            "freq_band": {
+                "freq_min": 29800000,
+                "freq_max": 29900000
+            },
+            "antenna_pattern": 0
+        }
+    ],
+    "radio_paths": [],
+    "max_comm_range": 10000.0,
+    "transmit_interval": 1e-06,
+    "radio_propagation_speed_mps": 299792458.0,
+    "radio_noise_figure_db": 0.0,
+    "update_interval": 0.1,
+    "topology_update_interval": 5.0,
+    "simple_record_lifetime": 0.1,
+    "task_lifetime": 200.0,
+    "federation_name": "SimEnv",
+    "rtinode_address": "rti://127.0.0.1:14321",
+    "protocol_sim_address": "10.10.20.15:9000",
+    "enable_protocol_sim": false,
+    "task_assign_address": "10.10.20.15:9200",
+    "topology_construction_address": "10.10.20.15:34561",
+    "antenna_patterns": [
+        {
+            "discriminant": "OmniDirectional",
+            "value": {
+                "gain": 0.0
+            }
+        }
+    ]
+}

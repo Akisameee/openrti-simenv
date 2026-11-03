@@ -3,10 +3,10 @@ from ipaddress import ip_address, ip_network
 
 import unittest
 
-from sim_env.protocols.olsrv2.tc import (
-    ParsedTC, TCAddress, TCMessage, Topology, build_tc, read_tc, seq_newer,
-)
-from sim_env.protocols.olsrv2.wire import TLV
+from sim_env.protocols.olsrv2.information import seq_newer
+from sim_env.protocols.olsrv2.tc import ParsedTC, TCAddress, build_tc, read_tc
+from sim_env.protocols.olsrv2.topology import Topology
+from sim_env.protocols.olsrv2.wire import TCMessage, TLV
 
 
 def parsed(ansn=1, addresses=(), complete=True, validity=15):

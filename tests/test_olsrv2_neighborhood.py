@@ -5,9 +5,9 @@ from unittest.mock import patch
 
 from sim_env.protocols.olsrv2.neighborhood import OLSRv2Neighborhood
 from sim_env.protocols.olsrv2.information import LinkStatus
-from sim_env.protocols.olsrv2.nhdp import NHDP, HelloMessage
+from sim_env.protocols.olsrv2.nhdp import NHDP
 from sim_env.protocols.olsrv2.wire import (
-    AddressBlock, ManetPacket, TLV, TLVBlock, decode_packet, encode_packet,
+    AddressBlock, HelloMessage, ManetPacket, TLV, TLVBlock, decode_packet, encode_packet,
 )
 
 

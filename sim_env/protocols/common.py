@@ -50,6 +50,7 @@ class ProtocolContext:
         bytes_sender: Callable[[bytes, int, float], None],
         frame_scheduler: Callable[[ScheduledFrame], None],
         message_deliverer: Callable[[Message, ReceivedFrame], None],
+        transmit_duration: Callable[[int, bytes], float],
     ) -> None:
         self._time_provider = time_provider
         self._lookahead_provider = lookahead_provider
@@ -60,6 +61,7 @@ class ProtocolContext:
         self._bytes_sender = bytes_sender
         self._frame_scheduler = frame_scheduler
         self._message_deliverer = message_deliverer
+        self._transmit_duration = transmit_duration
 
     @property
     def time(self) -> float:
@@ -83,6 +85,9 @@ class ProtocolContext:
     def schedule_frame(self, frame: ScheduledFrame) -> None:
         """立即提交帧，实际发射时间由 frame.start_time 的 HLA 时间戳指定。"""
         self._frame_scheduler(frame)
+
+    def transmit_duration(self, txid: int, payload: bytes) -> float:
+        return self._transmit_duration(txid, payload)
 
     def call_at(
         self,

@@ -660,6 +660,10 @@
                     <name>Converter</name>
                     <value>4</value>
                 </enumerator>
+                <enumerator>
+                    <name>OLSRv2</name>
+                    <value>5</value>
+                </enumerator>
             </enumeratedData>
             <enumeratedData>
                 <name>CastType</name>

@@ -1,31 +1,12 @@
-"""TC wire semantics and remote topology (RFC 7181 sections 16 and 17)."""
+"""TC message construction and semantic validation (RFC 7181 section 16)."""
 from dataclasses import dataclass
-from ipaddress import ip_address, ip_network, collapse_addresses
+from ipaddress import ip_address, ip_network
 
-from scapy.fields import BitField
-
-from .information import IPAddress, NetworkAddress
+from .information import IPAddress, NetworkAddress, is_routable, _overlaps
 from .wire import (
-    AddressBlock, LinkMetricValue, ManetMessage, MetricKind, TLV, TLVBlock,
-    _OLSRValue, _require, _uint, decode_time_value, encode_time,
+    AddressBlock, GatewayValue, LinkMetricValue, MetricKind, NeighborAddressTypeValue,
+    TCMessage, TLV, TLVBlock, _require, _uint, decode_time_value, encode_time,
 )
-
-
-class TCMessage(ManetMessage):
-    def __init__(self, _pkt=b'', **kwargs):
-        if not _pkt:
-            kwargs.setdefault('message_type', 1)
-        super().__init__(_pkt, **kwargs)
-
-
-class NeighborAddressTypeValue(_OLSRValue):
-    value_size = 1
-    fields_desc = [BitField('reserved', 0, 6), BitField('roles', 0, 2)]
-
-
-class GatewayValue(_OLSRValue):
-    value_size = 1
-    fields_desc = [BitField('hops', 0, 8)]
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,26 +25,6 @@ class ParsedTC:
     complete: bool
     validity: float
     addresses: tuple[TCAddress, ...]
-
-
-def seq_newer(value, reference):
-    return 0 < ((value - reference) & 0xffff) < 0x8000
-
-
-def is_routable(network):
-    return not (network.is_multicast or network.is_loopback or network.is_link_local or
-                network.is_unspecified)
-
-
-def _overlaps(network, owned, local_attached=()):
-    return (any(network.version == item.version and network.overlaps(item) for item in owned)
-            or any(network.version == item.version and item.subnet_of(network)
-                   for item in local_attached))
-
-
-def _fully_owned(network, owned, local_attached=()):
-    return (network in local_attached or any(network.subnet_of(item)
-            for item in collapse_addresses(item for item in owned if item.version == network.version)))
 
 
 def read_tc(message, *, address_family, metric_type, owned, local_attached=()):
@@ -154,114 +115,3 @@ def build_tc(*, originator, seq_num, ansn, addresses, validity=15, interval=5,
                             TLV(type=8, value=ansn.to_bytes(2, 'big'))]), address_blocks=blocks)
     read_tc(message, address_family=originator.version, metric_type=metric_type, owned=())
     return message
-
-
-@dataclass(frozen=True, slots=True)
-class AdvertisingRouter:
-    originator: IPAddress
-    seq_num: int
-    expires: float
-
-
-@dataclass(frozen=True, slots=True)
-class TopologyTuple:
-    originator: IPAddress
-    destination: IPAddress | NetworkAddress
-    metric: int
-    seq_num: int
-    expires: float
-
-
-@dataclass(frozen=True, slots=True)
-class AttachedNetworkTuple(TopologyTuple):
-    hops: int
-
-
-class Topology:
-    def __init__(self):
-        self._advertising = {}
-        self._routers = {}
-        self._routable = {}
-        self._attached = {}
-
-    @property
-    def advertising(self):
-        return tuple(self._advertising.values())
-
-    @property
-    def routers(self):
-        return tuple(self._routers.values())
-
-    @property
-    def routable(self):
-        return tuple(self._routable.values())
-
-    @property
-    def attached(self):
-        return tuple(self._attached.values())
-
-    @property
-    def snapshot(self):
-        return tuple(frozenset((item.originator, item.destination, item.metric,
-                               getattr(item, 'hops', None)) for item in group.values())
-                     for group in (self._routers, self._routable, self._attached))
-
-    @property
-    def next_expiry(self):
-        return min((item.expires for group in (self._advertising, self._routers,
-                    self._routable, self._attached) for item in group.values()), default=None)
-
-    def apply(self, parsed, *, now, owned, local_attached=()):
-        if parsed.ansn is None:
-            return False
-        previous = self._advertising.get(parsed.originator)
-        if previous and parsed.ansn != previous.seq_num and not seq_newer(parsed.ansn, previous.seq_num):
-            return False
-        end = now + parsed.validity
-        self._advertising[parsed.originator] = AdvertisingRouter(parsed.originator, parsed.ansn, end)
-        owned = tuple(owned)
-        local_attached = tuple(local_attached)
-        for item in parsed.addresses:
-            for group, enabled, destination in (
-                (self._routers, item.roles & 1 and not _overlaps(item.address, owned, local_attached), item.address.network_address),
-                (self._routable, item.roles & 2 and not _overlaps(item.address, owned, local_attached), item.address),
-                (self._attached, item.gateway_hops is not None and not _fully_owned(item.address, owned, local_attached), item.address),
-            ):
-                if not enabled:
-                    continue
-                key = parsed.originator, destination
-                if item.metric is None:
-                    group.pop(key, None)
-                else:
-                    args = (parsed.originator, destination, item.metric, parsed.ansn, end)
-                    group[key] = (AttachedNetworkTuple(*args, item.gateway_hops) if group is self._attached
-                                  else TopologyTuple(*args))
-        if parsed.complete:
-            for group in (self._routers, self._routable, self._attached):
-                for key, item in tuple(group.items()):
-                    if item.originator == parsed.originator and seq_newer(parsed.ansn, item.seq_num):
-                        del group[key]
-        return True
-
-    def expire(self, now):
-        for key, item in tuple(self._advertising.items()):
-            if item.expires <= now:
-                del self._advertising[key]
-        for group in (self._routers, self._routable, self._attached):
-            for key, item in tuple(group.items()):
-                if item.expires <= now or item.originator not in self._advertising:
-                    del group[key]
-
-    def purge_owned(self, owned, *, local_attached=()):
-        owned = tuple(owned)
-        local_attached = tuple(local_attached)
-        for key in tuple(self._advertising):
-            if _overlaps(ip_network(key), owned, local_attached):
-                del self._advertising[key]
-        for group in (self._routers, self._routable, self._attached):
-            for key, item in tuple(group.items()):
-                network = ip_network(item.destination)
-                local = (_fully_owned(network, owned, local_attached) if group is self._attached
-                         else _overlaps(network, owned, local_attached))
-                if local or item.originator not in self._advertising:
-                    del group[key]

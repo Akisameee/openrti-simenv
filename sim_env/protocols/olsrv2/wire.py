@@ -8,7 +8,7 @@ from math import isfinite
 from struct import error as StructError
 
 from scapy.fields import (
-    BitField, ByteField, ConditionalField, Field, FieldLenField,
+    BitField, ByteEnumField, ByteField, ConditionalField, Field, FieldLenField,
     FieldListField, ShortField, StrLenField,
 )
 from scapy.packet import Packet
@@ -670,3 +670,43 @@ class MPRValue(_OLSRValue):
     def validate(self):
         super().validate()
         _require(self.reserved == 0, 'reserved MPR bits must be zero')
+
+
+class AddressTLV(IntEnum):
+    LOCAL_IF = 2
+    LINK_STATUS = 3
+    OTHER_NEIGHB = 4
+
+
+class LocalIf(IntEnum):
+    THIS_IF = 0
+    OTHER_IF = 1
+
+
+class MessageTLV(IntEnum):
+    # RFC 5497 section 9.2 / IANA Message TLV registry.
+    INTERVAL_TIME = 0
+    VALIDITY_TIME = 1
+
+
+class HelloMessage(ManetMessage):
+    """RFC 6130 HELLO (message type 0), using RFC 5444's native fields."""
+    name = 'NHDP HELLO'
+    fields_desc = [ByteEnumField('message_type', 0, {0: 'HELLO'})] + ManetMessage.fields_desc[1:]
+
+
+class TCMessage(ManetMessage):
+    def __init__(self, _pkt=b'', **kwargs):
+        if not _pkt:
+            kwargs.setdefault('message_type', 1)
+        super().__init__(_pkt, **kwargs)
+
+
+class NeighborAddressTypeValue(_OLSRValue):
+    value_size = 1
+    fields_desc = [BitField('reserved', 0, 6), BitField('roles', 0, 2)]
+
+
+class GatewayValue(_OLSRValue):
+    value_size = 1
+    fields_desc = [BitField('hops', 0, 8)]

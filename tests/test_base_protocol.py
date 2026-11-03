@@ -34,6 +34,7 @@ class BaseProtocolTests(unittest.TestCase):
             bytes_sender=lambda payload, txid, time: None,
             frame_scheduler=frames.append,
             message_deliverer=lambda message, frame: messages.append(message),
+            transmit_duration=lambda txid, payload: 0.01,
         )
         component = BaseProtocolComponent(ProtocolType.Base, context)
         component.txids.add(10)

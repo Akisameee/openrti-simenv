@@ -1,0 +1,174 @@
+"""Manager integration over an explicit byte-delivery network, without RTI."""
+import unittest
+from ipaddress import ip_address
+from types import SimpleNamespace
+
+from scapy.layers.inet import UDP
+
+from sim_env.common import ProtocolType
+from sim_env.protocols.common import ReceivedFrame
+from sim_env.protocols.manager import ProtocolManager
+from sim_env.protocols.olsrv2.codec import decode_frame, encode_control
+from sim_env.protocols.olsrv2.config import OLSRv2NetworkConfig
+from sim_env.protocols.olsrv2.router import OLSRv2Router
+from sim_env.protocols.olsrv2.wire import decode_packet
+from sim_env.runtime.scheduler import LogicalTimeScheduler
+
+
+def config(uid):
+    address = f'10.0.0.{uid}'
+    return dict(originator=address, interfaces={'radio': dict(
+        txid=uid, rxid=uid, addresses=[address], source_address=address,
+        mac=f'02:00:00:00:00:{uid:02x}')})
+
+
+class ByteNetwork:
+    """Delivery graph belongs to the test channel; nodes never receive it."""
+    def __init__(self, edges, count=4, node_options=None):
+        self.time = 0.0
+        self.scheduler = LogicalTimeScheduler()
+        self.edges = {frozenset(edge) for edge in edges}
+        self.sent = []
+        self.managers = {}
+        network = OLSRv2NetworkConfig(nodes={uid: config(uid) | (node_options or {})
+                                            for uid in range(1, count + 1)})
+        for uid in network.nodes:
+            unit = SimpleNamespace(alive=True, data=SimpleNamespace(uid=uid, name=f'node{uid}',
+                txids=[uid], rxids=[uid]), federate=SimpleNamespace(time=0.0),
+                config=SimpleNamespace(lookahead=.01), team_config=SimpleNamespace(olsrv2=network, tdma={}))
+            manager = ProtocolManager(unit, self.scheduler,
+                lambda signal, start, uid=uid: self.transmit(uid, signal, start))
+            self.managers[uid] = manager
+            radio = SimpleNamespace(id=uid, host_uid=uid, protocol_type=ProtocolType.OLSRv2,
+                get_transmit_duration=lambda payload: len(payload) * 8 / 1e6,
+                get_signal=lambda payload: SimpleNamespace(payload=payload, duration=len(payload) * 8 / 1e6))
+            manager.add_transmitter(radio)
+            manager.add_receiver(radio)
+
+    def component(self, uid):
+        return self.managers[uid].components[ProtocolType.OLSRv2]
+
+    def transmit(self, uid, signal, start):
+        if start < self.time + .01:
+            raise AssertionError('lookahead violation')
+        self.sent.append((uid, start, signal))
+        self.scheduler.call_at(start + signal.duration, lambda: self.deliver(uid, signal.payload))
+
+    def deliver(self, uid, payload):
+        for peer, manager in self.managers.items():
+            if frozenset((uid, peer)) in self.edges:
+                manager.receive(ReceivedFrame(receive_time=self.time, from_uid=-777, from_txid=-777,
+                    receive_uid=peer, receive_rxid=peer, payload=payload))
+
+    def start(self):
+        for manager in self.managers.values():
+            manager.start()
+
+    def advance(self, until):
+        iterations = 0
+        while self.scheduler.next_time is not None and self.scheduler.next_time <= until:
+            self.time = self.scheduler.next_time
+            for manager in self.managers.values():
+                manager.unit.federate.time = self.time
+            self.scheduler.run_due(self.time)
+            iterations += 1
+            if iterations > 100000:
+                raise AssertionError('unbounded control events')
+        self.time = until
+        for manager in self.managers.values():
+            manager.unit.federate.time = until
+
+
+class RuntimeTests(unittest.TestCase):
+    def test_unchanged_neighbor_refresh_does_not_trigger_extra_hellos(self):
+        net = ByteNetwork([(1, 2), (1, 3), (2, 3)], count=3,
+                          node_options=dict(hp_jitter=0, ht_jitter=0))
+        net.start()
+        net.advance(16)
+        starts = [start for uid, start, signal in net.sent if uid == 1 and start > 8
+                  and any(m.message_type == 0 for m in decode_packet(
+                      bytes(decode_frame(signal.payload, mtu=1500)[UDP].payload)).messages)]
+        self.assertGreaterEqual(len(starts), 3)
+        for a, b in zip(starts, starts[1:]):
+            self.assertAlmostEqual(b - a, 2)
+
+    def test_chain_forms_routes_from_wire_and_mprs_forward_tc(self):
+        net = ByteNetwork([(1, 2), (2, 3), (3, 4)])
+        net.start()
+        net.advance(35)
+        for uid, peers in {1: {2}, 2: {1, 3}, 3: {2, 4}, 4: {3}}.items():
+            router = net.component(uid).router
+            self.assertEqual({int(n.originator) & 255 for n in router.neighbors if n.symmetric}, peers)
+        route = net.component(1).router.lookup_route('10.0.0.4')
+        self.assertIsNotNone(route)
+        self.assertEqual((route.next_hop, route.interface_id, route.hops), (ip_address('10.0.0.2'), 'radio', 3))
+        self.assertIsNotNone(net.component(4).router.lookup_route('10.0.0.1'))
+        self.assertTrue(any(c.router.flooding_mprs() for c in (net.component(2), net.component(3))))
+        forwarded = [(uid, message) for uid, _, signal in net.sent
+                     for message in decode_packet(bytes(decode_frame(signal.payload, mtu=1500)[UDP].payload)).messages
+                     if message.message_type == 1 and message.hop_count > 0]
+        self.assertTrue(forwarded)
+        self.assertTrue(all(ip_address(message.originator) != ip_address(f'10.0.0.{uid}')
+                            for uid, message in forwarded))
+
+    def test_diamond_reconverges_after_selected_next_hop_is_lost(self):
+        net = ByteNetwork([(1, 2), (1, 3), (2, 4), (3, 4)])
+        net.start()
+        net.advance(35)
+        before = net.component(1).router.lookup_route('10.0.0.4')
+        self.assertIsNotNone(before)
+        disconnected = int(before.next_hop) & 255
+        net.edges = {edge for edge in net.edges if disconnected not in edge}
+        net.advance(75)
+        after = net.component(1).router.lookup_route('10.0.0.4')
+        self.assertIsNotNone(after)
+        self.assertNotEqual(after.next_hop, before.next_hop)
+        self.assertEqual(after.hops, 2)
+        self.assertIsNone(net.component(disconnected).router.lookup_route('10.0.0.4'))
+
+    def test_partition_expires_routes_and_stops_empty_tc_after_hold(self):
+        net = ByteNetwork([(1, 2), (2, 3), (3, 4)])
+        net.start()
+        net.advance(35)
+        self.assertIsNotNone(net.component(1).router.lookup_route('10.0.0.4'))
+        net.edges.clear()
+        net.advance(80)
+        for uid in net.managers:
+            component = net.component(uid)
+            self.assertEqual(component.router.routes, ())
+            self.assertFalse(component.router.tc_required)
+            self.assertEqual(component.router.neighbors, ())
+        mark = len(net.sent)
+        net.advance(90)
+        self.assertTrue(all(message.message_type == 0 for _, _, signal in net.sent[mark:]
+            for message in decode_packet(bytes(decode_frame(signal.payload, mtu=1500)[UDP].payload)).messages))
+
+    def test_41_node_unit_metric_control_messages_fit_mtu_with_all_mprs(self):
+        center = OLSRv2Router(originator='10.0.0.1', will_routing=15, will_flooding=15)
+        center.add_interface('radio', ['10.0.0.1'], now=0)
+        others = []
+        for uid in range(2, 42):
+            node = OLSRv2Router(originator=f'10.0.0.{uid}', will_routing=15, will_flooding=15)
+            node.add_interface('radio', [f'10.0.0.{uid}'], now=0)
+            others.append(node)
+        # Complete dense HELLO dissemination, never inject neighbor information.
+        nodes = [center, *others]
+        for now in range(3):
+            messages = [(node, node.build_hello('radio', now=now)) for node in nodes]
+            for sender, message in messages:
+                for receiver in nodes:
+                    if receiver is not sender:
+                        self.assertTrue(receiver.receive_hello(message, interface_id='radio',
+                            source_address=sender.originator, now=now))
+        hello = center.build_hello('radio', now=3)
+        tc = center.build_tc(now=3)
+        self.assertIsNotNone(tc)
+        for message in (hello, tc):
+            frames = encode_control([message], source_ip=center.originator,
+                                    source_mac='02:00:00:00:00:01', mtu=1500)
+            self.assertEqual(len(frames), 1)
+            self.assertLessEqual(len(frames[0][0]), 1518)
+
+
+if __name__ == '__main__':
+    unittest.main()

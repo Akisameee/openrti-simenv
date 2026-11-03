@@ -5,44 +5,19 @@ The information bases follow RFC 6130, with RFC 7188 TLV interpretation.
 Periodic/triggered transmission and jitter belong to the later runtime binding.
 """
 from dataclasses import dataclass, replace
-from enum import IntEnum
 from ipaddress import ip_address, ip_network
 from math import inf, isfinite
 from types import MappingProxyType
 from typing import Iterable
-
-from scapy.fields import ByteEnumField
 
 from .information import (
     InterfaceId, InterfaceParameters, LinkStatus, LinkTuple, LocalInterface,
     NeighborTuple, NetworkAddress, TwoHopTuple,
 )
 from .wire import (
-    AddressBlock, ManetMessage, TLV, TLVBlock, decode_time_value, encode_time,
+    AddressBlock, AddressTLV, HelloMessage, LocalIf, ManetMessage, MessageTLV,
+    TLV, TLVBlock, decode_time_value, encode_time,
 )
-
-
-class AddressTLV(IntEnum):
-    LOCAL_IF = 2
-    LINK_STATUS = 3
-    OTHER_NEIGHB = 4
-
-
-class LocalIf(IntEnum):
-    THIS_IF = 0
-    OTHER_IF = 1
-
-
-class MessageTLV(IntEnum):
-    # RFC 5497 section 9.2 / IANA Message TLV registry.
-    INTERVAL_TIME = 0
-    VALIDITY_TIME = 1
-
-
-class HelloMessage(ManetMessage):
-    """RFC 6130 HELLO (message type 0), using RFC 5444's native fields."""
-    name = 'NHDP HELLO'
-    fields_desc = [ByteEnumField('message_type', 0, {0: 'HELLO'})] + ManetMessage.fields_desc[1:]
 
 
 def _overlap(left, right):

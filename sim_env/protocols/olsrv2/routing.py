@@ -4,8 +4,7 @@ from heapq import heappop, heappush
 from ipaddress import ip_network
 from itertools import count
 
-from .information import IPAddress, InterfaceId, LinkStatus, NetworkAddress
-from .tc import is_routable
+from .information import IPAddress, InterfaceId, LinkStatus, NetworkAddress, is_routable
 
 
 @dataclass(frozen=True, slots=True)

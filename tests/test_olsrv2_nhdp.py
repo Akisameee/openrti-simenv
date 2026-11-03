@@ -2,9 +2,9 @@ import unittest
 from ipaddress import ip_network
 
 from sim_env.protocols.olsrv2.information import InterfaceParameters, LinkStatus
-from sim_env.protocols.olsrv2.nhdp import NHDP, HelloMessage
+from sim_env.protocols.olsrv2.nhdp import NHDP
 from sim_env.protocols.olsrv2.wire import (
-    AddressBlock, ManetPacket, TLV, TLVBlock, decode_packet, encode_packet,
+    AddressBlock, HelloMessage, ManetPacket, TLV, TLVBlock, decode_packet, encode_packet,
     encode_time,
 )
 

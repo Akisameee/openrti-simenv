@@ -125,6 +125,7 @@ class ProtocolType(NamedEnumMixin, HLAIntEnumDataType):
     Link11 = 2
     Link16 = 3
     Converter = 4
+    OLSRv2 = 5
 
     def support(self, other: 'ProtocolType') -> bool:
         if self == other:

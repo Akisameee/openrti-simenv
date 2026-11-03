@@ -4,10 +4,11 @@ from ipaddress import ip_address, ip_network
 from math import inf, isfinite
 from types import MappingProxyType
 
-from .information import LinkStatus
+from .information import LinkStatus, is_routable
 from .neighborhood import OLSRv2Neighborhood, _metric
 from .routing import calculate_routes
-from .tc import TCAddress, Topology, build_tc, is_routable, read_tc
+from .tc import TCAddress, build_tc, read_tc
+from .topology import Topology
 from .wire import ManetMessage, decode_time, encode_time
 
 

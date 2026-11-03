@@ -1,7 +1,7 @@
-"""NHDP information tuples and parameters (RFC 6130 sections 5–8)."""
+"""NHDP/OLSRv2 information tuples, parameters and address/sequence rules."""
 from dataclasses import dataclass, fields
 from enum import IntEnum
-from ipaddress import IPv4Address, IPv6Address, IPv4Network, IPv6Network
+from ipaddress import IPv4Address, IPv6Address, IPv4Network, IPv6Network, collapse_addresses
 from math import isfinite
 
 from .wire import decode_time, encode_time
@@ -106,3 +106,44 @@ class OLSRv2NeighborTuple(NeighborTuple):
 class OLSRv2TwoHopTuple(TwoHopTuple):
     in_metric: int | None = None
     out_metric: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AdvertisingRouter:
+    originator: IPAddress
+    seq_num: int
+    expires: float
+
+
+@dataclass(frozen=True, slots=True)
+class TopologyTuple:
+    originator: IPAddress
+    destination: IPAddress | NetworkAddress
+    metric: int
+    seq_num: int
+    expires: float
+
+
+@dataclass(frozen=True, slots=True)
+class AttachedNetworkTuple(TopologyTuple):
+    hops: int
+
+
+def seq_newer(value, reference):
+    return 0 < ((value - reference) & 0xffff) < 0x8000
+
+
+def is_routable(network):
+    return not (network.is_multicast or network.is_loopback or network.is_link_local or
+                network.is_unspecified)
+
+
+def _overlaps(network, owned, local_attached=()):
+    return (any(network.version == item.version and network.overlaps(item) for item in owned)
+            or any(network.version == item.version and item.subnet_of(network)
+                   for item in local_attached))
+
+
+def _fully_owned(network, owned, local_attached=()):
+    return (network in local_attached or any(network.subnet_of(item)
+            for item in collapse_addresses(item for item in owned if item.version == network.version)))

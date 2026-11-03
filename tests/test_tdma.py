@@ -39,6 +39,7 @@ class TDMAHarness:
             bytes_sender=lambda payload, txid, time: self.component._schedule_bytes(payload, txid, time),
             frame_scheduler=self.schedule_frame,
             message_deliverer=lambda message, frame: None,
+            transmit_duration=lambda txid, payload: self.duration,
         )
         self.component = FixedTDMAProtocolComponent(
             JSONProtocol(ProtocolType.Base, self.context),

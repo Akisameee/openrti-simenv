@@ -12,6 +12,7 @@ from sim_env.radios import *
 from sim_env.radios import FrequencyBand, FrequencyRange
 from sim_env.protocols.tdma import FixedTDMASchedule
 from sim_env.protocols.link16.config import Link16NetworkConfig
+from sim_env.protocols.olsrv2.config import OLSRv2NetworkConfig
 
 FREQ_RANGES = [
     FrequencyRange(
@@ -34,6 +35,7 @@ NETWORKING_FREQ_BANDS = {
 }
 
 class TeamConfig(BaseModel):
+    olsrv2: OLSRv2NetworkConfig | None = Field(None, description="OLSRv2 IPv4 控制面网络配置")
     link16: Link16NetworkConfig | None = Field(None, description="Link16 固定网络资源计划")
     tdma: Dict[ProtocolType, FixedTDMASchedule] = Field(
         default_factory=dict, description="各协议的固定 TDMA 时间表，未配置时不启用"
@@ -61,6 +63,12 @@ class TeamConfig(BaseModel):
     task_assign_interval: float = Field(20.0, description="任务分配间隔")
 
     model_config: ConfigDict = ConfigDict(arbitrary_types_allowed=True)
+
+    @model_validator(mode="after")
+    def validate_olsrv2_tdma(self) -> "TeamConfig":
+        if ProtocolType.OLSRv2 in self.tdma:
+            raise ValueError('OLSRv2 does not support a generic TDMA schedule')
+        return self
 
     @model_validator(mode="before")
     @classmethod
@@ -123,7 +131,50 @@ class SimulationConfig(BaseModel):
     @model_validator(mode="after")
     def validate_protocol_resources(self) -> "SimulationConfig":
         units = {unit.uid: unit for unit in self.unit_datas}
+        transmitters = {radio.id: radio for radio in self.radio_transmitters}
+        receivers = {radio.id: radio for radio in self.radio_receivers}
+        olsrv2_txids = {radio.id for radio in self.radio_transmitters
+                        if radio.protocol_type == ProtocolType.OLSRv2}
+        olsrv2_rxids = {radio.id for radio in self.radio_receivers
+                        if radio.protocol_type == ProtocolType.OLSRv2}
+        for radios, ids in ((self.radio_transmitters, olsrv2_txids),
+                            (self.radio_receivers, olsrv2_rxids)):
+            if any(sum(radio.id == rid for radio in radios) != 1 for rid in ids):
+                raise ValueError('OLSRv2 radio IDs must identify exactly one device')
+        bound_txids, bound_rxids, addresses, macs = set(), set(), set(), set()
         for team, team_config in self.team_configs.items():
+            if ProtocolType.OLSRv2 in team_config.tdma:
+                raise ValueError('OLSRv2 does not support a generic TDMA schedule')
+            if team_config.olsrv2 is not None:
+                for uid, node in team_config.olsrv2.nodes.items():
+                    if sum(unit.uid == uid for unit in self.unit_datas) != 1:
+                        raise ValueError(f'OLSRv2 node {uid} must identify exactly one unit')
+                    if uid not in units or units[uid].team != team:
+                        raise ValueError(f'OLSRv2 node {uid} must belong to team {team.name}')
+                    owned = {node.originator}
+                    owned.update(address for interface in node.interfaces.values()
+                                 for address in interface.addresses)
+                    if addresses.intersection(owned):
+                        raise ValueError('OLSRv2 addresses must be unique across nodes and teams')
+                    addresses.update(owned)
+                    for interface in node.interfaces.values():
+                        tx, rx = transmitters.get(interface.txid), receivers.get(interface.rxid)
+                        if (tx is None or rx is None or tx.host_uid != uid or rx.host_uid != uid
+                                or tx.protocol_type != ProtocolType.OLSRv2
+                                or rx.protocol_type != ProtocolType.OLSRv2
+                                or interface.txid not in units[uid].txids
+                                or interface.rxid not in units[uid].rxids):
+                            raise ValueError(f'OLSRv2 node {uid} has invalid local TX/RX bindings')
+                        if tx.freq_band.bandwidth <= 0 or rx.freq_band.bandwidth <= 0:
+                            raise ValueError(f'OLSRv2 node {uid} requires nonempty TX/RX frequency bands')
+                        if tx.freq_band != rx.freq_band:
+                            raise ValueError(f'OLSRv2 node {uid} TX/RX frequency bands must match')
+                        if (interface.txid in bound_txids or interface.rxid in bound_rxids
+                                or interface.mac in macs):
+                            raise ValueError('OLSRv2 radio bindings and MACs must be unique')
+                        bound_txids.add(interface.txid)
+                        bound_rxids.add(interface.rxid)
+                        macs.add(interface.mac)
             if ProtocolType.Link16 in team_config.tdma:
                 raise ValueError('Link16 uses link16.resources instead of a generic TDMA schedule')
             for protocol, schedule in team_config.tdma.items():
@@ -156,6 +207,8 @@ class SimulationConfig(BaseModel):
                     f'Link16 {team.name}: resource owners {sorted(planned_owners)} '
                     f'must match transmitter owners {sorted(link16_owners)}'
                 )
+        if bound_txids != olsrv2_txids or bound_rxids != olsrv2_rxids:
+            raise ValueError('OLSRv2 configuration must cover every OLSRv2 transmitter and receiver')
         return self
 
     @classmethod

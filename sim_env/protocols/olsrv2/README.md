@@ -1,17 +1,21 @@
 # OLSRv2 基础模块
 
-当前实现 RFC 5444 报文格式、RFC 6130 NHDP，以及 RFC 7181 的方向性度量、HELLO 扩展、MPR 选择、TC、拓扑信息维护和路由计算，包含 RFC 7188 的 TLV 解释规则。未注册到 ProtocolManager，也未接入无线电、RTI、周期发送或业务转发。
+当前实现 RFC 5444 报文格式、RFC 6130 NHDP，以及 RFC 7181 的方向性度量、HELLO 扩展、MPR 选择、TC、拓扑信息维护和路由计算，包含 RFC 7188 的 TLV 解释规则。控制面已注册到 ProtocolManager，接入现有 Clock、Scheduler 和无线收发。业务逐跳转发及应用命令尚未实现；运行结果仍需执行下文验证。
 
 ## 结构与接口
 
-- `wire.py`：Scapy 原生 Packet/Message/地址块/TLV 定义，严格编码解码入口、时间与度量编码、OLSRv2 TLV 值字段。
-- `information.py`：不可变信息元组、链路状态和接口参数。
+- `wire.py`：Scapy 原生 Packet/Message/地址块/TLV、HELLO/TC 报文与值字段定义，严格编码解码入口、时间与度量编码。
+- `information.py`：邻域与远端拓扑的信息元组、链路状态和参数，以及共享的地址与序号规则。
 - `nhdp.py`：本地接口变化、HELLO 生成与处理、信息过期。
 - `neighborhood.py`：继承 NHDP 的 OLSRv2 邻域核心，扩展同一套信息库，维护度量、MPR 与 selector。
 - `mpr.py`：从本机信息构建局部邻居图，执行确定性的 MPR 选择。
-- `tc.py`：TC 的 Scapy 定义、语义校验和远端拓扑信息库。
+- `tc.py`：TC 的语义校验与生成，以及解析结果和通告内容的数据结构；不维护远端拓扑。
+- `topology.py`：远端拓扑信息库的更新、撤销和过期维护；不解析报文。
 - `routing.py`：有向最短路径计算，输出目的前缀、下一跳、出接口、本机地址、代价和跳数。
 - `router.py`：继承 OLSRv2Neighborhood，维护 TC 通告、重复抑制和转发决定，统一处理信息过期与路由刷新。
+- `config.py`：本机地址、接口到 TX/RX 的绑定及控制面参数；配置不提供邻居或路由。
+- `codec.py`：Scapy Ether/IPv4/UDP 控制承载、MTU 分包、padding、FCS 与校验和检查。
+- `component.py`：调用核心处理控制消息，调度周期/触发发送、转发 jitter、最近到期事件及本机发射预约。
 
 ```python
 from sim_env.protocols.olsrv2 import NHDP
@@ -95,7 +99,7 @@ route = node.lookup_route('10.0.0.9')
 deadline = node.next_expiry
 ```
 
-本机默认只通告选择本机为 routing MPR 的对称邻居；额外拓扑冗余策略尚未加入。发送完整 TC，接收完整和不完整 TC。内容改变时更新 ANSN，每条生成的 TC 独立递增消息序号；内容未变化的周期消息只刷新远端有效期。最后一条非空通告之后，在 `advertisement_hold_time` 内继续允许空 TC，用新 ANSN 加快撤销旧拓扑。`next_tc_time` 表示周期截止时间；内容变化可触发提前调用 `build_tc()`，由该方法保证最小发送间隔。周期、触发事件和抖动的调度由后续运行层接入。
+本机默认只通告选择本机为 routing MPR 的对称邻居；额外拓扑冗余策略尚未加入。发送完整 TC，接收完整和不完整 TC。内容改变时更新 ANSN，每条生成的 TC 独立递增消息序号；内容未变化的周期消息只刷新远端有效期。最后一条非空通告之后，在 `advertisement_hold_time` 内继续允许空 TC，用新 ANSN 加快撤销旧拓扑。`next_tc_time` 表示周期截止时间；内容变化可触发提前调用 `build_tc()`，由该方法保证最小发送间隔。运行组件负责周期、触发事件和抖动的调度。
 
 `receive_tc()` 返回 `TCReception`：`accepted` 表示通过校验并来自当前接口的对称邻居，`processed` 表示此次未命中处理重复缓存，**不表示拓扑一定改变**；旧 ANSN 可以被处理步骤忽略，却仍需独立考虑转发。`forward` 是修改 hop limit/count 后的独立报文对象；未知 TLV 保留。转发接口包括接收接口在内的所有 OLSRv2 接口。返回转发动作即记入 Forwarded Set，调用方应将整组动作入队；当前没有发送失败重试或确认接口。
 
@@ -110,11 +114,11 @@ deadline = node.next_expiry
 ## 本阶段选择
 
 - 每个实例使用一种地址族，支持 IPv4/IPv6、多接口、多地址及网络前缀。允许非 MANET 接口仅通告地址；非 MANET 接口不收发 HELLO。
-- 参数采用 RFC 6130 §15 默认值。接口参数在该接口生命周期内固定；动态修改发送周期及其过渡规则留待调度接入。参数必须满足规范约束，通告的时间必须可由 RFC 5497 精确表示。
+- 参数采用 RFC 6130 §15 默认值。接口参数在该接口生命周期内固定；不支持运行期间修改发送周期。参数必须满足规范约束，通告的时间必须可由 RFC 5497 精确表示。
 - 时间 TLV 使用 RFC 5497 §9.2 的编号：INTERVAL_TIME 为 0，VALIDITY_TIME 为 1；HELLO 必须包含一个 VALIDITY_TIME。
 - 链路质量固定为 1，初始 pending 为 false（RFC 6130 §14.1）。没有额外 SINR 筛选，也没有全节点 ACTIVE 状态。
 - 不允许不同 MANET 接口共享地址。RFC 6130 §6 允许在特定无线隔离条件下共享，本模块尚无表达或验证该条件的接口。
-- HELLO 生成器通告全部本地及邻居信息，每个地址块最多 255 项。接收端接受部分邻居通告；发送端的 MTU 分批通告和发送抖动尚未接入。超过 RFC 5444 消息长度上限会报错，不会静默丢弃信息。
+- HELLO 生成器通告全部本地及邻居信息，每个地址块最多 255 项。接收端接受部分邻居通告；发送支持多个消息按 MTU 分包，不支持将单条超长 HELLO/TC 拆成分批通告。超长消息记录 ERROR 并丢弃，不静默截断。
 - 报文使用 Scapy 字段定义，不经过 FastPacket 或 XML 编译。解码保留未知 TLV、压缩形式和可选头字段。修改解码报文的长度时，需要将对应的显式长度字段恢复为 `None`，或构造新报文，让 Scapy 重新计算长度；严格编码入口不会接受陈旧长度。
 - 长度校验按字段计算，不通过重复序列化获取长度。接收时忽略并保留保留位；发送使用 `encode_packet()` 清零保留位，必要时复制报文，保持原对象的字段不变。直接调用 Scapy 的 `bytes(packet)` 不提供这个发送边界保证。
 - RFC 5444 §5.4.1 对多值 TLV 索引的文字与附录 C/D 示例存在矛盾。本实现接受附录示例和勘误 3497 中省略索引、作用于整个地址块的多值 TLV，并检查值是否能按地址数均分；生成器使用显式索引。
@@ -127,4 +131,24 @@ deadline = node.next_expiry
 uv run python -m unittest discover -s tests -p 'test_olsrv2_*.py'
 ```
 
-下一阶段接入 ProtocolClock、Scheduler、接口与无线电映射、IP 承载及业务逐跳转发。当前不构成完整 OLSRv2 实现，也未实现 RFC 7183 安全机制、RFC 7187 可选裁剪及 RFC 7466 二跳暂存优化。
+## 控制面运行
+
+`ProtocolType.OLSRv2 = 5`。`team_configs[team].olsrv2.nodes[uid]` 配置本机 originator 和 interfaces；每个接口显式指定 txid、rxid、addresses、source_address、mac。节点只保留本机配置，源身份从收到的 IP 和控制消息读取。可以通过 `manager.components[ProtocolType.OLSRv2].router` 查询现有只读信息库和路由。
+
+控制承载使用 Ether/IPv4/UDP：224.0.0.109、UDP 269、MAC 01:00:5e:00:00:6d、外层 TTL=1。这是项目的无线承载选择，不是 OLSRv2 要求以太网链路。所有头、填充和 FCS 计入无线发送字节。控制流量不需要 ARP；TC 经 MPR 转发时重新封装本跳 IP，消息内 originator 和序号保持不变。
+
+组件启动后按接口发送 HELLO；邻域/MPR 内容变化可触发提前通告，单纯有效期续期不触发。TC 在有通告需求时发送；重复处理和转发抑制由核心负责。每个实例使用稳定的节点/接口随机流，不同节点初始相位不同，网络时钟 offset 不改变控制有效期。reset 取消尚未执行事件，保留序号及已提交无线预约；未来 HLA 发送无法通过 reset 撤销。
+
+本机控制帧按发射时长串行预约，不额外停在 start−lookahead。待转发 jitter 工作最多保留 64 批，最大额外发送延迟默认 0.5 s；超限记录丢弃，不延长协议保持时间。它不等价于 CSMA，远端碰撞仍由物理信道决定。当前拒绝 OLSRv2 的通用 TDMA 配置。
+
+```bash
+uv run python run_visualization.py --config resources/init_envs/olsrv2_41_41.json
+```
+
+配置生成器为 `tests/gen_olsrv2_envs.py`，只读取旧 JSON 模板，不重写原有场景。运行场景至少包含 82 个节点；小规模链式和备用路径用例仅用于单元测试。82 节点保留旧场景位置、UID 和名称，但本轮统一 Base Unit 类型、每节点一对无线电，以禁用侦察/干扰/任务分配等应用行为；名称中的旧角色标签不代表本轮执行该角色业务。通过现有移动入口调整节点位置，从 ROUTE 日志观察链路变化后的路由更新。
+
+观察 `[olsrv2] START`（组件启动）、`NEIGHBOR`（对称邻居和 MPR）、`ROUTE`（目的、下一跳、接口、代价及撤销）；逐包收发、重复/拒绝判断及丢弃原因在 DEBUG，停止时输出累计计数。现有可视化没有接入 OLSRv2 路由绘图，不能用图上没有连线判断组网失败。
+
+新增运行用例用独立字节交付网络覆盖 Manager 接入、链式邻接和 TC 转发、替代路径与失效；这不是 RTI 或 SINR 集成测试，实际信道结果需由上述场景验证。本阶段不修改 Unit 的移动命令、`send_to()`、应用消息或 Interaction 字段；调用 OLSRv2 应用发送仍明确报不支持。
+
+下一阶段再规划业务单播承载、ARP 和逐跳转发。当前不构成完整 OLSRv2 实现，也未实现 RFC 7183 安全机制、RFC 7187 可选裁剪及 RFC 7466 二跳暂存优化。运行配置为固定 IPv4 接口，核心的 IPv6 能力不表示已提供 IPv6 无线承载；硬件热拔插、可靠业务传输和 MTU 内容分批不在本阶段范围。
