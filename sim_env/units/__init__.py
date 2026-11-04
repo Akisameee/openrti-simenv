@@ -1,7 +1,8 @@
 from .common import (
     UnitType,
     UnitState,
-    UnitData
+    UnitData,
+    NetworkInterface
 )
 
 from .handler import (
@@ -17,6 +18,7 @@ __all__ = [
     "UnitType",
     "UnitState",
     "UnitData",
+    "NetworkInterface",
     "UnitDataHandler",
     "BaseUnit"
 ]

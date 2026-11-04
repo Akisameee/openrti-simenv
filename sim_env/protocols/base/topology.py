@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import logging
 import random
 from collections import Counter
@@ -11,10 +13,10 @@ from ...common import ProtocolType
 from ...messages import TopologyLink, TopologyMessage
 from ...mobility import Pose, Position
 from ...radios import FrequencyBand
-from ...units.common import UnitData, UnitType
+from ...units.common import UnitType
 
 if TYPE_CHECKING:
-    from ...units import BaseUnit
+    from ...units import BaseUnit, UnitData
 
 
 class TopologyManager:

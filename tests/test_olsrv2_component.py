@@ -9,28 +9,31 @@ from sim_env.protocols.clock import ProtocolClock
 from sim_env.protocols.common import ProtocolContext, ReceivedFrame
 from sim_env.protocols.olsrv2.codec import decode_frame, encode_control
 from sim_env.protocols.olsrv2.component import OLSRv2ProtocolComponent
-from sim_env.protocols.olsrv2.config import OLSRv2NetworkConfig
+from sim_env.protocols.olsrv2.config import OLSRv2NodeConfig
+from sim_env.units import NetworkInterface
 from sim_env.protocols.olsrv2.router import OLSRv2Router
 from sim_env.protocols.olsrv2.wire import decode_packet
 from sim_env.runtime.scheduler import LogicalTimeScheduler
 
 
 def node_config(uid, **overrides):
-    return dict(originator=f'10.0.0.{uid}', interfaces={'radio': dict(
-        txid=uid, rxid=uid, addresses=[f'10.0.0.{uid}'],
-        source_address=f'10.0.0.{uid}', mac=f'02:00:00:00:00:{uid:02x}')}, **overrides)
+    return dict(olsrv2=dict(originator=f'10.0.0.{uid}', **overrides),
+        network_interfaces=[dict(name='radio', txid=uid, rxid=uid,
+            addresses=[f'10.0.0.{uid}'], source_address=f'10.0.0.{uid}',
+            mac=f'02:00:00:00:00:{uid:02x}')])
 
 
 class ComponentHarness:
-    def __init__(self, uid=1, *, node=None, network=None):
+    def __init__(self, uid=1, *, node=None):
         self.time = 0.0
         self.scheduler = LogicalTimeScheduler()
         self.frames = []
         self.duration = .001
         self.lookahead = .01
-        plan = network or OLSRv2NetworkConfig(nodes={uid: node or node_config(uid)})
-        self.unit = SimpleNamespace(alive=True, data=SimpleNamespace(uid=uid),
-                                    team_config=SimpleNamespace(olsrv2=plan))
+        node = node or node_config(uid)
+        interfaces = [NetworkInterface(**i) for i in node['network_interfaces']]
+        self.unit = SimpleNamespace(alive=True, data=SimpleNamespace(uid=uid,
+            network_interfaces=interfaces, olsrv2=OLSRv2NodeConfig(**node['olsrv2'])))
         self.context = ProtocolContext(
             time_provider=lambda: self.time, lookahead_provider=lambda: self.lookahead,
             scheduler=self.scheduler, unit=self.unit, clock=ProtocolClock(lambda: self.time),
@@ -40,8 +43,8 @@ class ComponentHarness:
             transmit_duration=lambda txid, payload: self.duration,
         )
         self.component = OLSRv2ProtocolComponent(ProtocolType.OLSRv2, self.context)
-        self.component.txids.update(i.txid for i in plan.nodes[uid].interfaces.values())
-        self.component.rxids.update(i.rxid for i in plan.nodes[uid].interfaces.values())
+        self.component.txids.update(i.txid for i in interfaces)
+        self.component.rxids.update(i.rxid for i in interfaces)
 
     def fail_application(self):
         raise AssertionError('control plane must not use application messaging')
@@ -118,13 +121,32 @@ class ComponentTests(unittest.TestCase):
 
     def test_two_interfaces_use_their_own_source_and_radio(self):
         node = node_config(1)
-        node['interfaces']['other'] = dict(txid=11, rxid=21, addresses=['10.1.0.1'],
-            source_address='10.1.0.1', mac='02:00:00:00:01:01')
+        node['network_interfaces'].append(dict(name='other', txid=11, rxid=21,
+            addresses=['10.1.0.1'], source_address='10.1.0.1', mac='02:00:00:00:01:01'))
         h = ComponentHarness(node=node)
         h.component.start()
         h.advance(1)
         sources = {f.txid: decode_frame(f.payload, mtu=1500)[IP].src for f in h.frames}
         self.assertEqual(sources, {1: '10.0.0.1', 11: '10.1.0.1'})
+
+    def test_receive_uses_local_interface_mtu(self):
+        node = node_config(1)
+        node['network_interfaces'][0]['mtu'] = 68
+        node['network_interfaces'].append(dict(name='other', txid=11, rxid=21,
+            addresses=['10.1.0.1'], source_address='10.1.0.1',
+            mac='02:00:00:00:01:01', mtu=1500))
+        h = ComponentHarness(node=node)
+        h.component.start()
+        remote = OLSRv2Router(originator='10.0.0.2')
+        remote.add_interface('remote', [f'10.0.0.{i}' for i in range(2, 25)], now=0)
+        payload = encode_control([remote.build_hello('remote', now=0)],
+            source_ip='10.0.0.2', source_mac='02:00:00:00:00:02', mtu=1500)[0][0]
+        self.assertGreater(decode_frame(payload, mtu=1500)[IP].len, 68)
+        h.receive(payload, rxid=1)
+        self.assertEqual(h.component.router.neighbors, ())
+        self.assertEqual(h.component.counters['drop_invalid_frame'], 1)
+        h.receive(payload, rxid=21)
+        self.assertEqual(len(h.component.router.neighbors), 1)
 
     def test_application_send_remains_explicitly_unsupported(self):
         h = ComponentHarness()
@@ -168,7 +190,7 @@ class ComponentTests(unittest.TestCase):
     def establish_wire_neighbor(self, h, interface_id='radio', source='10.0.0.2', rxid=1):
         remote = OLSRv2Router(originator=source, will_flooding=15, will_routing=15)
         remote.add_interface('remote', [source], now=0)
-        local = h.component.config.interfaces[interface_id]
+        local = h.component.interfaces[interface_id]
         h.component.start()
         delivered = set()
         # Remote core sees only HELLOs actually serialized and submitted by the
@@ -199,7 +221,7 @@ class ComponentTests(unittest.TestCase):
         payload = encode_control([message], source_ip=remote.originator,
             source_mac='02:00:00:00:00:02', mtu=1500)[0][0]
         mark = len(h.frames)
-        rxid = h.component.config.interfaces['radio'].rxid
+        rxid = h.component.interfaces['radio'].rxid
         h.receive(payload, rxid=rxid)
         h.receive(payload, rxid=rxid)
         h.advance(h.time + .75)
@@ -225,8 +247,8 @@ class ComponentTests(unittest.TestCase):
 
     def test_multi_interface_wire_receive_routes_and_forwards_with_each_source(self):
         node = node_config(1, will_flooding=15, will_routing=15)
-        node['interfaces']['other'] = dict(txid=11, rxid=21, addresses=['10.1.0.1'],
-            source_address='10.1.0.1', mac='02:00:00:00:01:01')
+        node['network_interfaces'].append(dict(name='other', txid=11, rxid=21,
+            addresses=['10.1.0.1'], source_address='10.1.0.1', mac='02:00:00:00:01:01'))
         h = ComponentHarness(node=node)
         remote = self.establish_wire_neighbor(h)
         route = h.component.router.lookup_route('10.0.0.2')

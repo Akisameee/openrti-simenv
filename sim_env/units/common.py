@@ -4,6 +4,9 @@ from typing import Annotated, List, Optional
 from ..common import Team, ProtocolType
 from ..utils import NamedEnumMixin
 from hla import (
+    HLAFixedRecord,
+    HLARecordAnnotation,
+    HLARecordFieldAnnotation,
     HLAObject,
     HLAObjectClassAnnotation,
     HLAAttributeAnnotation,
@@ -13,6 +16,23 @@ from hla import (
     HLAvariableArray
 )
 from ..mobility import Pose
+
+
+IPAddresses = HLAvariableArray[HLAunicodeString]
+
+
+class NetworkInterface(HLAFixedRecord, meta_field=HLARecordAnnotation()):
+    name: Annotated[str, HLARecordFieldAnnotation(HLAunicodeString)]
+    txid: Annotated[int, HLARecordFieldAnnotation(HLAinteger32BE)]
+    rxid: Annotated[int, HLARecordFieldAnnotation(HLAinteger32BE)]
+    mac: Annotated[str, HLARecordFieldAnnotation(HLAunicodeString)]
+    addresses: Annotated[list[str], HLARecordFieldAnnotation(IPAddresses)]
+    source_address: Annotated[str, HLARecordFieldAnnotation(HLAunicodeString)]
+    mtu: Annotated[int, HLARecordFieldAnnotation(HLAinteger32BE)] = 1500
+
+
+NetworkInterfaces = HLAvariableArray[NetworkInterface]
+
 
 class UnitType(NamedEnumMixin, HLAIntEnumDataType):
     """单元类型枚举"""
@@ -30,6 +50,10 @@ class UnitState(NamedEnumMixin, HLAIntEnumDataType):
     RTB = 2
     Executing = 3
     Destroyed = 4
+
+# Protocol imports depend on the unit enums above.
+from ..protocols.olsrv2.config import OLSRv2NodeConfig
+
 
 RadioIds = HLAvariableArray[HLAinteger32BE]
 
@@ -84,6 +108,12 @@ class UnitData(HLAObject, meta_field=HLAObjectClassAnnotation()):
         order="Receive",
         semantics="节点接收机 ID"
     )] = Field(default_factory=list)
+    network_interfaces: Annotated[List[NetworkInterface], HLAAttributeAnnotation(
+        NetworkInterfaces,
+        order="Receive",
+        semantics="本机静态 IPv4 网络接口"
+    )] = Field(default_factory=list)
+    olsrv2: Optional[OLSRv2NodeConfig] = Field(None, description="本机 OLSRv2 协议参数，不通过 HLA 发布")
     model_config: ConfigDict = ConfigDict(arbitrary_types_allowed=True)
 
 

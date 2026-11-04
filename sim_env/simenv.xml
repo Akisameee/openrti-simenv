@@ -161,6 +161,38 @@
                 <semantics>32 bit 对齐填充</semantics>
             </field>
         </fixedRecord>
+        <fixedRecord>
+            <name>NetworkInterface</name>
+            <encoding>HLAfixedRecord</encoding>
+            <field>
+                <name>name</name>
+                <dataType>HLAunicodeString</dataType>
+            </field>
+            <field>
+                <name>txid</name>
+                <dataType>HLAinteger32BE</dataType>
+            </field>
+            <field>
+                <name>rxid</name>
+                <dataType>HLAinteger32BE</dataType>
+            </field>
+            <field>
+                <name>mac</name>
+                <dataType>HLAunicodeString</dataType>
+            </field>
+            <field>
+                <name>addresses</name>
+                <dataType>HLAunicodeStringArray</dataType>
+            </field>
+            <field>
+                <name>source_address</name>
+                <dataType>HLAunicodeString</dataType>
+            </field>
+            <field>
+                <name>mtu</name>
+                <dataType>HLAinteger32BE</dataType>
+            </field>
+        </fixedRecord>
     </fixedRecordDataTypes>
     <variantRecordDataTypes>
         <variantRecord>
@@ -303,6 +335,17 @@
                     <transportation>HLAreliable</transportation>
                     <order>Receive</order>
                     <semantics>节点接收机 ID</semantics>
+                </attribute>
+                <attribute>
+                    <name>network_interfaces</name>
+                    <dataType>NetworkInterfaceArray</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>DivestAcquire</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>本机静态 IPv4 网络接口</semantics>
                 </attribute>
             </objectClass>
             <objectClass>
@@ -828,6 +871,18 @@
             <arrayData>
                 <name>HLAfloat32BEArray</name>
                 <dataType>HLAfloat32BE</dataType>
+                <cardinality>Dynamic</cardinality>
+                <encoding>HLAvariableArray</encoding>
+            </arrayData>
+            <arrayData>
+                <name>HLAunicodeStringArray</name>
+                <dataType>HLAunicodeString</dataType>
+                <cardinality>Dynamic</cardinality>
+                <encoding>HLAvariableArray</encoding>
+            </arrayData>
+            <arrayData>
+                <name>NetworkInterfaceArray</name>
+                <dataType>NetworkInterface</dataType>
                 <cardinality>Dynamic</cardinality>
                 <encoding>HLAvariableArray</encoding>
             </arrayData>

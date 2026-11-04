@@ -73,6 +73,9 @@ class UnitFederate(SimulationFederate):
             set(UnitData.__hla_attr_metas__) - {"pose"},
             "request",
         )
+        # Protocol parameters are local initialization data, not HLA attributes.
+        unit_data.olsrv2 = next((data.olsrv2 for data in self.config.unit_datas
+                                if data.uid == unit_data.uid), None)
         unit = BaseUnit.from_data(self, unit_data)
         self.units[unit_data.uid] = unit
         for transmitter in self.radio_transmitters.get_host_radios(unit_data.uid):

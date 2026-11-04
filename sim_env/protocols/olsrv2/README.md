@@ -133,7 +133,7 @@ uv run python -m unittest discover -s tests -p 'test_olsrv2_*.py'
 
 ## 控制面运行
 
-`ProtocolType.OLSRv2 = 5`。`team_configs[team].olsrv2.nodes[uid]` 配置本机 originator 和 interfaces；每个接口显式指定 txid、rxid、addresses、source_address、mac。节点只保留本机配置，源身份从收到的 IP 和控制消息读取。可以通过 `manager.components[ProtocolType.OLSRv2].router` 查询现有只读信息库和路由。
+`ProtocolType.OLSRv2 = 5`。`unit_datas[].network_interfaces` 保存本机静态 IPv4 接口：name、txid、rxid、addresses、source_address、mac、mtu。接口用 `NetworkInterface(HLAFixedRecord)` 表示，作为 UnitData 的 HLA 数组属性发布。`unit_datas[].olsrv2` 仅保存 originator、HELLO/TC、度量及抖动等协议参数；这些参数不通过 HLA 发布，由 UnitFederate 创建所属 Unit 时从本机初始化配置装入。TeamConfig 不再持有 OLSRv2 节点表。组件仅读取本机接口，邻居身份从收到的 IP 和控制消息学习，不能从远端 UnitData 获取。地址由场景生成器写入，运行中固定，无自动分配或地址变更。可以通过 `manager.components[ProtocolType.OLSRv2].router` 查询现有只读信息库和路由。
 
 控制承载使用 Ether/IPv4/UDP：224.0.0.109、UDP 269、MAC 01:00:5e:00:00:6d、外层 TTL=1。这是项目的无线承载选择，不是 OLSRv2 要求以太网链路。所有头、填充和 FCS 计入无线发送字节。控制流量不需要 ARP；TC 经 MPR 转发时重新封装本跳 IP，消息内 originator 和序号保持不变。
 
@@ -142,10 +142,10 @@ uv run python -m unittest discover -s tests -p 'test_olsrv2_*.py'
 本机控制帧按发射时长串行预约，不额外停在 start−lookahead。待转发 jitter 工作最多保留 64 批，最大额外发送延迟默认 0.5 s；超限记录丢弃，不延长协议保持时间。它不等价于 CSMA，远端碰撞仍由物理信道决定。当前拒绝 OLSRv2 的通用 TDMA 配置。
 
 ```bash
-uv run python run_visualization.py --config resources/init_envs/olsrv2_41_41.json
+uv run python run_visualization.py --config resources/init_envs/offline_41_41.json
 ```
 
-配置生成器为 `tests/gen_olsrv2_envs.py`，只读取旧 JSON 模板，不重写原有场景。运行场景至少包含 82 个节点；小规模链式和备用路径用例仅用于单元测试。82 节点保留旧场景位置、UID 和名称，但本轮统一 Base Unit 类型、每节点一对无线电，以禁用侦察/干扰/任务分配等应用行为；名称中的旧角色标签不代表本轮执行该角色业务。通过现有移动入口调整节点位置，从 ROUTE 日志观察链路变化后的路由更新。
+配置生成器为 `tests/gen_olsrv2_envs.py`，读取并覆盖 `offline_41_41.json`，保留原节点位置；`tests/gen_init_envs.py` 也使用同一转换生成标准 offline 场景。当前为红蓝各 41、共 82 个节点；小规模链式和备用路径用例仅用于单元测试。82 节点保留旧场景位置、UID 和名称，但本轮统一 Base Unit 类型、每节点一对无线电，以禁用侦察/干扰/任务分配等应用行为；名称中的旧角色标签不代表本轮执行该角色业务。通过现有移动入口调整节点位置，从 ROUTE 日志观察链路变化后的路由更新。
 
 观察 `[olsrv2] START`（组件启动）、`NEIGHBOR`（对称邻居和 MPR）、`ROUTE`（目的、下一跳、接口、代价及撤销）；逐包收发、重复/拒绝判断及丢弃原因在 DEBUG，停止时输出累计计数。现有可视化没有接入 OLSRv2 路由绘图，不能用图上没有连线判断组网失败。
 

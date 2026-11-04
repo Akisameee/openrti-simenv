@@ -12,6 +12,7 @@ from sim_env.radios import *
 from sim_env.schemas import *
 from sim_env.units import *
 from sim_env.utils import CylinderRegion
+from gen_olsrv2_envs import make_scene
 
 querier = AsterGDEMQuerier()
 
@@ -292,7 +293,7 @@ def archive_envs(source_dir: str, output_zip: str):
 base_41_41 = generate_init_env()
 save_env(base_41_41, "base_41_41")
 
-offline_41_41 = generate_init_env(enable_protocol_sim=False)
+offline_41_41 = make_scene(generate_init_env(enable_protocol_sim=False))
 save_env(offline_41_41, "offline_41_41")
 
 # ========================= 大规模仿真配置 =========================

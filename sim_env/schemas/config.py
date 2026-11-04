@@ -1,3 +1,6 @@
+from ipaddress import IPv4Address
+import re
+
 from pydantic import BaseModel, model_validator, ConfigDict, Field
 import json
 import logging
@@ -12,7 +15,6 @@ from sim_env.radios import *
 from sim_env.radios import FrequencyBand, FrequencyRange
 from sim_env.protocols.tdma import FixedTDMASchedule
 from sim_env.protocols.link16.config import Link16NetworkConfig
-from sim_env.protocols.olsrv2.config import OLSRv2NetworkConfig
 
 FREQ_RANGES = [
     FrequencyRange(
@@ -35,7 +37,6 @@ NETWORKING_FREQ_BANDS = {
 }
 
 class TeamConfig(BaseModel):
-    olsrv2: OLSRv2NetworkConfig | None = Field(None, description="OLSRv2 IPv4 控制面网络配置")
     link16: Link16NetworkConfig | None = Field(None, description="Link16 固定网络资源计划")
     tdma: Dict[ProtocolType, FixedTDMASchedule] = Field(
         default_factory=dict, description="各协议的固定 TDMA 时间表，未配置时不启用"
@@ -129,6 +130,44 @@ class SimulationConfig(BaseModel):
     topology_construction_address: str = Field("10.10.20.15:34561", description="拓扑构建服务地址")
 
     @model_validator(mode="after")
+    def validate_network_interfaces(self) -> "SimulationConfig":
+        for unit in self.unit_datas:
+            names, txids, rxids, addresses, macs = set(), set(), set(), set(), set()
+            for interface in unit.network_interfaces:
+                if not interface.name or interface.txid < 0 or interface.rxid < 0:
+                    raise ValueError('network interface requires a name and nonnegative radio IDs')
+                if not 68 <= interface.mtu <= 65535:
+                    raise ValueError('IPv4 interface MTU must be between 68 and 65535')
+                if not re.fullmatch(r'(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}', interface.mac):
+                    raise ValueError('MAC must contain six colon-separated octets')
+                octets = bytes.fromhex(interface.mac.replace(':', ''))
+                if octets[0] & 1 or not any(octets):
+                    raise ValueError('MAC must be a nonzero unicast address')
+                interface.mac = interface.mac.lower()
+                if not interface.addresses:
+                    raise ValueError('network interface requires at least one IPv4 address')
+                for text in (*interface.addresses, interface.source_address):
+                    address = IPv4Address(text)
+                    if (address.is_unspecified or address.is_multicast or address.is_loopback
+                            or address.is_reserved or int(address) == 0xffffffff):
+                        raise ValueError('interface requires usable IPv4 unicast addresses')
+                if len(set(interface.addresses)) != len(interface.addresses):
+                    raise ValueError('interface addresses must be unique')
+                if interface.source_address not in interface.addresses:
+                    raise ValueError('source_address must belong to its interface')
+                if (interface.name in names or interface.txid in txids or interface.rxid in rxids
+                        or addresses.intersection(interface.addresses) or interface.mac in macs):
+                    raise ValueError('interfaces require distinct names, radios, addresses and MACs')
+                if interface.txid not in unit.txids or interface.rxid not in unit.rxids:
+                    raise ValueError('interface radios must belong to the unit')
+                names.add(interface.name)
+                txids.add(interface.txid)
+                rxids.add(interface.rxid)
+                addresses.update(interface.addresses)
+                macs.add(interface.mac)
+        return self
+
+    @model_validator(mode="after")
     def validate_protocol_resources(self) -> "SimulationConfig":
         units = {unit.uid: unit for unit in self.unit_datas}
         transmitters = {radio.id: radio for radio in self.radio_transmitters}
@@ -142,39 +181,49 @@ class SimulationConfig(BaseModel):
             if any(sum(radio.id == rid for radio in radios) != 1 for rid in ids):
                 raise ValueError('OLSRv2 radio IDs must identify exactly one device')
         bound_txids, bound_rxids, addresses, macs = set(), set(), set(), set()
+        for unit in self.unit_datas:
+            uid = unit.uid
+            interfaces = unit.network_interfaces
+            node = unit.olsrv2
+            has_olsrv2_radios = any(radio.host_uid == uid for radio in (
+                *self.radio_transmitters, *self.radio_receivers)
+                if radio.protocol_type == ProtocolType.OLSRv2)
+            if has_olsrv2_radios or node is not None:
+                if node is None or not interfaces or not has_olsrv2_radios:
+                    raise ValueError(f'OLSRv2 node {uid} requires local parameters and interfaces')
+            if not interfaces and node is None:
+                continue
+            if sum(data.uid == uid for data in self.unit_datas) != 1:
+                raise ValueError(f'network node {uid} must identify exactly one unit')
+            owned = {address for interface in interfaces for address in interface.addresses}
+            if node is not None:
+                owned.add(str(node.originator))
+            if addresses.intersection(owned):
+                raise ValueError('network addresses must be unique across nodes and teams')
+            addresses.update(owned)
+            for interface in interfaces:
+                tx, rx = transmitters.get(interface.txid), receivers.get(interface.rxid)
+                if (tx is None or rx is None or tx.host_uid != uid or rx.host_uid != uid
+                        or tx.protocol_type != rx.protocol_type
+                        or interface.txid not in unit.txids or interface.rxid not in unit.rxids):
+                    raise ValueError(f'network node {uid} has invalid local TX/RX bindings')
+                if node is not None and tx.protocol_type != ProtocolType.OLSRv2:
+                    raise ValueError(f'OLSRv2 node {uid} requires OLSRv2 interface radios')
+                if tx.freq_band.bandwidth <= 0 or rx.freq_band.bandwidth <= 0:
+                    raise ValueError(f'network node {uid} requires nonempty TX/RX frequency bands')
+                if tx.freq_band != rx.freq_band:
+                    raise ValueError(f'network node {uid} TX/RX frequency bands must match')
+                if interface.mac in macs:
+                    raise ValueError('network interface MACs must be unique')
+                macs.add(interface.mac)
+                if node is not None:
+                    if interface.txid in bound_txids or interface.rxid in bound_rxids:
+                        raise ValueError('OLSRv2 radio bindings must be unique')
+                    bound_txids.add(interface.txid)
+                    bound_rxids.add(interface.rxid)
         for team, team_config in self.team_configs.items():
             if ProtocolType.OLSRv2 in team_config.tdma:
                 raise ValueError('OLSRv2 does not support a generic TDMA schedule')
-            if team_config.olsrv2 is not None:
-                for uid, node in team_config.olsrv2.nodes.items():
-                    if sum(unit.uid == uid for unit in self.unit_datas) != 1:
-                        raise ValueError(f'OLSRv2 node {uid} must identify exactly one unit')
-                    if uid not in units or units[uid].team != team:
-                        raise ValueError(f'OLSRv2 node {uid} must belong to team {team.name}')
-                    owned = {node.originator}
-                    owned.update(address for interface in node.interfaces.values()
-                                 for address in interface.addresses)
-                    if addresses.intersection(owned):
-                        raise ValueError('OLSRv2 addresses must be unique across nodes and teams')
-                    addresses.update(owned)
-                    for interface in node.interfaces.values():
-                        tx, rx = transmitters.get(interface.txid), receivers.get(interface.rxid)
-                        if (tx is None or rx is None or tx.host_uid != uid or rx.host_uid != uid
-                                or tx.protocol_type != ProtocolType.OLSRv2
-                                or rx.protocol_type != ProtocolType.OLSRv2
-                                or interface.txid not in units[uid].txids
-                                or interface.rxid not in units[uid].rxids):
-                            raise ValueError(f'OLSRv2 node {uid} has invalid local TX/RX bindings')
-                        if tx.freq_band.bandwidth <= 0 or rx.freq_band.bandwidth <= 0:
-                            raise ValueError(f'OLSRv2 node {uid} requires nonempty TX/RX frequency bands')
-                        if tx.freq_band != rx.freq_band:
-                            raise ValueError(f'OLSRv2 node {uid} TX/RX frequency bands must match')
-                        if (interface.txid in bound_txids or interface.rxid in bound_rxids
-                                or interface.mac in macs):
-                            raise ValueError('OLSRv2 radio bindings and MACs must be unique')
-                        bound_txids.add(interface.txid)
-                        bound_rxids.add(interface.rxid)
-                        macs.add(interface.mac)
             if ProtocolType.Link16 in team_config.tdma:
                 raise ValueError('Link16 uses link16.resources instead of a generic TDMA schedule')
             for protocol, schedule in team_config.tdma.items():

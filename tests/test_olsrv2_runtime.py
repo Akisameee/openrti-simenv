@@ -9,7 +9,8 @@ from sim_env.common import ProtocolType
 from sim_env.protocols.common import ReceivedFrame
 from sim_env.protocols.manager import ProtocolManager
 from sim_env.protocols.olsrv2.codec import decode_frame, encode_control
-from sim_env.protocols.olsrv2.config import OLSRv2NetworkConfig
+from sim_env.protocols.olsrv2.config import OLSRv2NodeConfig
+from sim_env.units import NetworkInterface
 from sim_env.protocols.olsrv2.router import OLSRv2Router
 from sim_env.protocols.olsrv2.wire import decode_packet
 from sim_env.runtime.scheduler import LogicalTimeScheduler
@@ -17,9 +18,9 @@ from sim_env.runtime.scheduler import LogicalTimeScheduler
 
 def config(uid):
     address = f'10.0.0.{uid}'
-    return dict(originator=address, interfaces={'radio': dict(
-        txid=uid, rxid=uid, addresses=[address], source_address=address,
-        mac=f'02:00:00:00:00:{uid:02x}')})
+    return dict(olsrv2=dict(originator=address), network_interfaces=[dict(
+        name='radio', txid=uid, rxid=uid, addresses=[address], source_address=address,
+        mac=f'02:00:00:00:00:{uid:02x}')])
 
 
 class ByteNetwork:
@@ -30,12 +31,14 @@ class ByteNetwork:
         self.edges = {frozenset(edge) for edge in edges}
         self.sent = []
         self.managers = {}
-        network = OLSRv2NetworkConfig(nodes={uid: config(uid) | (node_options or {})
-                                            for uid in range(1, count + 1)})
-        for uid in network.nodes:
+        for uid in range(1, count + 1):
+            local = config(uid)
             unit = SimpleNamespace(alive=True, data=SimpleNamespace(uid=uid, name=f'node{uid}',
-                txids=[uid], rxids=[uid]), federate=SimpleNamespace(time=0.0),
-                config=SimpleNamespace(lookahead=.01), team_config=SimpleNamespace(olsrv2=network, tdma={}))
+                txids=[uid], rxids=[uid],
+                network_interfaces=[NetworkInterface(**i) for i in local['network_interfaces']],
+                olsrv2=OLSRv2NodeConfig(**(local['olsrv2'] | (node_options or {})))),
+                federate=SimpleNamespace(time=0.0), config=SimpleNamespace(lookahead=.01),
+                team_config=SimpleNamespace(tdma={}))
             manager = ProtocolManager(unit, self.scheduler,
                 lambda signal, start, uid=uid: self.transmit(uid, signal, start))
             self.managers[uid] = manager

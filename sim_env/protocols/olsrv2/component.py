@@ -1,5 +1,6 @@
 """Scheduler and radio binding for the OLSRv2 control plane."""
 from collections import Counter
+from ipaddress import IPv4Address
 import logging
 from math import inf
 from random import Random
@@ -23,12 +24,13 @@ class OLSRv2ProtocolComponent(ProtocolComponent):
         if protocol_type != ProtocolType.OLSRv2:
             raise ValueError('OLSRv2ProtocolComponent requires ProtocolType.OLSRv2')
         super().__init__(protocol_type, context)
-        network = context.unit.team_config.olsrv2
-        if network is None or context.owner not in network.nodes:
-            raise ValueError('OLSRv2 requires a local node configuration')
-        # Retain only local deployment data, never the other nodes' interfaces.
-        self.config = network.nodes[context.owner]
-        self.mtu = network.mtu
+        self.config = context.unit.data.olsrv2
+        if self.config is None or not context.unit.data.network_interfaces:
+            raise ValueError('OLSRv2 requires local protocol parameters and interfaces')
+        self.interfaces = {interface.name: interface
+                           for interface in context.unit.data.network_interfaces}
+        self._source_addresses = {name: IPv4Address(interface.source_address)
+                                  for name, interface in self.interfaces.items()}
         config = self.config
         self.router = OLSRv2Router(
             originator=config.originator, metric_type=config.metric_type,
@@ -37,20 +39,20 @@ class OLSRv2ProtocolComponent(ProtocolComponent):
             n_hold_time=config.n_hold_time, i_hold_time=config.i_hold_time,
             tc_parameters=config.tc_parameters,
         )
-        for name, interface in config.interfaces.items():
+        for name, interface in self.interfaces.items():
             self.router.add_interface(name, [str(a) for a in interface.addresses],
                 parameters=config.hello_parameters, now=self.now)
-        self._rx_interfaces = {i.rxid: name for name, i in config.interfaces.items()}
+        self._rx_interfaces = {i.rxid: name for name, i in self.interfaces.items()}
         self._rng = {name: Random(f'{config.random_seed}:{context.owner}:{name}')
-                     for name in (*config.interfaces, None)}
+                     for name in (*self.interfaces, None)}
         self.started = False
         self.counters = Counter()
         self._events = {}
         self._pending = []
         self._tx_available = {}
-        self._last_hello = dict.fromkeys(config.interfaces, -inf)
-        self._last_hello_tx = dict.fromkeys(config.interfaces, -inf)
-        self._last_tc_tx = dict.fromkeys(config.interfaces, -inf)
+        self._last_hello = dict.fromkeys(self.interfaces, -inf)
+        self._last_hello_tx = dict.fromkeys(self.interfaces, -inf)
+        self._last_tc_tx = dict.fromkeys(self.interfaces, -inf)
         self._last_tc = -inf
         self._hello_state = None
         self._route_state = ()
@@ -62,7 +64,7 @@ class OLSRv2ProtocolComponent(ProtocolComponent):
         return self.context.clock.monotonic_time
 
     def validate(self):
-        interfaces = self.config.interfaces.values()
+        interfaces = self.interfaces.values()
         if (self.txids != {i.txid for i in interfaces}
                 or self.rxids != {i.rxid for i in interfaces}):
             raise ValueError('OLSRv2 interfaces must exactly cover the component radios')
@@ -74,7 +76,7 @@ class OLSRv2ProtocolComponent(ProtocolComponent):
         self.router.expire(self.now)
         self.started = True
         self._hello_state = self._hello_signature()
-        for name in self.config.interfaces:
+        for name in self.interfaces:
             earliest = max(self.now, self._last_hello[name] + self.config.hello_parameters.hello_min_interval)
             self._schedule(('hello', name), earliest + self._rng[name].uniform(0, self.config.hp_jitter),
                            lambda name=name: self._publish_hello(name))
@@ -117,7 +119,7 @@ class OLSRv2ProtocolComponent(ProtocolComponent):
         # Exclude refreshed deadlines: an unchanged HELLO is not a trigger.
         return (
             frozenset((name, frozenset((l.neighbor_addresses, l.status(self.now), l.in_metric, l.out_metric)
-                                      for l in self.router.links(name))) for name in self.config.interfaces),
+                                      for l in self.router.links(name))) for name in self.interfaces),
             frozenset((n.addresses, n.symmetric, n.in_metric, n.out_metric,
                        n.flooding_mpr, n.routing_mpr) for n in self.router.neighbors),
             frozenset(self.router.lost_neighbors),
@@ -131,7 +133,7 @@ class OLSRv2ProtocolComponent(ProtocolComponent):
                 self.context.owner,
                 sorted(str(n.originator) for n in self.router.neighbors if n.symmetric),
                 sorted(map(str, self.router.flooding_mprs())), sorted(map(str, self.router.routing_mprs())))
-            for name in self.config.interfaces:
+            for name in self.interfaces:
                 deadline = max(self.now, self._last_hello[name] + self.config.hello_parameters.hello_min_interval)
                 deadline += self._rng[name].uniform(0, self.config.ht_jitter)
                 self._schedule(('hello', name), deadline, lambda name=name: self._publish_hello(name))
@@ -175,7 +177,7 @@ class OLSRv2ProtocolComponent(ProtocolComponent):
         message = self.router.build_tc(now=self.now)
         if message is not None:
             self._last_tc = self.now
-            self._queue_control([message], tuple(self.config.interfaces), self.now)
+            self._queue_control([message], tuple(self.interfaces), self.now)
         if self.router.tc_required:
             deadline = max(self.now, self._last_tc) + self.config.tc_parameters.interval
             deadline -= self._rng[None].uniform(0, self.config.tp_jitter)
@@ -190,7 +192,7 @@ class OLSRv2ProtocolComponent(ProtocolComponent):
             self._drop('unknown_receiver')
             return
         try:
-            transport = decode_frame(frame.payload, mtu=self.mtu)
+            transport = decode_frame(frame.payload, mtu=self.interfaces[interface_id].mtu)
             packet = decode_packet(bytes(transport[UDP].payload))
         except ValueError as error:
             self._drop('invalid_frame', error)
@@ -261,10 +263,10 @@ class OLSRv2ProtocolComponent(ProtocolComponent):
             self._schedule(('flush',), min(item[0] for item in pending), self._flush, priority=10)
 
     def _transmit(self, name, messages, deadline):
-        interface = self.config.interfaces[name]
+        interface = self.interfaces[name]
         try:
-            frames = encode_control(messages, source_ip=interface.source_address,
-                                    source_mac=interface.mac, mtu=self.mtu)
+            frames = encode_control(messages, source_ip=self._source_addresses[name],
+                                    source_mac=interface.mac, mtu=interface.mtu)
         except ValueError as error:
             self._drop('encode_control', error)
             return
