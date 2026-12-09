@@ -41,11 +41,12 @@ class TCTests(unittest.TestCase):
     def test_independent_empty_tc_wire(self):
         # Type 1, originator + sequence, IPv4; 21 octets, validity and complete ANSN.
         raw = bytes.fromhex('019300150a00000100070009011001700810020001')
-        result, = codec.decode_packet(b'\0' + raw, control_profile=(4, 0)).messages
+        result = codec.decode_message(raw)
         self.assertIsInstance(result, TCMessage)
         assert result.originator == ip_address('10.0.0.1')
         assert result.seq_num == 7 and result.ansn == 1 and result.complete
         assert result.addresses == ()
+        self.assertEqual(codec.encode_message(result), raw)
 
     def test_tc_build_roundtrip_and_unknown_tlv(self):
         tc = TCMessage(originator=ip_address('10.0.0.1'), seq_num=4, ansn=9, complete=False,

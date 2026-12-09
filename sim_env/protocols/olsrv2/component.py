@@ -5,11 +5,22 @@ import logging
 from math import inf
 from random import Random
 
+from scapy.utils import mac2str
+
 from ...common import ProtocolType
 from ..common import ProtocolComponent, ScheduledFrame
 from .codec import OLSRv2Codec
 from .common import TCReception
-from .message import HelloMessage, TCMessage
+from .config import _usable
+from .message import (
+    CONTROL_IP,
+    CONTROL_MAC,
+    CONTROL_PORT,
+    ControlFrame,
+    HelloMessage,
+    ManetPacket,
+    TCMessage,
+)
 from .router import OLSRv2Router
 from .topology import Topology
 
@@ -236,6 +247,22 @@ class OLSRv2ProtocolComponent(ProtocolComponent):
             self._schedule(('tc',), deadline, self._publish_tc)
         self._observe()
 
+    def _validate_control_channel(self, frame: ControlFrame, interface_id: str) -> IPv4Address:
+        ip, udp = frame.ip, frame.udp
+        if frame.dst != CONTROL_MAC or ip.dst != CONTROL_IP or ip.ttl != 1:
+            raise ValueError('unexpected control destination or TTL')
+        if udp.sport != CONTROL_PORT or udp.dport != CONTROL_PORT:
+            raise ValueError('unexpected control UDP port')
+        mtu = self.interfaces[interface_id].mtu
+        if not isinstance(mtu, int) or not 68 <= mtu <= 65535:
+            raise ValueError('invalid IPv4 MTU')
+        if ip.len > mtu:
+            raise ValueError('control frame exceeds receiving interface MTU')
+        mac = mac2str(frame.src)
+        if mac[0] & 1 or not any(mac):
+            raise ValueError('invalid control source MAC')
+        return _usable(IPv4Address(ip.src))
+
     def receive(self, frame):
         if not self.started:
             return
@@ -244,16 +271,18 @@ class OLSRv2ProtocolComponent(ProtocolComponent):
             self._drop('unknown_receiver')
             return
         try:
-            source, messages = self._codec.decode_control(frame.payload, mtu=self.interfaces[interface_id].mtu, copy=False)
+            control_frame = self._codec.decode_frame(frame.payload, copy=False)
+            self._codec.validate_frame(control_frame)
+            source = self._validate_control_channel(control_frame, interface_id)
         except ValueError as error:
             self._drop('invalid_frame', error)
             return
         if frame.receive_time < self.context.time:
             logger.debug(
                 '[olsrv2] LATE owner=%d seconds=%.9f',
-                self.context.owner,
-                self.context.time - frame.receive_time
+                self.context.owner, self.context.time - frame.receive_time
             )
+        messages = control_frame.messages
         forwards = []
         self.counters['rx_frames'] += 1
         for message in messages:
@@ -267,9 +296,7 @@ class OLSRv2ProtocolComponent(ProtocolComponent):
                 self.counters['rx_hello' if accepted else 'invalid_hello'] += 1
                 logger.debug(
                     '[olsrv2] HELLO owner=%d source=%s accepted=%s',
-                    self.context.owner,
-                    source,
-                    accepted
+                    self.context.owner, source, accepted
                 )
             elif message.message_type == 1:
                 result = (
@@ -284,13 +311,9 @@ class OLSRv2ProtocolComponent(ProtocolComponent):
                     forwards.append((forwarded, result.interfaces))
                 logger.debug(
                     '[olsrv2] TC owner=%d source=%s originator=%s seq=%s accepted=%s processed=%s forward=%s',
-                    self.context.owner,
-                    source,
-                    message.originator,
-                    message.seq_num,
-                    result.accepted,
-                    result.processed,
-                    bool(result.interfaces)
+                    self.context.owner, source,
+                    message.originator, message.seq_num,
+                    result.accepted, result.processed, bool(result.interfaces)
                 )
             else:
                 self.counters['unknown_message'] += 1
@@ -338,21 +361,59 @@ class OLSRv2ProtocolComponent(ProtocolComponent):
         if pending:
             self._schedule(('flush',), min(item[0] for item in pending), self._flush, priority=10)
 
+    def _control_frames(self, name, messages) -> list[ControlFrame]:
+        interface = self.interfaces[name]
+        mtu = interface.mtu
+        if not isinstance(mtu, int) or not 68 <= mtu <= 65535:
+            raise ValueError('invalid IPv4 MTU')
+        source_ip = _usable(self._source_addresses[name])
+        try:
+            mac = bytes.fromhex(interface.mac.replace(':', ''))
+        except (ValueError, AttributeError) as error:
+            raise ValueError('invalid source MAC') from error
+        if len(mac) != 6 or mac[0] & 1 or not any(mac):
+            raise ValueError('invalid source MAC')
+        source_mac = ':'.join(f'{octet:02x}' for octet in mac)
+
+        groups = []
+        pending = []
+        header_size = ManetPacket().wire_size
+        max_size = mtu - 28  # IPv4 without options and UDP headers.
+        size = header_size
+        for message in messages:
+            message_size = message.wire_size
+            if header_size + message_size > max_size:
+                raise ValueError('control message exceeds IPv4 MTU')
+            if pending and size + message_size > max_size:
+                groups.append(pending)
+                pending = []
+                size = header_size
+            pending.append(message)
+            size += message_size
+        if pending:
+            groups.append(pending)
+
+        return [
+            ControlFrame.from_packet(
+                ManetPacket(messages=group),
+                source_ip=source_ip,
+                source_mac=source_mac,
+            )
+            for group in groups
+        ]
+
     def _transmit(self, name, messages, deadline):
         interface = self.interfaces[name]
         try:
-            frames = self._codec.encode_control(
-                messages,
-                source_ip=self._source_addresses[name],
-                source_mac=interface.mac,
-                mtu=interface.mtu
-            )
+            frames = self._control_frames(name, messages)
+            payloads = [self._codec.encode_frame(frame) for frame in frames]
         except ValueError as error:
             self._drop('encode_control', error)
             return
         earliest = self.context.time + self.context.lookahead
         start = max(earliest, self._tx_available.get(interface.txid, earliest))
-        for payload, contained in frames:
+        for frame, payload in zip(frames, payloads):
+            contained = frame.messages
             hello = any(m.message_type == 0 for m in contained)
             own_tc = any(m.message_type == 1 and m.originator == self.topology.originator for m in contained)
             if hello:

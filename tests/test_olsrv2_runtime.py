@@ -3,14 +3,12 @@ import unittest
 from ipaddress import ip_address
 from types import SimpleNamespace
 
-from scapy.layers.inet import UDP
-
 from sim_env.common import ProtocolType
 from sim_env.protocols.common import ReceivedFrame
 from sim_env.protocols.manager import ProtocolManager
 from sim_env.protocols.olsrv2.codec import OLSRv2Codec
 from sim_env.protocols.olsrv2.config import OLSRv2NodeConfig
-from sim_env.protocols.olsrv2.message import HelloMessage
+from sim_env.protocols.olsrv2.message import ControlFrame, HelloMessage, ManetPacket
 from sim_env.units import NetworkInterface
 from sim_env.protocols.olsrv2.topology import Topology
 from sim_env.runtime.scheduler import LogicalTimeScheduler
@@ -88,9 +86,13 @@ class RuntimeTests(unittest.TestCase):
                           node_options=dict(hp_jitter=0, ht_jitter=0))
         net.start()
         net.advance(16)
-        starts = [start for uid, start, signal in net.sent if uid == 1 and start > 8
-                  and any(m.message_type == 0 for m in OLSRv2Codec.decode_packet(
-                      bytes(OLSRv2Codec.decode_frame(signal.payload, mtu=1500)[UDP].payload)).messages)]
+        codec = OLSRv2Codec()
+        starts = [
+            start
+            for uid, start, signal in net.sent
+            if uid == 1 and start > 8
+            and any(m.message_type == 0 for m in codec.decode_frame(signal.payload).messages)
+        ]
         self.assertGreaterEqual(len(starts), 3)
         for a, b in zip(starts, starts[1:]):
             self.assertAlmostEqual(b - a, 2)
@@ -107,12 +109,15 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual((route.next_hop, route.interface_id, route.hops), (ip_address('10.0.0.2'), 'radio', 3))
         self.assertIsNotNone(net.component(4).router.lookup_route('10.0.0.1'))
         self.assertTrue(any(c.topology.flooding_mprs() for c in (net.component(2), net.component(3))))
-        forwarded = [(uid, message) for uid, _, signal in net.sent
-                     for message in OLSRv2Codec.decode_packet(bytes(OLSRv2Codec.decode_frame(signal.payload, mtu=1500)[UDP].payload)).messages
-                     if message.message_type == 1 and message.hop_count > 0]
+        codec = OLSRv2Codec()
+        forwarded = [
+            (uid, message)
+            for uid, _, signal in net.sent
+            for message in codec.decode_frame(signal.payload).messages
+            if message.message_type == 1 and message.hop_count > 0
+        ]
         self.assertTrue(forwarded)
-        self.assertTrue(all(ip_address(message.originator) != ip_address(f'10.0.0.{uid}')
-                            for uid, message in forwarded))
+        self.assertTrue(all(message.originator != ip_address(f'10.0.0.{uid}') for uid, message in forwarded))
 
     def test_diamond_reconverges_after_selected_next_hop_is_lost(self):
         net = ByteNetwork([(1, 2), (1, 3), (2, 4), (3, 4)])
@@ -143,8 +148,12 @@ class RuntimeTests(unittest.TestCase):
             self.assertEqual(component.topology.neighbors, ())
         mark = len(net.sent)
         net.advance(90)
-        self.assertTrue(all(message.message_type == 0 for _, _, signal in net.sent[mark:]
-            for message in OLSRv2Codec.decode_packet(bytes(OLSRv2Codec.decode_frame(signal.payload, mtu=1500)[UDP].payload)).messages))
+        codec = OLSRv2Codec()
+        self.assertTrue(all(
+            message.message_type == 0
+            for _, _, signal in net.sent[mark:]
+            for message in codec.decode_frame(signal.payload).messages
+        ))
 
     def test_41_node_unit_metric_control_messages_fit_mtu_with_all_mprs(self):
         center = Topology(originator='10.0.0.1', will_routing=15, will_flooding=15)
@@ -171,10 +180,12 @@ class RuntimeTests(unittest.TestCase):
         self.assertIsNotNone(advertisement)
         center.record_tc_generated(advertisement, now=3)
         for message in (hello, advertisement):
-            frames = codec.encode_control([message], source_ip=center.originator,
-                                    source_mac='02:00:00:00:00:01', mtu=1500)
-            self.assertEqual(len(frames), 1)
-            self.assertLessEqual(len(frames[0][0]), 1518)
+            frame = ControlFrame.from_packet(
+                ManetPacket(messages=[message]),
+                source_ip=center.originator,
+                source_mac='02:00:00:00:00:01',
+            )
+            self.assertLessEqual(len(codec.encode_frame(frame)), 1518)
 
 
 if __name__ == '__main__':

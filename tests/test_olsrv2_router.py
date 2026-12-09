@@ -40,7 +40,7 @@ def topology(last, **kwargs):
 
 
 def wire(message):
-    return OLSRv2Codec.decode_packet(OLSRv2Codec.encode_packet(ManetPacket(messages=[message]))).messages[0]
+    return ManetPacket.from_bytes(bytes(ManetPacket(messages=[message]).for_transmission())).messages[0]
 
 
 def connect(a, b, now=0, interface='radio'):

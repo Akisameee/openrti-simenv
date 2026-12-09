@@ -4,13 +4,13 @@
 
 ## 结构与接口
 
-- `message.py` 定义 Scapy Packet、Message、HELLO、TC、地址块、TLV 和各字段的取值规则。`ManetPacket.to_control_frame()` 把 Packet 叠到 Ethernet/IPv4/UDP 下。
+- `message.py` 定义 `ControlFrame`、Packet、Message、HELLO、TC、地址块、TLV 和各字段的取值规则。`ControlFrame.from_packet()` 把 `ManetPacket` 叠到 Ethernet/IPv4/UDP 下。
 - `common.py` 提供共享类型、邻域和远端拓扑记录，以及 TC 接收动作。
 - `topology.py` 持有本机接口、邻域、MPR、TC 通告和有向图，决定通告内容，处理收到的控制报文和状态过期。
 - `router.py` 从 Topology 读取图和可达前缀，计算并缓存路由表，按目的 IP 查询下一跳。
 - `config.py`：本机地址、接口到 TX/RX 的绑定及控制面参数；配置不提供邻居或路由。
-- `codec.py` 的 `OLSRv2Codec` 负责 RFC 5444 Packet 和 Ether/IPv4/UDP 控制帧、MTU 分包及缓存。HELLO 和 TC 的控制字段由消息类的 Scapy Field 读写。
-- `component.py` 在 Topology 和 Codec 之间传递 `HelloMessage`、`TCMessage`，并负责周期和触发发送、转发抖动、到期调度及本机发射预约。
+- `codec.py` 的 `OLSRv2Codec` 提供 `encode_frame()`、`decode_frame()`、`encode_message()`、`decode_message()`，并负责帧完整性校验和缓存。
+- `component.py` 在 Topology 和 Codec 之间传递 `HelloMessage`、`TCMessage`，并负责 MTU 分帧、控制通道验收、发送调度和本机发射预约。
 
 ```python
 from sim_env.protocols.olsrv2 import HelloMessage, Topology
@@ -33,7 +33,9 @@ if deadline is not None:
 
 `now` 是调用方提供的单调秒数；各节点的时钟起点无需相同。处理接收消息和生成 HELLO 前会推进有效状态。非法 HELLO 返回 `False`，不会更新信息库，甚至不会推进过期处理；传入不存在的接口或倒退的时间属于调用方错误，会抛出异常。
 
-`decode_packet()` 对损坏的 Packet 头或无法确定边界的 Message 抛出 `ValueError`。若 Message 边界有效而结构非法，仅丢弃该条 Message。`decode_control()` 按接收配置直接解出 `HelloMessage` 和 `TCMessage`，通用 `ManetMessage` 用于保留未知类型及结构有效但协议内容有误的消息。Component 据此分派和计数。
+`decode_frame()` 接收整帧字节，返回 `ControlFrame`。调用方可以直接读取 `frame.ip`、`frame.udp`、`frame.manet` 和 `frame.messages`。`validate_frame()` 用该帧的原始字节校验长度和校验和，Component 再校验控制通道和接收接口 MTU。
+
+`ManetPacket.from_bytes()` 对损坏的 Packet 头或无法确定边界的 Message 抛出 `ValueError`。若 Message 边界有效而结构非法，仅丢弃该条 Message。`decode_frame()` 用 UDP 载荷字节查缓存，未命中时按接收配置解出 `HelloMessage` 和 `TCMessage`。通用 `ManetMessage` 用于保留未知类型及结构有效但协议内容有误的消息，Component 据此分派和计数。
 
 `source_address` 必须来自实际接收的 IP 数据报，接口 ID 来自本机接收上下文。HELLO 中没有 THIS_IF 时，按规范使用源 IP；不使用 Unit UID 或全局位置补全邻居身份。
 
@@ -124,7 +126,7 @@ deadline = node.next_expiry
 - 不允许不同 MANET 接口共享地址。RFC 6130 §6 允许在特定无线隔离条件下共享，本模块尚无表达或验证该条件的接口。
 - HELLO 生成器通告全部本地及邻居信息，每个地址块最多 255 项。接收端接受部分邻居通告；发送支持多个消息按 MTU 分包，不支持将单条超长 HELLO/TC 拆成分批通告。超长消息记录 ERROR 并丢弃，不静默截断。
 - HELLO 和 TC 继承 RFC 5444 的 `tlv_block`、`address_blocks` 字段，由 Scapy 按字段读写。`validity`、`ansn` 等属性解释对应的 TLV，供 Topology 使用。共享 LRU 同时保留报文和由字段计算的属性值。
-- `encode_packet()` 清零保留位后发送。`update_message()` 在报文副本上修改定长头字段，保持正文的 TLV 顺序、地址块压缩形式和未知内容。
+- `encode_frame()` 和 `encode_message()` 清零 MANET 保留位后序列化。`update_message()` 在报文副本上修改定长头字段，保持正文的 TLV 顺序、地址块压缩形式和未知内容。
 - RFC 5444 §5.4.1 对多值 TLV 索引的文字与附录 C/D 示例存在矛盾。本实现接受附录示例和勘误 3497 中省略索引、作用于整个地址块的多值 TLV，并检查值是否能按地址数均分；生成器使用显式索引。
 
 ## 验证

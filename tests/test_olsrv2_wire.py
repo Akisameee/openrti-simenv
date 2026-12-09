@@ -4,7 +4,6 @@ from unittest.mock import patch
 
 from scapy.packet import Packet
 
-from sim_env.protocols.olsrv2.codec import OLSRv2Codec
 from sim_env.protocols.olsrv2.message import (
     AddressBlock, ManetMessage, ManetPacket, TLV, TLVBlock,
     decode_time, encode_time, decode_time_value,
@@ -13,27 +12,27 @@ from sim_env.protocols.olsrv2.message import (
 
 class WireTests(unittest.TestCase):
     def test_empty_packet_and_minimal_hello(self):
-        self.assertEqual(OLSRv2Codec.encode_packet(ManetPacket()), b'\x00')
+        self.assertEqual(bytes(ManetPacket().for_transmission()), b'\x00')
         raw = bytes.fromhex('00 00 03 0006 0000')
-        packet = OLSRv2Codec.decode_packet(raw)
+        packet = ManetPacket.from_bytes(raw)
         self.assertIsInstance(packet, Packet)
         self.assertEqual(packet.messages[0].message_type, 0)
         self.assertEqual(packet.messages[0].address_size, 4)
-        self.assertEqual(OLSRv2Codec.encode_packet(packet), raw)
+        self.assertEqual(bytes(packet.for_transmission()), raw)
 
     def test_optional_headers_packet_tlvs_and_two_messages(self):
         first = ManetMessage(message_type=0, originator=b'\x0a\0\0\1',
                              hop_limit=1, hop_count=0, seq_num=65535)
         packet = ManetPacket(seq_num=2, tlv_block=TLVBlock(tlvs=[TLV(type=250)]),
                              messages=[first, ManetMessage(message_type=201)])
-        raw = OLSRv2Codec.encode_packet(packet)
+        raw = bytes(packet.for_transmission())
         self.assertEqual(raw[:7], bytes.fromhex('0c 0002 0002 fa00'))
-        decoded = OLSRv2Codec.decode_packet(raw)
+        decoded = ManetPacket.from_bytes(raw)
         self.assertEqual(len(decoded.messages), 2)
         self.assertEqual(decoded.messages[0].seq_num, 65535)
         self.assertEqual(decoded.messages[0].originator, b'\x0a\0\0\1')
         self.assertEqual(decoded.messages[0].hop_count, 0)
-        self.assertEqual(OLSRv2Codec.encode_packet(decoded), raw)
+        self.assertEqual(bytes(decoded.for_transmission()), raw)
 
     def test_rfc5444_appendix_e_corrected_size_55(self):
         # RFC erratum 1790: the message is 55, not 54, octets.
@@ -42,7 +41,7 @@ class WireTests(unittest.TestCase):
                             '02 30 02 0a01 0a02 10 0000 '
                             '03 80 02 0a00 0001 0002 0003 '
                             '0009 02 10 02 aabb 03 20 01 02')
-        packet = OLSRv2Codec.decode_packet(raw)
+        packet = ManetPacket.from_bytes(raw)
         blocks = packet.messages[0].address_blocks
         self.assertEqual(blocks[0].addresses, (bytes.fromhex('0a010000'), bytes.fromhex('0a020000')))
         self.assertEqual(blocks[0].prefix_lengths, (16, 16))
@@ -53,10 +52,10 @@ class WireTests(unittest.TestCase):
         # Two 16-octet addresses: 2-byte head, 12-byte mids, 2-byte full tail.
         block = bytes.fromhex('02 c8 02 2001 02 abcd') + b'\x00' * 12 + b'\x01' * 12 + bytes([64, 128]) + b'\x00\x00'
         raw = b'\x00\x00\x0f' + (6 + len(block)).to_bytes(2, 'big') + b'\x00\x00' + block
-        decoded = OLSRv2Codec.decode_packet(raw).messages[0].address_blocks[0]
+        decoded = ManetPacket.from_bytes(raw).messages[0].address_blocks[0]
         self.assertEqual(decoded.addresses[0], bytes.fromhex('2001') + b'\x00' * 12 + bytes.fromhex('abcd'))
         self.assertEqual(decoded.prefix_lengths, (64, 128))
-        self.assertEqual(OLSRv2Codec.encode_packet(OLSRv2Codec.decode_packet(raw)), raw)
+        self.assertEqual(bytes(ManetPacket.from_bytes(raw).for_transmission()), raw)
 
     def test_canonical_address_builder_and_multivalue_unknown_tlv(self):
         addresses = [bytes.fromhex('0a000001'), bytes.fromhex('0a000002')]
@@ -64,7 +63,7 @@ class WireTests(unittest.TestCase):
                   multivalue=True, value=b'abcd')
         block = AddressBlock.from_addresses(addresses, prefix_lengths=[24, 32], tlvs=[tlv])
         packet = ManetPacket(messages=[ManetMessage(address_blocks=[block])])
-        decoded = OLSRv2Codec.decode_packet(OLSRv2Codec.encode_packet(packet)).messages[0].address_blocks[0]
+        decoded = ManetPacket.from_bytes(bytes(packet.for_transmission())).messages[0].address_blocks[0]
         self.assertEqual(decoded.addresses, tuple(addresses))
         self.assertEqual(decoded.prefix_lengths, (24, 32))
         self.assertEqual(decoded.tlv_block.tlvs[0].type_ext, 7)
@@ -72,20 +71,20 @@ class WireTests(unittest.TestCase):
 
     def test_implicit_whole_block_multivalue(self):
         raw = bytes.fromhex('00 0000 0011 0000 0200 4142 0005 f914026162')
-        block = OLSRv2Codec.decode_packet(raw).messages[0].address_blocks[0]
+        block = ManetPacket.from_bytes(raw).messages[0].address_blocks[0]
         self.assertEqual(block.addresses, (b'A', b'B'))
         self.assertEqual(list(block.tlv_block.tlvs[0].iter_values(2)), [(0, b'a'), (1, b'b')])
-        self.assertEqual(OLSRv2Codec.encode_packet(OLSRv2Codec.decode_packet(raw)), raw)
+        self.assertEqual(bytes(ManetPacket.from_bytes(raw).for_transmission()), raw)
         with self.assertRaises(ValueError):
             TLV(type=249, flags=0x54, index_start=0, value=b'a').validate()
 
     def test_nested_edit_invalidates_native_serialization_caches(self):
         raw = bytes.fromhex('00 0003 000a 0004 fa10 01 61')
-        packet = OLSRv2Codec.decode_packet(raw)
+        packet = ManetPacket.from_bytes(raw)
         packet.messages[0].tlv_block.tlvs[0].value = b'b'
         expected = bytes.fromhex('00 0003 000a 0004 fa10 01 62')
         self.assertEqual(bytes(packet), expected)
-        self.assertEqual(OLSRv2Codec.encode_packet(packet), expected)
+        self.assertEqual(bytes(packet.for_transmission()), expected)
 
     def test_unstructured_scapy_payload_cannot_bypass_wire_validation(self):
         packets = [
@@ -95,38 +94,38 @@ class WireTests(unittest.TestCase):
         ]
         for packet in packets:
             with self.assertRaises(ValueError):
-                OLSRv2Codec.encode_packet(packet)
+                bytes(packet.for_transmission())
 
     def test_long_tlv_uses_16_bit_length(self):
         tlv = TLV(type=241, value=b'x' * 300)
-        raw = OLSRv2Codec.encode_packet(ManetPacket(messages=[ManetMessage(tlv_block=TLVBlock(tlvs=[tlv]))]))
+        raw = bytes(ManetPacket(messages=[ManetMessage(tlv_block=TLVBlock(tlvs=[tlv]))]).for_transmission())
         self.assertIn(bytes.fromhex('f1 18 012c'), raw)
-        self.assertEqual(OLSRv2Codec.decode_packet(raw).messages[0].tlv_block.tlvs[0].value, b'x' * 300)
+        self.assertEqual(ManetPacket.from_bytes(raw).messages[0].tlv_block.tlvs[0].value, b'x' * 300)
 
     def test_omitted_and_explicit_zero_type_extensions_are_aliases(self):
         raw = bytes.fromhex('00 0003 000b 0005 fa00 fa8000')
-        tlvs = OLSRv2Codec.decode_packet(raw).messages[0].tlv_block.tlvs
+        tlvs = ManetPacket.from_bytes(raw).messages[0].tlv_block.tlvs
         self.assertIsNone(tlvs[0].type_ext)
         self.assertEqual(tlvs[1].type_ext, 0)
         self.assertEqual(tlvs[0].full_type, tlvs[1].full_type)
 
     def test_long_length_for_short_value_and_full_head_are_legal(self):
         raw = bytes.fromhex('00 0000 0011 0005 fa18 0001 61 0180 01 42 0000')
-        message = OLSRv2Codec.decode_packet(raw).messages[0]
+        message = ManetPacket.from_bytes(raw).messages[0]
         self.assertEqual(message.tlv_block.tlvs[0].value, b'a')
         self.assertEqual(message.address_blocks[0].addresses, (b'B',))
 
     def test_all_truncations_rejected(self):
-        raw = OLSRv2Codec.encode_packet(ManetPacket(messages=[ManetMessage(originator=b'abcd',
-            address_blocks=[AddressBlock.from_addresses([b'abcd'], tlvs=[TLV(type=9, value=b'xyz')])])]))
+        raw = bytes(ManetPacket(messages=[ManetMessage(originator=b'abcd',
+            address_blocks=[AddressBlock.from_addresses([b'abcd'], tlvs=[TLV(type=9, value=b'xyz')])])]).for_transmission())
         for length in range(2, len(raw)):
             with self.subTest(length=length), self.assertRaises(ValueError):
-                OLSRv2Codec.decode_packet(raw[:length])
+                ManetPacket.from_bytes(raw[:length])
 
     def test_invalid_flags_lengths_and_indices(self):
         for value in ('', '10', '00 0003 0005 0000', '00 0083 0006 0000'):
             with self.subTest(value=value), self.assertRaises(ValueError):
-                OLSRv2Codec.decode_packet(bytes.fromhex(value))
+                ManetPacket.from_bytes(bytes.fromhex(value))
         malformed_bodies = [
             '00 0003 0008 0002 0160',  # incompatible TLV index flags
             '00 0003 0008 0002 0108',  # extended length without value
@@ -139,9 +138,9 @@ class WireTests(unittest.TestCase):
         ]
         for value in malformed_bodies:
             with self.subTest(value=value):
-                self.assertEqual(OLSRv2Codec.decode_packet(bytes.fromhex(value)).messages, [])
+                self.assertEqual(ManetPacket.from_bytes(bytes.fromhex(value)).messages, [])
         with self.assertRaises(ValueError):
-            OLSRv2Codec.encode_packet(ManetPacket(messages=[ManetMessage(tlv_block=TLVBlock(tlvs=[TLV(type=1, index_start=0)]))]))
+            bytes(ManetPacket(messages=[ManetMessage(tlv_block=TLVBlock(tlvs=[TLV(type=1, index_start=0)]))]).for_transmission())
         with self.assertRaises(ValueError):
             list(TLV(type=1, index_start=0, index_stop=2, value=b'ab', multivalue=True).iter_values(3))
         with self.assertRaises(ValueError):
@@ -149,22 +148,22 @@ class WireTests(unittest.TestCase):
 
     def test_bad_body_isolated_between_valid_unknown_messages(self):
         raw = bytes.fromhex('00 fe03 0006 0000 0003 0008 0002 0160 ff03 0006 0000')
-        for packet in (OLSRv2Codec.decode_packet(raw), ManetPacket(raw)):
+        for packet in (ManetPacket.from_bytes(raw), ManetPacket(raw)):
             self.assertEqual([m.message_type for m in packet.messages], [254, 255])
-            self.assertEqual(OLSRv2Codec.encode_packet(packet), bytes.fromhex('00 fe03 0006 0000 ff03 0006 0000'))
+            self.assertEqual(bytes(packet.for_transmission()), bytes.fromhex('00 fe03 0006 0000 ff03 0006 0000'))
         # A TLV's claimed value cannot consume the following framed message.
         raw = bytes.fromhex('00 fe03 0006 0000 0003 000a 0004 fa10ff61 ff03 0006 0000')
-        self.assertEqual([m.message_type for m in OLSRv2Codec.decode_packet(raw).messages], [254, 255])
+        self.assertEqual([m.message_type for m in ManetPacket.from_bytes(raw).messages], [254, 255])
         for bad in ('00 0003 0000', '00 0003 0007 0000', '00 00f3 0006 0000',
                     '04 0002 0160 0003 0006 0000',
                     '00 fe03 0006 0000 0003 0005 00 ff03 0006 0000'):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
-                OLSRv2Codec.decode_packet(bytes.fromhex(bad))
+                ManetPacket.from_bytes(bytes.fromhex(bad))
 
     def test_decode_does_not_serialize_for_lengths_or_validation(self):
         raw = bytes.fromhex('00 0000 0011 0000 0200 4142 0005 f914026162')
         with patch('sim_env.protocols.olsrv2.message._Element.self_build', side_effect=AssertionError('unexpected build')):
-            packet = OLSRv2Codec.decode_packet(raw)
+            packet = ManetPacket.from_bytes(raw)
             packet.validate()
             self.assertEqual(packet.wire_size, len(raw))
             self.assertEqual(packet.messages[0].computed_size, len(raw) - 1)
@@ -199,9 +198,9 @@ class WireTests(unittest.TestCase):
 
     def test_encode_clears_reserved_bits_without_mutating_received_packet(self):
         raw = bytes.fromhex('07 0002 fa03 0000 000f 0002 fa03 0107 41 0002 f903')
-        packet = OLSRv2Codec.decode_packet(raw)
+        packet = ManetPacket.from_bytes(raw)
         expected = bytes.fromhex('04 0002 fa00 0000 000f 0002 fa00 0100 41 0002 f900')
-        self.assertEqual(OLSRv2Codec.encode_packet(packet), expected)
+        self.assertEqual(bytes(packet.for_transmission()), expected)
         self.assertEqual(packet.flags, 7)
         self.assertEqual(packet.messages[0].address_blocks[0].flags, 7)
         self.assertEqual(packet.tlv_block.tlvs[0].flags, 3)
@@ -213,15 +212,15 @@ class WireTests(unittest.TestCase):
     def test_canonical_encoding_does_not_copy_the_packet_tree(self):
         packet = ManetPacket(messages=[ManetMessage()])
         with patch.object(ManetPacket, 'copy', side_effect=AssertionError('unnecessary copy')):
-            self.assertEqual(OLSRv2Codec.encode_packet(packet), bytes.fromhex('00 0003 0006 0000'))
+            self.assertEqual(bytes(packet.for_transmission()), bytes.fromhex('00 0003 0006 0000'))
 
     def test_reserved_flags_ignored_and_zero_length_forms_accepted(self):
         # Reserved low packet and TLV bits are ignored on reception.
-        packet = OLSRv2Codec.decode_packet(bytes.fromhex('03 00 03 0009 0003 fa13 00'))
+        packet = ManetPacket.from_bytes(bytes.fromhex('03 00 03 0009 0003 fa13 00'))
         self.assertEqual(packet.messages[0].tlv_block.tlvs[0].value, b'')
         # Explicit zero-sized head and tail are legal, as is an empty mid.
         raw = bytes.fromhex('00 0000 000d 0000 01c0 00 00 01 0000')
-        self.assertEqual(OLSRv2Codec.decode_packet(raw).messages[0].address_blocks[0].addresses, (b'\x01',))
+        self.assertEqual(ManetPacket.from_bytes(raw).messages[0].address_blocks[0].addresses, (b'\x01',))
 
 
 class TimeTests(unittest.TestCase):

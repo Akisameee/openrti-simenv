@@ -3,13 +3,9 @@ import unittest
 from ipaddress import ip_address, ip_network
 from unittest.mock import patch
 
-from sim_env.protocols.olsrv2.codec import OLSRv2Codec
 from sim_env.protocols.olsrv2.common import LinkStatus
 from sim_env.protocols.olsrv2.message import AddressBlock, HelloMessage, ManetMessage, ManetPacket, TLV, TLVBlock
 from sim_env.protocols.olsrv2.topology import Topology
-
-
-codec = OLSRv2Codec()
 
 
 def receive_hello(topology, message, **context):
@@ -29,7 +25,7 @@ def node(address, **kwargs):
 
 def exchange(sender, receiver, source, now=0, interface='radio', receive_interface='radio', **kwargs):
     message = sender.prepare_hello(interface, now=now)
-    decoded = OLSRv2Codec.decode_packet(OLSRv2Codec.encode_packet(ManetPacket(messages=[message]))).messages[0]
+    decoded = ManetPacket.from_bytes(bytes(ManetPacket(messages=[message]).for_transmission())).messages[0]
     return receive_hello(receiver, decoded, interface_id=receive_interface,
                                   source_address=source, now=now, **kwargs)
 

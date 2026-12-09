@@ -5,12 +5,9 @@ from unittest.mock import patch
 import zlib
 from ipaddress import ip_address
 
-from scapy.layers.inet import IP, UDP
-from scapy.layers.l2 import Ether
-
 from hla import HLAbyte
 from sim_env.protocols.olsrv2.codec import OLSRv2Codec
-from sim_env.protocols.olsrv2.message import HelloMessage, ManetMessage, ManetPacket, TCMessage, TLV, TLVBlock
+from sim_env.protocols.olsrv2.message import ControlFrame, HelloMessage, ManetMessage, ManetPacket, TCMessage, TLV, TLVBlock
 from sim_env.protocols.olsrv2.topology import Topology
 
 
@@ -43,23 +40,29 @@ class TransportTests(unittest.TestCase):
         self.enterContext(patch.object(OLSRv2Codec, '_control_caches', {}))
         self.codec = OLSRv2Codec()
 
-    def test_control_decode_uses_wire_image_and_receiving_mtu(self):
+    def encode(self, messages, *, source_ip='10.0.0.1'):
+        return self.codec.encode_frame(ControlFrame.from_packet(
+            ManetPacket(messages=messages),
+            source_ip=source_ip,
+            source_mac='02:00:00:00:00:01',
+        ))
+
+    def test_control_decode_uses_wire_image(self):
         message = ManetMessage(message_type=0, tlv_block=TLVBlock(
             tlvs=[TLV(type=254, flags=0x11, value=b'x' * 32)]))
-        ((payload, _),) = self.codec.encode_control([message], source_ip='10.0.0.1',
-                                        source_mac='02:00:00:00:00:01', mtu=1500)
+        payload = self.encode([message])
         message.message_type = 255
-        source, (decoded,) = self.codec.decode_control(payload, mtu=1500)
-        self.assertEqual(str(source), '10.0.0.1')
+        frame = self.codec.decode_frame(payload)
+        self.codec.validate_frame(frame)
+        (decoded,) = frame.messages
+        self.assertEqual(frame.ip.src, '10.0.0.1')
         self.assertEqual(decoded.message_type, 0)
         self.assertEqual(decoded.size, decoded.wire_size)
         self.assertEqual(decoded.tlv_block.tlvs[0].flags, 0x10)
 
         decoded.message_type = 255
-        _, (fresh,) = self.codec.decode_control(payload, mtu=1500)
+        (fresh,) = self.codec.decode_frame(payload).messages
         self.assertEqual(fresh.message_type, 0)
-        with self.assertRaisesRegex(ValueError, 'IPv4 length'):
-            self.codec.decode_control(payload, mtu=68)
 
     def test_control_cache_reuses_wire_and_contents_across_codecs(self):
         time = TLVBlock(tlvs=[TLV(type=1, value=b'\x64')])
@@ -68,11 +71,12 @@ class TransportTests(unittest.TestCase):
                                  hop_limit=3, hop_count=0, tlv_block=time),
                     ManetMessage(message_type=0), ManetMessage(message_type=201)]
         first, second = [
-            self.codec.encode_control(messages, source_ip=source, source_mac='02:00:00:00:00:01', mtu=1500)[0][0]
+            self.encode(messages, source_ip=source)
             for source in ('10.0.0.1', '10.0.0.2')
         ]
-        source, original = self.codec.decode_control(first, mtu=1500, copy=False)
-        self.assertEqual(str(source), '10.0.0.1')
+        first_frame = self.codec.decode_frame(first, copy=False)
+        original = first_frame.messages
+        self.assertEqual(first_frame.ip.src, '10.0.0.1')
         self.assertEqual(len(original), 4)
         self.assertIsInstance(original[0], HelloMessage)
         self.assertIsInstance(original[1], TCMessage)
@@ -80,12 +84,14 @@ class TransportTests(unittest.TestCase):
         self.assertIs(type(original[3]), ManetMessage)
         self.assertEqual(self.codec.update_message(original[1], hop_limit=2, hop_count=1).hop_limit, 2)
 
-        source, decoded = OLSRv2Codec().decode_control(second, mtu=1500, copy=False)
-        self.assertEqual(str(source), '10.0.0.2')
-        self.assertIs(original, decoded)
+        second_frame = OLSRv2Codec().decode_frame(second, copy=False)
+        self.assertEqual(second_frame.ip.src, '10.0.0.2')
+        self.assertIs(original, second_frame.messages)
+        self.assertIs(first_frame.manet.underlayer, first_frame.udp)
+        self.assertIs(second_frame.manet.underlayer, second_frame.udp)
         self.assertEqual(original[1].hop_limit, 3)
 
-        _, different_metric = OLSRv2Codec(metric_type=1).decode_control(second, mtu=1500, copy=False)
+        different_metric = OLSRv2Codec(metric_type=1).decode_frame(second, copy=False).messages
         self.assertIsNot(original, different_metric)
         self.assertEqual(different_metric[0].metric_type, 1)
 
@@ -93,16 +99,16 @@ class TransportTests(unittest.TestCase):
         topology = Topology(originator='10.0.0.1')
         topology.add_interface('radio', ['10.0.0.1'], now=0)
         hello = topology.prepare_hello('radio', now=0)
-        with patch.object(self.codec, 'decode_packet', side_effect=AssertionError('already prepared')):
-            (payload, _), = self.codec.encode_control(
-                [hello], source_ip='10.0.0.1', source_mac='02:00:00:00:00:01', mtu=1500,
-            )
+        with patch.object(ManetPacket, 'from_bytes', side_effect=AssertionError('already prepared')):
+            payload = self.encode([hello])
         hello.originator = ip_address('10.0.0.9')
 
         receiver = OLSRv2Codec()
-        with patch.object(receiver, 'decode_packet', side_effect=AssertionError('already cached')):
-            _, (decoded,) = receiver.decode_control(payload, mtu=1500, copy=False)
-        expected, = receiver.decode_packet(bytes(receiver.decode_frame(payload, mtu=1500)[UDP].payload)).messages
+        with patch.object(ManetPacket, 'from_bytes', side_effect=AssertionError('already cached')):
+            frame = receiver.decode_frame(payload, copy=False)
+        receiver.validate_frame(frame)
+        (decoded,) = frame.messages
+        expected, = ManetPacket.from_bytes(bytes(frame.manet)).messages
         self.assertIsInstance(decoded, HelloMessage)
         self.assertEqual(bytes(decoded), bytes(expected))
         self.assertEqual(decoded.size, expected.size)
@@ -115,12 +121,10 @@ class TransportTests(unittest.TestCase):
                             tlv_block=TLVBlock(tlvs=[TLV(type=1, value=bytes((0, 1, 8)))]))
         original = TCMessage(bytes(wire))
         forwarded = self.codec.update_message(original, hop_limit=2, hop_count=1)
-        (payload, _), = self.codec.encode_control(
-            [forwarded], source_ip='10.0.0.2', source_mac='02:00:00:00:00:02', mtu=1500,
-        )
+        payload = self.encode([forwarded], source_ip='10.0.0.2')
         receiver = OLSRv2Codec()
-        with patch.object(receiver, 'decode_packet', side_effect=AssertionError('already cached')):
-            _, (tc,) = receiver.decode_control(payload, mtu=1500, copy=False)
+        with patch.object(ManetPacket, 'from_bytes', side_effect=AssertionError('already cached')):
+            (tc,) = receiver.decode_frame(payload, copy=False).messages
         self.assertEqual((tc.hop_count, tc.hop_limit, tc.validity), (1, 2, 2 / 1024))
 
     def test_control_cache_evicts_least_recent_payload(self):
@@ -128,104 +132,78 @@ class TransportTests(unittest.TestCase):
         codec = OLSRv2Codec()
         sender = OLSRv2Codec(metric_type=1)
         payloads = [
-            sender.encode_control([ManetMessage(message_type=kind)], source_ip='10.0.0.1',
-                                  source_mac='02:00:00:00:00:01', mtu=1500)[0][0]
+            sender.encode_frame(ControlFrame.from_packet(
+                ManetPacket(messages=[ManetMessage(message_type=kind)]),
+                source_ip='10.0.0.1',
+                source_mac='02:00:00:00:00:01',
+            ))
             for kind in (200, 201, 202)
         ]
-        with patch.object(codec, 'decode_packet', wraps=codec.decode_packet) as decode_packet:
+        with patch.object(ManetPacket, 'from_bytes', wraps=ManetPacket.from_bytes) as decode_packet:
             for index in (0, 1, 0, 2, 0, 1):
-                codec.decode_control(payloads[index], mtu=1500, copy=False)
+                codec.decode_frame(payloads[index], copy=False)
             self.assertEqual(decode_packet.call_count, 4)
 
     def test_frame_decoded_from_openrti_parameter(self):
         parameter = bytearray(HLAbyte.encode(VECTOR))
-        frame = OLSRv2Codec.decode_frame(HLAbyte.decode(parameter), mtu=1500)
-        self.assertEqual(frame[IP].src, '10.0.0.1')
+        frame = self.codec.decode_frame(HLAbyte.decode(parameter))
+        self.codec.validate_frame(frame)
+        self.assertEqual(frame.ip.src, '10.0.0.1')
 
     def test_independent_minimum_frame_vector(self):
-        actual = self.codec.encode_control([ManetMessage(message_type=0)], source_ip='10.0.0.1',
-                                source_mac='02:00:00:00:00:01', mtu=1500)
-        self.assertEqual([payload for payload, _ in actual], [VECTOR])
-        frame = OLSRv2Codec.decode_frame(VECTOR, mtu=1500)
-        self.assertIsInstance(frame, Ether)
-        self.assertEqual(frame[IP].src, '10.0.0.1')
-        self.assertEqual(bytes(frame[UDP].payload), bytes.fromhex('00000300060000'))
-        self.assertEqual(frame[IP].len, 35)
-        self.assertEqual(frame[UDP].len, 15)
+        self.assertEqual(self.encode([ManetMessage(message_type=0)]), VECTOR)
+        frame = self.codec.decode_frame(VECTOR)
+        self.codec.validate_frame(frame)
+        (message,) = frame.messages
+        self.assertEqual(message.message_type, 0)
+        self.assertIsInstance(frame, ControlFrame)
+        self.assertEqual(frame.ip.src, '10.0.0.1')
+        self.assertEqual(bytes(frame.manet), bytes.fromhex('00000300060000'))
+        self.assertEqual(frame.ip.len, 35)
+        self.assertEqual(frame.udp.len, 15)
 
     def test_invalid_physical_and_header_boundaries(self):
         cases = [VECTOR[:-1], VECTOR + b'\0', b'',
                  VECTOR[:20] + bytes([VECTOR[20] ^ 1]) + VECTOR[21:],
-                 changed(0, b'\x02'), changed(12, b'\x86\xdd'),
+                 changed(12, b'\x86\xdd'),
                  changed(14, b'\x46'), changed(16, b'\0\x22'),
                  changed(20, b'\x20\0'), changed(20, b'\0\x01'),
-                 changed(22, b'\x02'), changed(23, b'\x06'),
-                 changed(30, b'\xe0\0\0\x6e'), changed(36, b'\0\x50'),
+                 changed(23, b'\x06'),
                  changed(38, b'\0\x0e'), changed(40, b'\0\x01')]
         for payload in cases:
             with self.subTest(payload=payload.hex()), self.assertRaises(ValueError):
-                OLSRv2Codec.decode_frame(payload, mtu=1500)
-
-    def test_invalid_sources(self):
-        for source in ('0.0.0.0', '127.0.0.1', '224.0.0.1', '240.0.0.1', '255.255.255.255'):
-            with self.subTest(source=source):
-                with self.assertRaises(ValueError):
-                    self.codec.encode_control([ManetMessage(message_type=0)], source_ip=source,
-                                   source_mac='02:00:00:00:00:01', mtu=1500)
-                # Zero UDP checksum is legal; repair IPv4 checksum and FCS after
-                # changing the source so those checks cannot mask this failure.
-                body = bytearray(changed(26, bytes(map(int, source.split('.'))))[:-4])
-                body[40:42] = b'\0\0'
-                with self.assertRaises(ValueError):
-                    OLSRv2Codec.decode_frame(fcs(bytes(body)), mtu=1500)
-        for mac in (b'\0' * 6, bytes.fromhex('010000000001'), b'\xff' * 6):
-            with self.subTest(mac=mac.hex()), self.assertRaises(ValueError):
-                OLSRv2Codec.decode_frame(changed(6, mac), mtu=1500)
+                frame = self.codec.decode_frame(payload)
+                self.codec.validate_frame(frame)
 
     def test_zero_udp_checksum_and_nonzero_padding_are_legal(self):
-        frame = changed(40, b'\0\0')
-        self.assertEqual(OLSRv2Codec.decode_frame(frame, mtu=1500)[UDP].chksum, 0)
-        body = bytearray(frame[:-4])
+        payload = changed(40, b'\0\0')
+        frame = self.codec.decode_frame(payload)
+        self.codec.validate_frame(frame)
+        self.assertEqual(frame.udp.chksum, 0)
+        body = bytearray(payload[:-4])
         body[-1] = 123
-        OLSRv2Codec.decode_frame(fcs(bytes(body)), mtu=1500)
+        frame = self.codec.decode_frame(fcs(bytes(body)))
+        self.codec.validate_frame(frame)
+        self.assertEqual(bytes(frame.manet), bytes.fromhex('00000300060000'))
 
     def test_ip_checksum_and_malformed_manet(self):
         body = bytearray(VECTOR[:-4])
         body[24] ^= 1
-        with self.assertRaises(ValueError):
-            OLSRv2Codec.decode_frame(fcs(bytes(body)), mtu=1500)
+        frame = self.codec.decode_frame(fcs(bytes(body)))
+        (message,) = frame.messages
+        self.assertEqual(message.message_type, 0)
+        with self.assertRaisesRegex(ValueError, 'invalid IPv4 checksum'):
+            self.codec.validate_frame(frame)
         body = bytearray(changed(40, b'\0\0')[:-4])
         body[42] = 0xf0  # Unsupported RFC 5444 version.
         with self.assertRaises(ValueError):
-            OLSRv2Codec.decode_packet(bytes(OLSRv2Codec.decode_frame(fcs(bytes(body)), mtu=1500)[UDP].payload))
-
-    def test_mtu_packetization_and_oversize(self):
-        messages = [ManetMessage(message_type=0) for _ in range(8)]
-        with patch.object(ManetPacket, 'to_control_frame', autospec=True,
-                          side_effect=ManetPacket.to_control_frame) as to_control_frame:
-            frames = self.codec.encode_control(messages, source_ip='10.0.0.1',
-                                               source_mac='02:00:00:00:00:01', mtu=68)
-        self.assertEqual([len(call.args[0].messages) for call in to_control_frame.call_args_list], [6, 2])
-        self.assertEqual(len(frames), 2)
-        self.assertEqual([len(OLSRv2Codec.decode_packet(bytes(OLSRv2Codec.decode_frame(p, mtu=68)[UDP].payload)).messages)
-                          for p, _ in frames], [6, 2])
-        self.assertEqual([len(contained) for _, contained in frames], [6, 2])
-        for original, contained in zip(messages, [m for _, group in frames for m in group]):
-            self.assertIs(original, contained)
-        with self.assertRaises(ValueError):
-            self.codec.encode_control([ManetMessage(message_type=0,
-                           tlv_block=TLVBlock(tlvs=[TLV(type=250, value=b'x' * 60)]))],
-                           source_ip='10.0.0.1', source_mac='02:00:00:00:00:01', mtu=68)
-        with self.assertRaises(ValueError):
-            OLSRv2Codec.decode_frame(frames[0][0], mtu=67)
+            self.codec.decode_frame(fcs(bytes(body)))
 
     def test_unknown_message_and_unknown_tlv_survive_transport(self):
         messages = [ManetMessage(message_type=201),
                     ManetMessage(message_type=0, tlv_block=TLVBlock(tlvs=[TLV(type=250)]))]
-        (payload, contained), = self.codec.encode_control(messages, source_ip='10.0.0.1',
-                                  source_mac='02:00:00:00:00:01', mtu=1500)
-        packet = OLSRv2Codec.decode_packet(bytes(OLSRv2Codec.decode_frame(payload, mtu=1500)[UDP].payload))
-        self.assertEqual(packet.messages[0].message_type, 201)
-        self.assertEqual(packet.messages[1].tlv_block.tlvs[0].type, 250)
-        self.assertEqual(self.codec.encode_control([], source_ip='10.0.0.1',
-                                       source_mac='02:00:00:00:00:01', mtu=1500), [])
+        frame = self.codec.decode_frame(self.encode(messages))
+        self.codec.validate_frame(frame)
+        decoded = frame.messages
+        self.assertEqual(decoded[0].message_type, 201)
+        self.assertEqual(decoded[1].tlv_block.tlvs[0].type, 250)

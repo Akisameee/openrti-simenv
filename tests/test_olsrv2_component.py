@@ -1,8 +1,13 @@
 """Control component tests with caller-owned logical time; no RTI process."""
+from struct import pack
+from ipaddress import ip_address
 import unittest
 from types import SimpleNamespace
+from unittest.mock import patch
+from zlib import crc32
 
 from scapy.layers.inet import IP, UDP
+from scapy.layers.l2 import Ether
 
 from sim_env.common import ProtocolType
 from sim_env.protocols.clock import ProtocolClock
@@ -10,6 +15,7 @@ from sim_env.protocols.common import ProtocolContext, ReceivedFrame
 from sim_env.protocols.olsrv2.codec import OLSRv2Codec
 from sim_env.protocols.olsrv2.component import OLSRv2ProtocolComponent
 from sim_env.protocols.olsrv2.config import OLSRv2NodeConfig
+from sim_env.protocols.olsrv2.message import ControlFrame, ManetMessage, ManetPacket, TLV, TLVBlock
 from sim_env.units import NetworkInterface
 from sim_env.protocols.olsrv2.topology import Topology
 from sim_env.runtime.scheduler import LogicalTimeScheduler
@@ -60,13 +66,25 @@ class ComponentHarness:
             receive_uid=self.unit.data.uid, receive_rxid=rxid, payload=payload))
 
     def messages(self):
-        return [(frame, message) for frame in self.frames
-                for message in OLSRv2Codec.decode_packet(bytes(OLSRv2Codec.decode_frame(frame.payload, mtu=1500)[UDP].payload)).messages]
+        messages = []
+        for frame in self.frames:
+            transport = self.component._codec.decode_frame(frame.payload)
+            self.component._codec.validate_frame(transport)
+            messages.extend((frame, message) for message in transport.messages)
+        return messages
 
 
 class ComponentTests(unittest.TestCase):
     def setUp(self):
         self.codec = OLSRv2Codec()
+
+    def encode(self, message, source_ip):
+        frame = ControlFrame.from_packet(
+            ManetPacket(messages=[message]),
+            source_ip=source_ip,
+            source_mac='02:00:00:00:00:02',
+        )
+        return self.codec.encode_frame(frame)
 
     def test_start_is_idempotent_and_only_hello_without_neighbors(self):
         h = ComponentHarness()
@@ -107,8 +125,7 @@ class ComponentTests(unittest.TestCase):
         h = ComponentHarness()
         remote = Topology(originator='10.0.0.2')
         remote.add_interface('radio', ['10.0.0.2'], now=0)
-        payload = self.codec.encode_control([remote.prepare_hello('radio', now=0)],
-            source_ip='10.0.0.2', source_mac='02:00:00:00:00:02', mtu=1500)[0][0]
+        payload = self.encode(remote.prepare_hello('radio', now=0), remote.originator)
         h.receive(payload)
         self.assertEqual(h.component.topology.neighbors, ())
         h.component.start()
@@ -128,7 +145,7 @@ class ComponentTests(unittest.TestCase):
         h = ComponentHarness(node=node)
         h.component.start()
         h.advance(1)
-        sources = {f.txid: OLSRv2Codec.decode_frame(f.payload, mtu=1500)[IP].src for f in h.frames}
+        sources = {f.txid: self.codec.decode_frame(f.payload).ip.src for f in h.frames}
         self.assertEqual(sources, {1: '10.0.0.1', 11: '10.1.0.1'})
 
     def test_receive_uses_local_interface_mtu(self):
@@ -141,14 +158,80 @@ class ComponentTests(unittest.TestCase):
         h.component.start()
         remote = Topology(originator='10.0.0.2')
         remote.add_interface('remote', [f'10.0.0.{i}' for i in range(2, 25)], now=0)
-        payload = self.codec.encode_control([remote.prepare_hello('remote', now=0)],
-            source_ip='10.0.0.2', source_mac='02:00:00:00:00:02', mtu=1500)[0][0]
-        self.assertGreater(OLSRv2Codec.decode_frame(payload, mtu=1500)[IP].len, 68)
+        payload = self.encode(remote.prepare_hello('remote', now=0), remote.originator)
+        self.assertGreater(self.codec.decode_frame(payload).ip.len, 68)
         h.receive(payload, rxid=1)
         self.assertEqual(h.component.topology.neighbors, ())
         self.assertEqual(h.component.counters['drop_invalid_frame'], 1)
         h.receive(payload, rxid=21)
         self.assertEqual(len(h.component.topology.neighbors), 1)
+
+    def test_mtu_packetization_and_oversize(self):
+        node = node_config(1)
+        node['network_interfaces'][0]['mtu'] = 68
+        h = ComponentHarness(node=node)
+        messages = [ManetMessage(message_type=0) for _ in range(8)]
+        frames = h.component._control_frames('radio', messages)
+        self.assertEqual([len(frame.messages) for frame in frames], [6, 2])
+        self.assertEqual(h.component._control_frames('radio', []), [])
+        for frame, count in zip(frames, (6, 2)):
+            decoded = self.codec.decode_frame(self.codec.encode_frame(frame))
+            self.codec.validate_frame(decoded)
+            self.assertLessEqual(decoded.ip.len, 68)
+            self.assertEqual(len(decoded.messages), count)
+        oversized = ManetMessage(tlv_block=TLVBlock(tlvs=[TLV(type=250, value=b'x' * 60)]))
+        with self.assertRaisesRegex(ValueError, 'exceeds IPv4 MTU'):
+            h.component._control_frames('radio', [oversized])
+        h.component.interfaces['radio'].mtu = 67
+        with self.assertRaisesRegex(ValueError, 'invalid IPv4 MTU'):
+            h.component._control_frames('radio', [])
+
+    def test_disallows_unusable_sending_addresses(self):
+        h = ComponentHarness()
+        for source in ('0.0.0.0', '127.0.0.1', '224.0.0.1', '240.0.0.1', '255.255.255.255'):
+            with self.subTest(source=source), self.assertRaises(ValueError):
+                h.component._source_addresses['radio'] = ip_address(source)
+                h.component._control_frames('radio', [])
+
+    def test_control_channel_rejects_valid_frames_before_topology(self):
+        h = ComponentHarness()
+        h.component.start()
+        remote = Topology(originator='10.0.0.2')
+        remote.add_interface('radio', ['10.0.0.2'], now=0)
+        hello = remote.prepare_hello('radio', now=0)
+        cases = (
+            (Ether, 'dst', '02:00:00:00:00:01'),
+            (Ether, 'src', '00:00:00:00:00:00'),
+            (Ether, 'src', '01:00:00:00:00:01'),
+            (Ether, 'src', 'ff:ff:ff:ff:ff:ff'),
+            (IP, 'dst', '224.0.0.110'),
+            (IP, 'src', '0.0.0.0'),
+            (IP, 'src', '127.0.0.1'),
+            (IP, 'src', '224.0.0.1'),
+            (IP, 'src', '240.0.0.1'),
+            (IP, 'src', '255.255.255.255'),
+            (IP, 'ttl', 2),
+            (UDP, 'sport', 270),
+            (UDP, 'dport', 270),
+        )
+        with patch.object(h.component.topology, 'receive_hello') as receive_hello:
+            for layer, field, value in cases:
+                with self.subTest(layer=layer.__name__, field=field, value=value):
+                    frame = ControlFrame.from_packet(
+                        ManetPacket(messages=[hello]),
+                        source_ip='10.0.0.2',
+                        source_mac='02:00:00:00:00:02',
+                    )
+                    frame[layer].setfieldval(field, value)
+                    body = bytes(frame).ljust(60, b'\0')
+                    payload = body + pack('<I', crc32(body))
+                    decoded_frame = self.codec.decode_frame(payload)
+                    self.codec.validate_frame(decoded_frame)
+                    (message,) = decoded_frame.messages
+                    self.assertEqual(message.originator, remote.originator)
+                    h.receive(payload)
+            receive_hello.assert_not_called()
+        self.assertEqual(h.component.counters['drop_invalid_frame'], len(cases))
 
     def test_application_send_remains_explicitly_unsupported(self):
         h = ComponentHarness()
@@ -204,13 +287,13 @@ class ComponentTests(unittest.TestCase):
                         or frame.start_time + frame.duration > h.time):
                     continue
                 delivered.add(index)
-                _, messages = self.codec.decode_control(frame.payload, mtu=1500)
-                for message in messages:
+                transport = self.codec.decode_frame(frame.payload)
+                self.codec.validate_frame(transport)
+                for message in transport.messages:
                     if message.message_type == 0:
                         remote.receive_hello(message, interface_id='remote',
                             source_address=local.source_address, now=h.time)
-            payload = self.codec.encode_control([remote.prepare_hello('remote', now=h.time)],
-                source_ip=source, source_mac='02:00:00:00:00:02', mtu=1500)[0][0]
+            payload = self.encode(remote.prepare_hello('remote', now=h.time), source)
             h.receive(payload, rxid=rxid)
         self.assertTrue(any(n.symmetric for n in h.component.topology.neighbors))
         self.assertTrue(any(n.symmetric for n in remote.neighbors))
@@ -223,8 +306,7 @@ class ComponentTests(unittest.TestCase):
         remote.record_tc_generated(advertisement, now=h.time)
         self.assertIsNotNone(message)
         initial_limit, initial_count = message.hop_limit, message.hop_count
-        payload = self.codec.encode_control([message], source_ip=remote.originator,
-            source_mac='02:00:00:00:00:02', mtu=1500)[0][0]
+        payload = self.encode(message, remote.originator)
         mark = len(h.frames)
         rxid = h.component.interfaces['radio'].rxid
         h.receive(payload, rxid=rxid)
@@ -232,10 +314,11 @@ class ComponentTests(unittest.TestCase):
         h.advance(h.time + .75)
         forwarded = []
         for frame in h.frames[mark:]:
-            transport = OLSRv2Codec.decode_frame(frame.payload, mtu=1500)
-            for candidate in OLSRv2Codec.decode_packet(bytes(transport[UDP].payload)).messages:
-                if candidate.message_type == 1 and candidate.originator == message.originator.packed:
-                    forwarded.append((frame.txid, transport[IP].src, candidate))
+            transport = self.codec.decode_frame(frame.payload)
+            self.codec.validate_frame(transport)
+            for candidate in transport.messages:
+                if candidate.message_type == 1 and candidate.originator == message.originator:
+                    forwarded.append((frame.txid, transport.ip.src, candidate))
         self.assertEqual({txid: source for txid, source, _ in forwarded}, expected_sources)
         self.assertEqual(len(forwarded), len(expected_sources))
         for _, _, candidate in forwarded:
