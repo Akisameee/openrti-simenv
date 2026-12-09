@@ -1,10 +1,11 @@
-"""NHDP/OLSRv2 information tuples, parameters and address/sequence rules."""
+"""Shared types and protocol records for NHDP and OLSRv2."""
+from collections.abc import Mapping
 from dataclasses import dataclass, fields
 from enum import IntEnum
 from ipaddress import IPv4Address, IPv6Address, IPv4Network, IPv6Network, collapse_addresses
 from math import isfinite
 
-from .wire import decode_time, encode_time
+from .message import LocalIf, MetricKind, decode_time, encode_time
 
 
 type NetworkAddress = IPv4Network | IPv6Network
@@ -109,6 +110,78 @@ class OLSRv2TwoHopTuple(TwoHopTuple):
 
 
 @dataclass(frozen=True, slots=True)
+class HelloAddress:
+    address: NetworkAddress
+    local_if: LocalIf | None
+    link_status: LinkStatus | None
+    neighbor_status: LinkStatus | None
+    metrics: tuple[tuple[MetricKind, int], ...]
+    mpr: tuple[bool, bool] | None
+
+
+@dataclass(frozen=True, slots=True)
+class HelloAdvertisement:
+    originator: IPAddress
+    validity: float
+    interval: float | None
+    willingness: tuple[int, int]
+    metric_type: int
+    addresses: tuple[HelloAddress, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class ParsedHello:
+    validity: float
+    sending: frozenset[NetworkAddress]
+    addresses: frozenset[NetworkAddress]
+    attributes: Mapping[NetworkAddress, Mapping[int, int]]
+    originator: IPAddress | None
+    willingness: tuple[int, int] | None
+    metrics: Mapping[NetworkAddress, Mapping[MetricKind, int]]
+    mprs: Mapping[NetworkAddress, int]
+    included: frozenset[NetworkAddress]
+
+
+@dataclass(frozen=True, slots=True)
+class TCAddress:
+    address: NetworkAddress
+    roles: int = 0
+    metric: int | None = None
+    gateway_hops: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class TCAdvertisement:
+    originator: IPAddress
+    seq_num: int
+    ansn: int
+    addresses: tuple[TCAddress, ...]
+    validity: float = 15.0
+    interval: float = 5.0
+    hop_limit: int = 255
+    metric_type: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class ParsedTC:
+    originator: IPAddress
+    seq_num: int
+    ansn: int | None
+    complete: bool
+    validity: float
+    addresses: tuple[TCAddress, ...]
+    hop_limit: int | None = None
+    hop_count: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class TCReception:
+    accepted: bool = False
+    processed: bool = False
+    interfaces: tuple[InterfaceId, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
 class AdvertisingRouter:
     originator: IPAddress
     seq_num: int
@@ -118,7 +191,7 @@ class AdvertisingRouter:
 @dataclass(frozen=True, slots=True)
 class TopologyTuple:
     originator: IPAddress
-    destination: IPAddress | NetworkAddress
+    destination: NetworkAddress
     metric: int
     seq_num: int
     expires: float
@@ -127,6 +200,21 @@ class TopologyTuple:
 @dataclass(frozen=True, slots=True)
 class AttachedNetworkTuple(TopologyTuple):
     hops: int
+
+
+@dataclass(frozen=True, slots=True)
+class Route:
+    destination: NetworkAddress
+    next_hop: IPAddress
+    interface_id: InterfaceId
+    local_address: IPAddress
+    metric: int
+    hops: int
+
+
+def route_rank(route):
+    return (route.metric, route.hops, int(route.next_hop), int(route.local_address),
+            type(route.interface_id).__name__, str(route.interface_id))
 
 
 def seq_newer(value, reference):

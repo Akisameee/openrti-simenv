@@ -8,11 +8,10 @@ from scapy.layers.inet import UDP
 from sim_env.common import ProtocolType
 from sim_env.protocols.common import ReceivedFrame
 from sim_env.protocols.manager import ProtocolManager
-from sim_env.protocols.olsrv2.codec import decode_frame, encode_control
+from sim_env.protocols.olsrv2.codec import OLSRv2Codec
 from sim_env.protocols.olsrv2.config import OLSRv2NodeConfig
 from sim_env.units import NetworkInterface
-from sim_env.protocols.olsrv2.router import OLSRv2Router
-from sim_env.protocols.olsrv2.wire import decode_packet
+from sim_env.protocols.olsrv2.topology import Topology
 from sim_env.runtime.scheduler import LogicalTimeScheduler
 
 
@@ -89,8 +88,8 @@ class RuntimeTests(unittest.TestCase):
         net.start()
         net.advance(16)
         starts = [start for uid, start, signal in net.sent if uid == 1 and start > 8
-                  and any(m.message_type == 0 for m in decode_packet(
-                      bytes(decode_frame(signal.payload, mtu=1500)[UDP].payload)).messages)]
+                  and any(m.message_type == 0 for m in OLSRv2Codec.decode_packet(
+                      bytes(OLSRv2Codec.decode_frame(signal.payload, mtu=1500)[UDP].payload)).messages)]
         self.assertGreaterEqual(len(starts), 3)
         for a, b in zip(starts, starts[1:]):
             self.assertAlmostEqual(b - a, 2)
@@ -100,15 +99,15 @@ class RuntimeTests(unittest.TestCase):
         net.start()
         net.advance(35)
         for uid, peers in {1: {2}, 2: {1, 3}, 3: {2, 4}, 4: {3}}.items():
-            router = net.component(uid).router
-            self.assertEqual({int(n.originator) & 255 for n in router.neighbors if n.symmetric}, peers)
+            topology = net.component(uid).topology
+            self.assertEqual({int(n.originator) & 255 for n in topology.neighbors if n.symmetric}, peers)
         route = net.component(1).router.lookup_route('10.0.0.4')
         self.assertIsNotNone(route)
         self.assertEqual((route.next_hop, route.interface_id, route.hops), (ip_address('10.0.0.2'), 'radio', 3))
         self.assertIsNotNone(net.component(4).router.lookup_route('10.0.0.1'))
-        self.assertTrue(any(c.router.flooding_mprs() for c in (net.component(2), net.component(3))))
+        self.assertTrue(any(c.topology.flooding_mprs() for c in (net.component(2), net.component(3))))
         forwarded = [(uid, message) for uid, _, signal in net.sent
-                     for message in decode_packet(bytes(decode_frame(signal.payload, mtu=1500)[UDP].payload)).messages
+                     for message in OLSRv2Codec.decode_packet(bytes(OLSRv2Codec.decode_frame(signal.payload, mtu=1500)[UDP].payload)).messages
                      if message.message_type == 1 and message.hop_count > 0]
         self.assertTrue(forwarded)
         self.assertTrue(all(ip_address(message.originator) != ip_address(f'10.0.0.{uid}')
@@ -139,35 +138,40 @@ class RuntimeTests(unittest.TestCase):
         for uid in net.managers:
             component = net.component(uid)
             self.assertEqual(component.router.routes, ())
-            self.assertFalse(component.router.tc_required)
-            self.assertEqual(component.router.neighbors, ())
+            self.assertFalse(component.topology.tc_required)
+            self.assertEqual(component.topology.neighbors, ())
         mark = len(net.sent)
         net.advance(90)
         self.assertTrue(all(message.message_type == 0 for _, _, signal in net.sent[mark:]
-            for message in decode_packet(bytes(decode_frame(signal.payload, mtu=1500)[UDP].payload)).messages))
+            for message in OLSRv2Codec.decode_packet(bytes(OLSRv2Codec.decode_frame(signal.payload, mtu=1500)[UDP].payload)).messages))
 
     def test_41_node_unit_metric_control_messages_fit_mtu_with_all_mprs(self):
-        center = OLSRv2Router(originator='10.0.0.1', will_routing=15, will_flooding=15)
+        center = Topology(originator='10.0.0.1', will_routing=15, will_flooding=15)
         center.add_interface('radio', ['10.0.0.1'], now=0)
         others = []
         for uid in range(2, 42):
-            node = OLSRv2Router(originator=f'10.0.0.{uid}', will_routing=15, will_flooding=15)
+            node = Topology(originator=f'10.0.0.{uid}', will_routing=15, will_flooding=15)
             node.add_interface('radio', [f'10.0.0.{uid}'], now=0)
             others.append(node)
         # Complete dense HELLO dissemination, never inject neighbor information.
+        codec = OLSRv2Codec()
         nodes = [center, *others]
         for now in range(3):
-            messages = [(node, node.build_hello('radio', now=now)) for node in nodes]
+            messages = [(node, codec.build_hello(node.prepare_hello('radio', now=now))) for node in nodes]
             for sender, message in messages:
+                hello = codec.read_hello(message, address_family=sender.address_family,
+                                         metric_type=sender.metric_type)
                 for receiver in nodes:
                     if receiver is not sender:
-                        self.assertTrue(receiver.receive_hello(message, interface_id='radio',
+                        self.assertTrue(receiver.receive_hello(hello, interface_id='radio',
                             source_address=sender.originator, now=now))
-        hello = center.build_hello('radio', now=3)
-        tc = center.build_tc(now=3)
-        self.assertIsNotNone(tc)
+        hello = codec.build_hello(center.prepare_hello('radio', now=3))
+        advertisement = center.prepare_tc(now=3)
+        self.assertIsNotNone(advertisement)
+        tc = codec.build_tc(advertisement)
+        center.record_tc_generated(advertisement, now=3)
         for message in (hello, tc):
-            frames = encode_control([message], source_ip=center.originator,
+            frames = codec.encode_control([message], source_ip=center.originator,
                                     source_mac='02:00:00:00:00:01', mtu=1500)
             self.assertEqual(len(frames), 1)
             self.assertLessEqual(len(frames[0][0]), 1518)

@@ -392,17 +392,16 @@ class MonitorFederate(HLAFederate):
         super().resign()
 
     def _run(self) -> None:
-        self.initialize()
-        self.wait_sync_point("InitComplete")
-        
         try:
-            while not self.terminated and any(f.process.is_alive() for f in self.federates.values()):
+            self.initialize()
+            self.wait_sync_point("InitComplete")
+            self.play(PlayRequest())
+            while (not self.terminated and self.time < self.config.max_run_time
+                   and any(f.process.is_alive() for f in self.federates.values())):
                 self.evoke_all_callbacks()
-                if self.paused:
-                    time.sleep(0.1)
-                    continue
-                target_time = self.time + self.config.update_interval
+                target_time = min(self.time + self.config.update_interval, self.config.max_run_time)
                 self.speed_monitor.wait_for_speed_limit(self.time, target_time)
                 self.time_advance(target_time)
+            logging.info("仿真停止于 %.6f s（目标 %.6f s）", self.time, self.config.max_run_time)
         finally:
             self.shutdown_federates()

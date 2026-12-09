@@ -115,10 +115,16 @@ uv sync
 bash run_node.sh
 ```
 
-### 3. 启动可视化
+### 3. 启动仿真
 
 ```bash
-uv run run_visualization.py
+uv run python run.py
+```
+
+无界面模式会自动开始，并在场景配置的 `max_run_time` 到达后退出。
+
+```bash
+uv run python run.py --headless
 ```
 
 ## OpenRTI 开发
@@ -133,8 +139,7 @@ PROJECT_ROOT=/home/liusi/liusiming201407-openrti/build
 ```
 
 ```python
-# run_sim.py
-# run_visualization.py
+# run.py
 from tests.load_openrti import load_openrti
 OPENRTI_DEV_PATH = "/home/liusi/liusiming201407-openrti/build"
 load_openrti(OPENRTI_DEV_PATH)

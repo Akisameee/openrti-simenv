@@ -1,8 +1,4 @@
-"""RFC 5444 packets and RFC 5497 time values, expressed as native Scapy fields.
-
-Use :func:`decode_packet` at the transport boundary: unlike Scapy's permissive
-payload dissection it rejects invalid framing and discards malformed messages.
-"""
+"""Scapy message formats and field representations for RFC 5444 and OLSRv2."""
 from enum import IntEnum, IntFlag
 from math import isfinite
 from struct import error as StructError
@@ -512,44 +508,6 @@ class ManetPacket(_Element):
         for message in self.messages:
             _require(isinstance(message, ManetMessage), 'invalid message object')
             message.validate()
-
-
-def _reserved_fields(packet):
-    yield packet, 0x0c
-    if packet.flags & 4:
-        for tlv in packet.tlv_block.tlvs:
-            yield tlv, 0xfc
-    for message in packet.messages:
-        for tlv in message.tlv_block.tlvs:
-            yield tlv, 0xfc
-        for addresses in message.address_blocks:
-            yield addresses, 0xf8
-            for tlv in addresses.tlv_block.tlvs:
-                yield tlv, 0xfc
-
-
-def encode_packet(packet):
-    """Validate and clear reserved bits for transmission (RFC 8245 section 5)."""
-    _require(isinstance(packet, ManetPacket), 'expected ManetPacket')
-    packet.validate()
-    if not any(element.flags & ~mask for element, mask in _reserved_fields(packet)):
-        return bytes(packet)
-    outgoing = packet.copy()
-    for element, mask in _reserved_fields(outgoing):
-        element.flags &= mask
-    return bytes(outgoing)
-
-
-def decode_packet(data):
-    """Reject invalid framing; discard malformed bodies and retain valid messages."""
-    _require(isinstance(data, bytes) and bool(data), 'empty or non-byte MANET packet')
-    try:
-        packet = ManetPacket(data)
-        _require(not packet._wire_remainder, 'trailing MANET data')
-        packet.remove_payload()
-        return packet
-    except _WIRE_ERRORS as error:
-        raise ValueError(f'invalid MANET packet: {error}') from error
 
 
 def decode_time(code, c=1 / 1024):

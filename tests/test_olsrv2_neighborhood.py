@@ -3,25 +3,34 @@ import unittest
 from ipaddress import ip_address, ip_network
 from unittest.mock import patch
 
-from sim_env.protocols.olsrv2.neighborhood import OLSRv2Neighborhood
-from sim_env.protocols.olsrv2.information import LinkStatus
-from sim_env.protocols.olsrv2.nhdp import NHDP
-from sim_env.protocols.olsrv2.wire import (
-    AddressBlock, HelloMessage, ManetPacket, TLV, TLVBlock, decode_packet, encode_packet,
-)
+from sim_env.protocols.olsrv2.codec import OLSRv2Codec
+from sim_env.protocols.olsrv2.common import LinkStatus
+from sim_env.protocols.olsrv2.message import AddressBlock, HelloMessage, ManetPacket, TLV, TLVBlock
+from sim_env.protocols.olsrv2.topology import Topology
+
+
+codec = OLSRv2Codec()
+
+
+def receive_hello(topology, message, **context):
+    try:
+        hello = codec.read_hello(message, address_family=topology.address_family,
+                                 metric_type=topology.metric_type)
+    except ValueError:
+        return False
+    return topology.receive_hello(hello, **context)
 
 
 def node(address, **kwargs):
-    instance = OLSRv2Neighborhood(originator=address,
-                                 address_family=ip_address(address).version, **kwargs)
+    instance = Topology(originator=address, address_family=ip_address(address).version, **kwargs)
     instance.add_interface('radio', [address], now=0)
     return instance
 
 
 def exchange(sender, receiver, source, now=0, interface='radio', receive_interface='radio', **kwargs):
-    message = sender.build_hello(interface, now=now)
-    decoded = decode_packet(encode_packet(ManetPacket(messages=[message]))).messages[0]
-    return receiver.receive_hello(decoded, interface_id=receive_interface,
+    message = codec.build_hello(sender.prepare_hello(interface, now=now))
+    decoded = OLSRv2Codec.decode_packet(OLSRv2Codec.encode_packet(ManetPacket(messages=[message]))).messages[0]
+    return receive_hello(receiver, decoded, interface_id=receive_interface,
                                   source_address=source, now=now, **kwargs)
 
 
@@ -97,9 +106,9 @@ class NeighborhoodTests(unittest.TestCase):
         a, b = node('10.0.0.1'), node('10.0.0.2')
         pair(a, b)
         before = snapshot(a)
-        message = b.build_hello('radio', now=0)
+        message = codec.build_hello(b.prepare_hello('radio', now=0))
         message.tlv_block.tlvs.append(TLV(type=7, value=b'\x77'))
-        self.assertFalse(a.receive_hello(message, interface_id='radio', source_address='10.0.0.2', now=10))
+        self.assertFalse(receive_hello(a, message, interface_id='radio', source_address='10.0.0.2', now=10))
         self.assertEqual(snapshot(a), before)
 
     def test_unknown_metric_type_does_not_invent_outgoing_metric(self):
@@ -109,22 +118,19 @@ class NeighborhoodTests(unittest.TestCase):
         self.assertNotEqual(a.links('radio')[0].status(0), LinkStatus.SYMMETRIC)
         self.assertFalse(a.routing_mprs())
 
-    def test_ipv6_and_pure_nhdp_stay_separate(self):
+    def test_ipv6_hello_exchange(self):
         a, b = node('2001:db8::1'), node('2001:db8::2')
         pair(a, b, '2001:db8::1', '2001:db8::2')
         self.assertTrue(a.neighbors[0].symmetric)
-        pure = NHDP(address_family=6)
-        pure.add_interface('radio', ['2001:db8::3'], now=0)
-        self.assertTrue(exchange(a, pure, '2001:db8::1'))
-        self.assertFalse(hasattr(pure.links('radio')[0], 'in_metric'))
+        self.assertEqual(a.neighbors[0].originator, b.originator)
 
     def test_refresh_only_does_not_recompute_mpr(self):
         a, b = node('10.0.0.1'), node('10.0.0.2', will_flooding=15, will_routing=15)
         pair(a, b)
-        with patch('sim_env.protocols.olsrv2.neighborhood.select_mprs',
+        with patch('sim_env.protocols.olsrv2.topology._select_mprs',
                    side_effect=AssertionError('unchanged MPR graph')):
             exchange(b, a, '10.0.0.2', now=1)
-            a.build_hello('radio', now=1)
+            codec.build_hello(a.prepare_hello('radio', now=1))
         self.assertEqual(a.routing_mprs(), frozenset([b.originator]))
         a.expire(20)
         self.assertFalse(a.routing_mprs())
@@ -141,14 +147,14 @@ class NeighborhoodTests(unittest.TestCase):
         a = node('10.0.0.1')
         first = hello(reports=[symmetric('10.0.0.1', mpr=b'\x83'),
                                symmetric('10.0.0.9', metric=b'\x30\x00')])
-        self.assertTrue(a.receive_hello(first, interface_id='radio', source_address='10.0.0.2', now=0))
+        self.assertTrue(receive_hello(a, first, interface_id='radio', source_address='10.0.0.2', now=0))
         self.assertTrue(a.links('radio')[0].flooding_mpr_selector)
         self.assertTrue(a.neighbors[0].routing_mpr_selector)
         self.assertEqual(len(a.two_hop('radio')), 1)
-        self.assertTrue(a.receive_hello(hello(), interface_id='radio', source_address='10.0.0.2', now=1))
+        self.assertTrue(receive_hello(a, hello(), interface_id='radio', source_address='10.0.0.2', now=1))
         self.assertTrue(a.neighbors[0].routing_mpr_selector)
         self.assertEqual(a.two_hop('radio')[0].expires, 6)
-        self.assertTrue(a.receive_hello(hello(reports=[symmetric('10.0.0.1')]),
+        self.assertTrue(receive_hello(a, hello(reports=[symmetric('10.0.0.1')]),
                         interface_id='radio', source_address='10.0.0.2', now=2))
         self.assertFalse(a.links('radio')[0].flooding_mpr_selector)
         self.assertFalse(a.neighbors[0].routing_mpr_selector)
@@ -161,36 +167,36 @@ class NeighborhoodTests(unittest.TestCase):
             with self.subTest(report=report):
                 a = node('10.0.0.1')
                 initial = hello(reports=[symmetric('10.0.0.1')])
-                a.receive_hello(initial, interface_id='radio', source_address='10.0.0.2', now=0)
-                a.receive_hello(hello(reports=[report]), interface_id='radio', source_address='10.0.0.2', now=1)
+                receive_hello(a, initial, interface_id='radio', source_address='10.0.0.2', now=0)
+                receive_hello(a, hello(reports=[report]), interface_id='radio', source_address='10.0.0.2', now=1)
                 self.assertIsNone(a.links('radio')[0].out_metric)
                 self.assertFalse(a.neighbors[0].symmetric)
-                a.receive_hello(initial, interface_id='radio', source_address='10.0.0.2', now=2)
+                receive_hello(a, initial, interface_id='radio', source_address='10.0.0.2', now=2)
                 self.assertTrue(a.neighbors[0].symmetric)
 
     def test_conflicting_cross_block_metrics_and_invalid_mpr_are_atomic(self):
         a = node('10.0.0.1')
         a.add_address('radio', '10.0.0.10', now=0)
         initial = hello(reports=[symmetric('10.0.0.1')])
-        a.receive_hello(initial, interface_id='radio', source_address='10.0.0.2', now=0)
+        receive_hello(a, initial, interface_id='radio', source_address='10.0.0.2', now=0)
         for reports in (
             [symmetric('10.0.0.1'), symmetric('10.0.0.1', metric=b'\x80\x01')],
             [symmetric('10.0.0.1'), symmetric('10.0.0.10', metric=b'\x80\x01')],
             [('10.0.0.1', [TLV(type=3, value=b'\2'), TLV(type=8, value=b'\1')])],
         ):
             before = snapshot(a)
-            self.assertFalse(a.receive_hello(hello(reports=reports), interface_id='radio',
+            self.assertFalse(receive_hello(a, hello(reports=reports), interface_id='radio',
                              source_address='10.0.0.2', now=20))
             self.assertEqual(snapshot(a), before)
 
     def test_originator_inference_ambiguity_and_identity_replacement(self):
         a = node('10.0.0.1')
-        a.receive_hello(hello(originator=None), interface_id='radio', source_address='10.0.0.2', now=0)
+        receive_hello(a, hello(originator=None), interface_id='radio', source_address='10.0.0.2', now=0)
         self.assertEqual(a.neighbors[0].originator, ip_address('10.0.0.2'))
         ambiguous = hello(originator=None, local=('10.0.0.3', '10.0.0.4'))
-        a.receive_hello(ambiguous, interface_id='radio', source_address='10.0.0.3', now=1)
+        receive_hello(a, ambiguous, interface_id='radio', source_address='10.0.0.3', now=1)
         self.assertIsNone(next(n for n in a.neighbors if ip_network('10.0.0.3') in n.addresses).originator)
-        a.receive_hello(hello(local=('10.0.0.5',), originator='10.0.0.2'), interface_id='radio',
+        receive_hello(a, hello(local=('10.0.0.5',), originator='10.0.0.2'), interface_id='radio',
                         source_address='10.0.0.5', now=2)
         self.assertFalse(any(ip_network('10.0.0.2') in l.neighbor_addresses for l in a.links('radio')))
         self.assertEqual(next(n for n in a.neighbors if n.originator == ip_address('10.0.0.2')).addresses,
@@ -215,7 +221,7 @@ class NeighborhoodTests(unittest.TestCase):
 
     def test_new_local_address_removes_two_hop_target_and_mpr_immediately(self):
         a = node('10.0.0.1')
-        a.receive_hello(hello(reports=[symmetric('10.0.0.1'),
+        receive_hello(a, hello(reports=[symmetric('10.0.0.1'),
                                       symmetric('10.0.0.9', metric=b'\x30\0')]),
                         interface_id='radio', source_address='10.0.0.2', now=0)
         self.assertTrue(a.routing_mprs())
@@ -224,14 +230,31 @@ class NeighborhoodTests(unittest.TestCase):
         self.assertFalse(a.routing_mprs())
         self.assertFalse(a.flooding_mprs())
 
+    def test_adding_multi_address_interface_updates_tc_content_once(self):
+        a = node('10.0.0.1')
+        peers = ('10.0.0.2', '10.0.0.3')
+        for peer in peers:
+            message = hello(local=(peer,), originator=peer,
+                            reports=[symmetric('10.0.0.1', mpr=b'\x02')])
+            self.assertTrue(receive_hello(a, message, interface_id='radio', source_address=peer, now=0))
+        self.assertEqual(len(a.advertised_addresses), 2)
+        previous = a.ansn
+
+        a.add_interface('second', peers, now=1)
+
+        self.assertEqual(a.ansn, (previous + 1) & 0xffff)
+        self.assertFalse(a.advertised_addresses)
+        self.assertFalse(a.links('radio'))
+        self.assertFalse(a.lost_neighbors)
+
     def test_standalone_local_originator_is_owned_and_neighbor_originator_conflicts_removed(self):
-        a = OLSRv2Neighborhood(originator='10.9.0.1')
+        a = Topology(originator='10.9.0.1')
         a.add_interface('radio', ['10.0.0.1'], now=0)
         before = snapshot(a)
-        self.assertFalse(a.receive_hello(hello(originator='10.9.0.1'), interface_id='radio',
+        self.assertFalse(receive_hello(a, hello(originator='10.9.0.1'), interface_id='radio',
                          source_address='10.0.0.2', now=0))
         self.assertEqual(snapshot(a), before)
-        a.receive_hello(hello(originator='10.9.0.2', reports=[symmetric('10.0.0.1')]),
+        receive_hello(a, hello(originator='10.9.0.2', reports=[symmetric('10.0.0.1')]),
                         interface_id='radio', source_address='10.0.0.2', now=0)
         a.add_address('radio', '10.9.0.2', now=1)
         self.assertFalse(a.neighbors)
@@ -240,12 +263,12 @@ class NeighborhoodTests(unittest.TestCase):
     def test_neighbor_merge_replaces_old_two_hop_and_directional_state(self):
         a = node('10.0.0.1')
         for peer, target in (('10.0.0.2', '10.0.0.8'), ('10.0.0.3', '10.0.0.9')):
-            a.receive_hello(hello(local=(peer,), originator=peer,
+            receive_hello(a, hello(local=(peer,), originator=peer,
                            reports=[symmetric('10.0.0.1'), symmetric(target, metric=b'\x30\0')]),
                             interface_id='radio', source_address=peer, now=0, incoming_metric=7)
         self.assertEqual(len(a.two_hop('radio')), 2)
         merged = hello(local=('10.0.0.2', '10.0.0.3'), reports=[symmetric('10.0.0.1', metric=b'\x80\x02')])
-        a.receive_hello(merged, interface_id='radio', source_address='10.0.0.2', now=1, incoming_metric=4)
+        receive_hello(a, merged, interface_id='radio', source_address='10.0.0.2', now=1, incoming_metric=4)
         self.assertEqual(len(a.neighbors), 1)
         self.assertEqual((a.neighbors[0].in_metric, a.neighbors[0].out_metric), (4, 3))
         self.assertFalse(a.two_hop('radio'))
@@ -254,10 +277,10 @@ class NeighborhoodTests(unittest.TestCase):
     def test_nhdp_only_refresh_does_not_reset_existing_extension_metrics(self):
         a = node('10.0.0.1')
         reports = [symmetric('10.0.0.1'), symmetric('10.0.0.9', metric=b'\x30\x04')]
-        a.receive_hello(hello(reports=reports), interface_id='radio', source_address='10.0.0.2', now=0)
+        receive_hello(a, hello(reports=reports), interface_id='radio', source_address='10.0.0.2', now=0)
         nhdp_only = hello(willingness=None,
                           reports=[symmetric('10.0.0.1', metric=None), symmetric('10.0.0.9', metric=None)])
-        a.receive_hello(nhdp_only, interface_id='radio', source_address='10.0.0.2', now=1)
+        receive_hello(a, nhdp_only, interface_id='radio', source_address='10.0.0.2', now=1)
         self.assertEqual((a.two_hop('radio')[0].in_metric, a.two_hop('radio')[0].out_metric), (5, 5))
         self.assertEqual(a.two_hop('radio')[0].expires, 7)
         self.assertEqual(a.neighbors[0].will_routing, 7)

@@ -3,8 +3,8 @@ from ipaddress import IPv4Address
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from .information import InterfaceParameters
-from .router import TCParameters
+from .common import InterfaceParameters
+from .topology import TCParameters
 
 
 def _usable(address: IPv4Address) -> IPv4Address:

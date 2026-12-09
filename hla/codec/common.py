@@ -70,7 +70,7 @@ class BytesCodec(HLACodec):
     def decode_from(self, b: bytes, offset: int = 0, target: Any = None) -> Tuple[bytes, int]:
         length = self.length_struct.unpack_from(b, offset)[0]
         offset += self.length_struct.size
-        value = b[offset:offset + length]
+        value = bytes(b[offset:offset + length])
         return value, offset + length
 
 

@@ -1,14 +1,13 @@
 """Independent neighborhood-graph examples and RFC 7181 MPR properties."""
 import unittest
-from ipaddress import ip_network
+from ipaddress import ip_address, ip_network
 
-from sim_env.protocols.olsrv2.mpr import (
-    Candidate, NeighborGraph, select_mprs, flooding_graph, routing_graph,
-)
-from sim_env.protocols.olsrv2.information import (
+from sim_env.protocols.olsrv2.common import (
     OLSRv2LinkTuple, OLSRv2NeighborTuple, OLSRv2TwoHopTuple,
 )
-from ipaddress import ip_address
+from sim_env.protocols.olsrv2.topology import (
+    Topology, _MPRCandidate, _MPRGraph, _select_mprs,
+)
 
 
 def addr(last):
@@ -16,8 +15,21 @@ def addr(last):
 
 
 def candidate(last, metric=1, willingness=7, **edges):
-    return Candidate(frozenset([addr(last)]), willingness, metric,
+    return _MPRCandidate(frozenset([addr(last)]), willingness, metric,
                      tuple((addr(int(target)), cost) for target, cost in edges.items()))
+
+
+def router_with(neighbors, links=(), two_hop=()):
+    router = Topology(originator='10.0.0.1')
+    router._neighbors = neighbors
+    router._links['radio'] = links
+    router._two_hop['radio'] = two_hop
+    return router
+
+
+def flooding_graph(router, now):
+    router._refresh_mprs(now, router._neighbor_links())
+    return router._flooding_inputs['radio']
 
 
 class MPRTests(unittest.TestCase):
@@ -38,40 +50,40 @@ class MPRTests(unittest.TestCase):
             self.assertEqual(min(all_costs), min(selected_costs))
 
     def test_empty_and_always_without_two_hop(self):
-        self.assertEqual(select_mprs(NeighborGraph()), frozenset())
-        graph = NeighborGraph((candidate(2, willingness=15), candidate(3)))
-        result = select_mprs(graph)
+        self.assertEqual(_select_mprs(_MPRGraph()), frozenset())
+        graph = _MPRGraph((candidate(2, willingness=15), candidate(3)))
+        result = _select_mprs(graph)
         self.assertEqual(result, frozenset([frozenset([addr(2)])]))
         self.assert_properties(graph, result)
 
     def test_diamond_deterministic_tie(self):
         first, second = candidate(2, **{'4': 1}), candidate(3, **{'4': 1})
         for candidates in ((first, second), (second, first)):
-            graph = NeighborGraph(candidates)
-            result = select_mprs(graph)
+            graph = _MPRGraph(candidates)
+            result = _select_mprs(graph)
             self.assertEqual(result, frozenset([first.addresses]))
             self.assert_properties(graph, result)
 
     def test_more_willing_cannot_replace_minimum_cost_coverage(self):
         low = candidate(2, willingness=1, **{'4': 1})
         high = candidate(3, willingness=14, **{'4': 9})
-        graph = NeighborGraph((low, high))
-        self.assertEqual(select_mprs(graph), frozenset([low.addresses]))
-        self.assert_properties(graph, select_mprs(graph))
+        graph = _MPRGraph((low, high))
+        self.assertEqual(_select_mprs(graph), frozenset([low.addresses]))
+        self.assert_properties(graph, _select_mprs(graph))
 
     def test_direct_address_can_still_need_cheaper_two_hop(self):
         via = candidate(2, **{'3': 1})
         for cost, expected in ((1, frozenset()), (2, frozenset()),
                                (9, frozenset([via.addresses]))):
-            graph = NeighborGraph((via,), ((addr(3), cost),))
-            self.assertEqual(select_mprs(graph), expected)
+            graph = _MPRGraph((via,), ((addr(3), cost),))
+            self.assertEqual(_select_mprs(graph), expected)
             self.assert_properties(graph, expected)
 
     def test_never_and_multiple_minimum_cost_targets(self):
-        graph = NeighborGraph((candidate(2, willingness=0, **{'5': 1}),
+        graph = _MPRGraph((candidate(2, willingness=0, **{'5': 1}),
                                candidate(3, **{'5': 1, '6': 2}),
                                candidate(4, **{'6': 1})))
-        result = select_mprs(graph)
+        result = _select_mprs(graph)
         self.assertEqual(result, frozenset([frozenset([addr(3)]), frozenset([addr(4)])]))
         self.assert_properties(graph, result)
 
@@ -85,12 +97,13 @@ class MPRTests(unittest.TestCase):
                  for n in neighbors]
         two_hop = [OLSRv2TwoHopTuple(neighbors[0].addresses, addr(4), 6, 8, 1),
                    OLSRv2TwoHopTuple(neighbors[1].addresses, addr(4), 6, 2, 9)]
-        flood = flooding_graph(links, neighbors, two_hop, 0)
-        route = routing_graph(neighbors, two_hop, 0)
-        self.assertEqual(select_mprs(flood), frozenset([neighbors[0].addresses]))
-        self.assertEqual(select_mprs(route), frozenset([neighbors[1].addresses]))
-        self.assert_properties(flood, select_mprs(flood))
-        self.assert_properties(route, select_mprs(route))
+        router = router_with(neighbors, links, two_hop)
+        flood = flooding_graph(router, 0)
+        route = router._routing_graph(0)
+        self.assertEqual(_select_mprs(flood), frozenset([neighbors[0].addresses]))
+        self.assertEqual(_select_mprs(route), frozenset([neighbors[1].addresses]))
+        self.assert_properties(flood, _select_mprs(flood))
+        self.assert_properties(route, _select_mprs(route))
 
     def test_multiple_interface_two_hop_records_use_minimum_incoming_cost(self):
         neighbor = OLSRv2NeighborTuple(frozenset([addr(2), addr(3)]), True,
@@ -98,9 +111,11 @@ class MPRTests(unittest.TestCase):
                    will_flooding=7, will_routing=7)
         two_hop = [OLSRv2TwoHopTuple(frozenset([addr(2)]), addr(4), 6, 9, 1),
                    OLSRv2TwoHopTuple(frozenset([addr(3)]), addr(4), 6, 2, 8)]
-        graph = routing_graph([neighbor], two_hop, 0)
+        router = router_with([neighbor], two_hop=two_hop[:1])
+        router._two_hop['second'] = two_hop[1:]
+        graph = router._routing_graph(0)
         self.assertEqual(graph.candidates[0].edges, ((addr(4), 2),))
-        self.assert_properties(graph, select_mprs(graph))
+        self.assert_properties(graph, _select_mprs(graph))
 
     def test_never_neighbors_still_supply_direct_paths(self):
         willing = OLSRv2NeighborTuple(frozenset([addr(2)]), True,
@@ -112,12 +127,12 @@ class MPRTests(unittest.TestCase):
         links = [OLSRv2LinkTuple(n.addresses, 6, 6, 12, in_metric=1, out_metric=1)
                  for n in neighbors]
         two_hop = [OLSRv2TwoHopTuple(willing.addresses, addr(3), 6, 1, 1)]
-        graphs = (flooding_graph(links, neighbors, two_hop, 0),
-                  routing_graph(neighbors, two_hop, 0))
+        router = router_with(neighbors, links, two_hop)
+        graphs = (flooding_graph(router, 0), router._routing_graph(0))
         for graph in graphs:
             self.assertEqual([c.addresses for c in graph.candidates], [willing.addresses])
             self.assertEqual(graph.direct, ((addr(3), 1),))
-            self.assertEqual(select_mprs(graph), frozenset())
+            self.assertEqual(_select_mprs(graph), frozenset())
             self.assert_properties(graph, frozenset())
 
     def test_expired_and_unknown_second_hop_metrics_are_directional(self):
@@ -129,13 +144,14 @@ class MPRTests(unittest.TestCase):
                    OLSRv2TwoHopTuple(neighbor.addresses, addr(5), 6, None, 1),
                    OLSRv2TwoHopTuple(neighbor.addresses, addr(6), 6, 1, None),
                    OLSRv2TwoHopTuple(neighbor.addresses, addr(7), 6, None, None)]
-        flood = flooding_graph([link], [neighbor], two_hop, 1)
-        route = routing_graph([neighbor], two_hop, 1)
+        router = router_with([neighbor], [link], two_hop)
+        flood = flooding_graph(router, 1)
+        route = router._routing_graph(1)
         self.assertEqual(flood.candidates[0].edges, ((addr(5), 1),))
         self.assertEqual(route.candidates[0].edges, ((addr(6), 1),))
         for graph in (flood, route):
-            self.assertEqual(select_mprs(graph), frozenset([neighbor.addresses]))
-            self.assert_properties(graph, select_mprs(graph))
+            self.assertEqual(_select_mprs(graph), frozenset([neighbor.addresses]))
+            self.assert_properties(graph, _select_mprs(graph))
 
     def test_flooding_selections_union_separate_local_interfaces(self):
         neighbors = [OLSRv2NeighborTuple(frozenset([addr(i)]), True,
@@ -146,8 +162,9 @@ class MPRTests(unittest.TestCase):
             link = OLSRv2LinkTuple(neighbor.addresses, 6, 6, 12,
                                   in_metric=1, out_metric=1)
             two_hop = [OLSRv2TwoHopTuple(neighbor.addresses, addr(4), 6, 1, 1)]
-            graph = flooding_graph([link], neighbors, two_hop, 0)
-            result = select_mprs(graph)
+            router = router_with(neighbors, [link], two_hop)
+            graph = flooding_graph(router, 0)
+            result = _select_mprs(graph)
             self.assertEqual(result, frozenset([neighbor.addresses]))
             self.assert_properties(graph, result)
             selected.update(result)
@@ -158,8 +175,8 @@ class MPRTests(unittest.TestCase):
                    in_metric=1, out_metric=1, will_flooding=15, will_routing=15)
         link = OLSRv2LinkTuple(neighbor.addresses, 6, 6, 12, in_metric=1, out_metric=1)
         two_hop = [OLSRv2TwoHopTuple(neighbor.addresses, addr(4), 6, 1, 1)]
-        graphs = (flooding_graph([link], [neighbor], two_hop, 0),
-                  routing_graph([neighbor], two_hop, 0))
+        router = router_with([neighbor], [link], two_hop)
+        graphs = (flooding_graph(router, 0), router._routing_graph(0))
         for graph in graphs:
-            self.assertEqual(graph, NeighborGraph())
-            self.assertEqual(select_mprs(graph), frozenset())
+            self.assertEqual(graph, _MPRGraph())
+            self.assertEqual(_select_mprs(graph), frozenset())

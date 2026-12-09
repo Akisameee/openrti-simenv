@@ -3,7 +3,7 @@ import unittest
 
 from scapy.packet import Packet
 
-from sim_env.protocols.olsrv2.wire import (
+from sim_env.protocols.olsrv2.message import (
     LinkMetricValue, MetricKind, MPRValue, MPRWillingValue,
     OLSRAddressTLV, OLSRMessageTLV, decode_metric, encode_metric,
 )
