@@ -1,6 +1,7 @@
 .venv
 .vscode
 .github
+.codex
 .VSCodeCounter
 tmp
 docs
@@ -13,3 +14,6 @@ test_serialize
 **.zip
 **.csv
 **.prof
+docs/
+demos/
+AGENTS.md
