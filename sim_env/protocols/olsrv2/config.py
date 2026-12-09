@@ -8,8 +8,13 @@ from .topology import TCParameters
 
 
 def _usable(address: IPv4Address) -> IPv4Address:
-    if (address.is_unspecified or address.is_multicast or address.is_loopback
-            or address.is_reserved or int(address) == 0xffffffff):
+    if (
+        address.is_unspecified
+        or address.is_multicast
+        or address.is_loopback
+        or address.is_reserved
+        or int(address) == 0xffffffff
+    ):
         raise ValueError('OLSRv2 requires usable IPv4 unicast addresses')
     return address
 

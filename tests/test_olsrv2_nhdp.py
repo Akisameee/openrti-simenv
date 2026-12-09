@@ -3,7 +3,7 @@ from ipaddress import ip_network
 
 from sim_env.protocols.olsrv2.codec import OLSRv2Codec
 from sim_env.protocols.olsrv2.common import InterfaceParameters, LinkStatus
-from sim_env.protocols.olsrv2.message import AddressBlock, HelloMessage, ManetPacket, TLV, TLVBlock, encode_time
+from sim_env.protocols.olsrv2.message import AddressBlock, HelloMessage, ManetMessage, ManetPacket, TLV, TLVBlock, encode_time
 from sim_env.protocols.olsrv2.topology import Topology
 
 
@@ -12,7 +12,7 @@ codec = OLSRv2Codec()
 
 def receive_hello(topology, message, **context):
     try:
-        hello = codec.read_hello(message, address_family=topology.address_family,
+        hello = HelloMessage(bytes(message), address_family=topology.address_family,
                                  metric_type=topology.metric_type)
     except ValueError:
         return False
@@ -37,7 +37,7 @@ def hello(local=('10.0.0.2',), *, other=(), links=(), neighbors=(), validity=6):
                 tlvs=tlvs,
             ))
     size = blocks[0].address_size if blocks else 4
-    return HelloMessage(
+    return ManetMessage(
         address_length=size - 1, originator=originator,
         tlv_block=TLVBlock(tlvs=[TLV(type=1, value=bytes([encode_time(validity)])),
                                  TLV(type=7, value=b'\x77')]),
@@ -53,7 +53,7 @@ def node(*addresses):
 
 
 def exchange(sender, receiver, source, *, now=0, interface='radio'):
-    packet = ManetPacket(messages=[codec.build_hello(sender.prepare_hello(interface, now=now))])
+    packet = ManetPacket(messages=[sender.prepare_hello(interface, now=now)])
     message = OLSRv2Codec.decode_packet(OLSRv2Codec.encode_packet(packet)).messages[0]
     return receive_hello(receiver, message, interface_id=interface, source_address=source, now=now)
 
@@ -71,10 +71,12 @@ class NHDPTests(unittest.TestCase):
         a = node('10.0.0.1')
         # Independent fixture: type 0 interval=2 s, type 1 validity=6 s.
         raw = bytes.fromhex('00 0003 000e 0008 00100158 01100164')
-        self.assertTrue(receive_hello(a, OLSRv2Codec.decode_packet(raw).messages[0],
-                        interface_id='radio', source_address='10.0.0.2', now=0))
+        wire = codec.decode_packet(raw).messages[0]
+        decoded = HelloMessage(bytes(wire), address_family=4, metric_type=0)
+        self.assertEqual((decoded.interval, decoded.validity), (2, 6))
+        self.assertTrue(a.receive_hello(decoded, interface_id='radio', source_address='10.0.0.2', now=0))
         self.assertEqual(a.links('radio')[0].heard_until, 6)
-        message = codec.build_hello(a.prepare_hello('radio', now=0))
+        message = ManetMessage(bytes(a.prepare_hello('radio', now=0)))
         advertised = {tlv.type: tlv.value for tlv in message.tlv_block.tlvs
                       if tlv.type in (0, 1)}
         self.assertEqual(advertised, {0: b'\x58', 1: b'\x64'})
@@ -312,7 +314,7 @@ class NHDPTests(unittest.TestCase):
     def test_non_manet_addresses_advertised_and_large_local_set_split_into_blocks(self):
         a = node('10.0.0.1')
         a.add_interface('service', ['10.1.0.1'], now=0, manet=False)
-        message = codec.build_hello(a.prepare_hello('radio', now=0))
+        message = ManetMessage(bytes(a.prepare_hello('radio', now=0)))
         values = {}
         for block in message.address_blocks:
             for tlv in block.tlv_block.tlvs:
@@ -321,10 +323,10 @@ class NHDPTests(unittest.TestCase):
                         values[block.addresses[index]] = value
         self.assertEqual(values[b'\x0a\x01\x00\x01'], b'\x01')
         with self.assertRaises(ValueError):
-            codec.build_hello(a.prepare_hello('service', now=0))
+            a.prepare_hello('service', now=0)
         many = Topology(originator='10.2.0.1')
         many.add_interface('radio', [f'10.2.{i // 256}.{i % 256}' for i in range(256)], now=0)
-        message = codec.build_hello(many.prepare_hello('radio', now=0))
+        message = many.prepare_hello('radio', now=0)
         packet = codec.decode_packet(codec.encode_packet(ManetPacket(messages=[message])))
         self.assertEqual([block.num_addr for block in packet.messages[0].address_blocks], [255, 1])
 
@@ -337,13 +339,13 @@ class NHDPTests(unittest.TestCase):
 
     def test_decoded_hello_can_resolve_different_sources(self):
         a = node('10.0.0.1')
-        decoded = codec.read_hello(hello(local=()), address_family=4, metric_type=0)
+        decoded = HelloMessage(bytes(hello(local=())), address_family=4, metric_type=0)
         for source in ('10.0.0.2', '10.0.0.3'):
             self.assertTrue(a.receive_hello(decoded, interface_id='radio', source_address=source, now=0))
         self.assertEqual({address for n in a.neighbors for address in n.addresses},
                          {ip_network('10.0.0.2'), ip_network('10.0.0.3')})
         self.assertFalse(decoded.addresses)
-        self.assertFalse(decoded.sending)
+        self.assertIsNone(decoded.originator)
 
     def test_ipv6_multiple_addresses_and_prefix_overlap(self):
         a = node('2001:db8::1', '2001:db8:1::/64')
@@ -363,9 +365,9 @@ class NHDPTests(unittest.TestCase):
 
     def test_local_clock_origins_do_not_affect_relative_validity(self):
         a, b = node('10.0.0.1'), node('10.0.0.2')
-        receive_hello(a, codec.build_hello(b.prepare_hello('radio', now=1000)), interface_id='radio', source_address='10.0.0.2', now=5)
+        receive_hello(a, b.prepare_hello('radio', now=1000), interface_id='radio', source_address='10.0.0.2', now=5)
         self.assertEqual(a.links('radio')[0].heard_until, 11)
-        receive_hello(b, codec.build_hello(a.prepare_hello('radio', now=5)), interface_id='radio', source_address='10.0.0.1', now=1000)
+        receive_hello(b, a.prepare_hello('radio', now=5), interface_id='radio', source_address='10.0.0.1', now=1000)
         self.assertEqual(b.links('radio')[0].symmetric_until, 1006)
 
     def test_parameter_constraints_and_read_only_information(self):

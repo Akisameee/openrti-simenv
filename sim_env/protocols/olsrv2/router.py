@@ -32,8 +32,10 @@ class OLSRv2Router:
             return None
         matches = [route for route in self.routes if address in route.destination]
         route = max(matches, key=lambda r: r.destination.prefixlen, default=None)
-        if route is not None and any(address in prefix and route.destination.prefixlen <= prefix.prefixlen
-                                     for prefix in self._topology.local_attached):
+        if route is not None and any(
+            address in prefix and route.destination.prefixlen <= prefix.prefixlen
+            for prefix in self._topology.local_attached
+        ):
             return None
         return route
 
@@ -53,15 +55,23 @@ def _calculate_routes(topology: Topology) -> tuple[Route, ...]:
     # A shortest path has fewer than len(graph) hops. Encode metric first, hops second.
     scale = len(graph)
     predecessors, distances = nx.dijkstra_predecessor_and_distance(
-        graph, originator, weight=lambda _, __, edge: edge['metric'] * scale + 1,
+        graph,
+        originator,
+        weight=lambda _, __, edge: edge['metric'] * scale + 1,
     )
     paths = {}
     for target in sorted(distances.keys() - {originator}, key=distances.__getitem__):
         parents = predecessors[target]
         if originator in parents:
             edge = graph[originator][target]
-            paths[target] = Route(ip_network(target), edge['next_hop'], edge['interface_id'],
-                                  edge['local_address'], edge['metric'], 1)
+            paths[target] = Route(
+                ip_network(target),
+                edge['next_hop'],
+                edge['interface_id'],
+                edge['local_address'],
+                edge['metric'],
+                1
+            )
         else:
             # The candidate paths to this target tie on metric and hops.
             first = min((paths[parent] for parent in parents), key=lambda route: route_rank(route)[2:])
@@ -72,9 +82,15 @@ def _calculate_routes(topology: Topology) -> tuple[Route, ...]:
 
     def decorate(route, *, fallback=False):
         destination = route.destination
-        if (local(destination) or (destination.prefixlen == destination.max_prefixlen
-                                   and (destination.network_address in backbone
-                                        or destination.network_address in paths))):
+        if (
+            local(destination) or (
+                destination.prefixlen == destination.max_prefixlen
+                and (
+                    destination.network_address in backbone
+                    or destination.network_address in paths
+                )
+            )
+        ):
             return
         if fallback and destination in routes:
             return
@@ -85,9 +101,14 @@ def _calculate_routes(topology: Topology) -> tuple[Route, ...]:
     for item in (*topology.routable, *topology.remote_attached):
         path = paths.get(item.originator)
         if path is not None:
-            decorate(replace(path, destination=item.destination,
-                             metric=path.metric + item.metric,
-                             hops=path.hops + getattr(item, 'hops', 1)))
+            decorate(
+                replace(
+                    path,
+                    destination=item.destination,
+                    metric=path.metric + item.metric,
+                    hops=path.hops + getattr(item, 'hops', 1)
+                )
+            )
 
     fallback = {}
     for neighbor, destination, metric in topology.two_hop_destinations():

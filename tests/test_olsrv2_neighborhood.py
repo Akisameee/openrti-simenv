@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 from sim_env.protocols.olsrv2.codec import OLSRv2Codec
 from sim_env.protocols.olsrv2.common import LinkStatus
-from sim_env.protocols.olsrv2.message import AddressBlock, HelloMessage, ManetPacket, TLV, TLVBlock
+from sim_env.protocols.olsrv2.message import AddressBlock, HelloMessage, ManetMessage, ManetPacket, TLV, TLVBlock
 from sim_env.protocols.olsrv2.topology import Topology
 
 
@@ -14,7 +14,7 @@ codec = OLSRv2Codec()
 
 def receive_hello(topology, message, **context):
     try:
-        hello = codec.read_hello(message, address_family=topology.address_family,
+        hello = HelloMessage(bytes(message), address_family=topology.address_family,
                                  metric_type=topology.metric_type)
     except ValueError:
         return False
@@ -28,7 +28,7 @@ def node(address, **kwargs):
 
 
 def exchange(sender, receiver, source, now=0, interface='radio', receive_interface='radio', **kwargs):
-    message = codec.build_hello(sender.prepare_hello(interface, now=now))
+    message = sender.prepare_hello(interface, now=now)
     decoded = OLSRv2Codec.decode_packet(OLSRv2Codec.encode_packet(ManetPacket(messages=[message]))).messages[0]
     return receive_hello(receiver, decoded, interface_id=receive_interface,
                                   source_address=source, now=now, **kwargs)
@@ -62,7 +62,7 @@ def hello(*, local=('10.0.0.2',), other=(), reports=(),
     times = [TLV(type=1, value=b'\x64')]
     if willingness is not None:
         times.append(TLV(type=7, value=willingness))
-    return HelloMessage(originator=ip_address(originator).packed if originator else None,
+    return ManetMessage(originator=ip_address(originator).packed if originator else None,
                         tlv_block=TLVBlock(tlvs=times), address_blocks=blocks)
 
 
@@ -106,7 +106,9 @@ class NeighborhoodTests(unittest.TestCase):
         a, b = node('10.0.0.1'), node('10.0.0.2')
         pair(a, b)
         before = snapshot(a)
-        message = codec.build_hello(b.prepare_hello('radio', now=0))
+        message = ManetMessage(bytes(b.prepare_hello('radio', now=0)))
+        message.size = None
+        message.tlv_block.length = None
         message.tlv_block.tlvs.append(TLV(type=7, value=b'\x77'))
         self.assertFalse(receive_hello(a, message, interface_id='radio', source_address='10.0.0.2', now=10))
         self.assertEqual(snapshot(a), before)
@@ -130,7 +132,7 @@ class NeighborhoodTests(unittest.TestCase):
         with patch('sim_env.protocols.olsrv2.topology._select_mprs',
                    side_effect=AssertionError('unchanged MPR graph')):
             exchange(b, a, '10.0.0.2', now=1)
-            codec.build_hello(a.prepare_hello('radio', now=1))
+            a.prepare_hello('radio', now=1)
         self.assertEqual(a.routing_mprs(), frozenset([b.originator]))
         a.expire(20)
         self.assertFalse(a.routing_mprs())

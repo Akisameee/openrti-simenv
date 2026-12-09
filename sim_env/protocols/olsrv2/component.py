@@ -9,6 +9,7 @@ from ...common import ProtocolType
 from ..common import ProtocolComponent, ScheduledFrame
 from .codec import OLSRv2Codec
 from .common import TCReception
+from .message import HelloMessage, TCMessage
 from .router import OLSRv2Router
 from .topology import Topology
 
@@ -26,26 +27,39 @@ class OLSRv2ProtocolComponent(ProtocolComponent):
         self.config = context.unit.data.olsrv2
         if self.config is None or not context.unit.data.network_interfaces:
             raise ValueError('OLSRv2 requires local protocol parameters and interfaces')
-        self._codec = OLSRv2Codec()
-        self.interfaces = {interface.name: interface
-                           for interface in context.unit.data.network_interfaces}
-        self._source_addresses = {name: IPv4Address(interface.source_address)
-                                  for name, interface in self.interfaces.items()}
+        self.interfaces = {
+            interface.name: interface
+            for interface in context.unit.data.network_interfaces
+        }
+        self._source_addresses = {
+            name: IPv4Address(interface.source_address)
+            for name, interface in self.interfaces.items()
+        }
         config = self.config
         self.topology = Topology(
-            originator=config.originator, metric_type=config.metric_type,
+            originator=config.originator,
+            metric_type=config.metric_type,
             default_in_metric=config.default_in_metric,
-            will_flooding=config.will_flooding, will_routing=config.will_routing,
-            n_hold_time=config.n_hold_time, i_hold_time=config.i_hold_time,
+            will_flooding=config.will_flooding,
+            will_routing=config.will_routing,
+            n_hold_time=config.n_hold_time,
+            i_hold_time=config.i_hold_time,
             tc_parameters=config.tc_parameters,
         )
+        self._codec = OLSRv2Codec(address_family=self.topology.address_family, metric_type=self.topology.metric_type)
         for name, interface in self.interfaces.items():
-            self.topology.add_interface(name, [str(a) for a in interface.addresses],
-                parameters=config.hello_parameters, now=self.now)
+            self.topology.add_interface(
+                name,
+                [str(a) for a in interface.addresses],
+                parameters=config.hello_parameters,
+                now=self.now
+            )
         self.router = OLSRv2Router(self.topology)
         self._rx_interfaces = {i.rxid: name for name, i in self.interfaces.items()}
-        self._rng = {name: Random(f'{config.random_seed}:{context.owner}:{name}')
-                     for name in (*self.interfaces, None)}
+        self._rng = {
+            name: Random(f'{config.random_seed}:{context.owner}:{name}')
+            for name in (*self.interfaces, None)
+        }
         self.started = False
         self.counters = Counter()
         self._events = {}
@@ -66,8 +80,10 @@ class OLSRv2ProtocolComponent(ProtocolComponent):
 
     def validate(self):
         interfaces = self.interfaces.values()
-        if (self.txids != {i.txid for i in interfaces}
-                or self.rxids != {i.rxid for i in interfaces}):
+        if (
+            self.txids != {i.txid for i in interfaces}
+            or self.rxids != {i.rxid for i in interfaces}
+        ):
             raise ValueError('OLSRv2 interfaces must exactly cover the component radios')
 
     def start(self):
@@ -79,8 +95,11 @@ class OLSRv2ProtocolComponent(ProtocolComponent):
         self._hello_state = self._hello_signature()
         for name in self.interfaces:
             earliest = max(self.now, self._last_hello[name] + self.config.hello_parameters.hello_min_interval)
-            self._schedule(('hello', name), earliest + self._rng[name].uniform(0, self.config.hp_jitter),
-                           lambda name=name: self._publish_hello(name))
+            self._schedule(
+                ('hello', name),
+                earliest + self._rng[name].uniform(0, self.config.hp_jitter),
+                lambda name=name: self._publish_hello(name)
+            )
         self._observe()
         logger.info('[olsrv2] START owner=%d originator=%s', self.context.owner, self.topology.originator)
 
@@ -119,10 +138,27 @@ class OLSRv2ProtocolComponent(ProtocolComponent):
     def _hello_signature(self):
         # Exclude refreshed deadlines: an unchanged HELLO is not a trigger.
         return (
-            frozenset((name, frozenset((l.neighbor_addresses, l.status(self.now), l.in_metric, l.out_metric)
-                                      for l in self.topology.links(name))) for name in self.interfaces),
-            frozenset((n.addresses, n.symmetric, n.in_metric, n.out_metric,
-                       n.flooding_mpr, n.routing_mpr) for n in self.topology.neighbors),
+            frozenset(
+                (
+                    name,
+                    frozenset(
+                        (l.neighbor_addresses, l.status(self.now), l.in_metric, l.out_metric)
+                        for l in self.topology.links(name)
+                    )
+                )
+                for name in self.interfaces
+            ),
+            frozenset(
+                (
+                    n.addresses,
+                    n.symmetric,
+                    n.in_metric,
+                    n.out_metric,
+                    n.flooding_mpr,
+                    n.routing_mpr
+                )
+                for n in self.topology.neighbors
+            ),
             frozenset(self.topology.lost_neighbors),
         )
 
@@ -130,10 +166,13 @@ class OLSRv2ProtocolComponent(ProtocolComponent):
         signature = self._hello_signature()
         if signature != self._hello_state:
             self._hello_state = signature
-            logger.info('[olsrv2] NEIGHBOR owner=%d symmetric=%s flooding_mprs=%s routing_mprs=%s',
+            logger.info(
+                '[olsrv2] NEIGHBOR owner=%d symmetric=%s flooding_mprs=%s routing_mprs=%s',
                 self.context.owner,
                 sorted(str(n.originator) for n in self.topology.neighbors if n.symmetric),
-                sorted(map(str, self.topology.flooding_mprs())), sorted(map(str, self.topology.routing_mprs())))
+                sorted(map(str, self.topology.flooding_mprs())),
+                sorted(map(str, self.topology.routing_mprs()))
+            )
             for name in self.interfaces:
                 deadline = max(self.now, self._last_hello[name] + self.config.hello_parameters.hello_min_interval)
                 deadline += self._rng[name].uniform(0, self.config.ht_jitter)
@@ -142,16 +181,25 @@ class OLSRv2ProtocolComponent(ProtocolComponent):
         if routes != self._route_state:
             old = {r.destination: r for r in self._route_state}
             new = {r.destination: r for r in routes}
-            logger.info('[olsrv2] ROUTE owner=%d changed=%s removed=%s', self.context.owner,
-                [(str(r.destination), str(r.next_hop), r.interface_id, r.metric)
-                 for dest, r in new.items() if old.get(dest) != r],
-                sorted(map(str, old.keys() - new.keys())))
+            logger.info(
+                '[olsrv2] ROUTE owner=%d changed=%s removed=%s',
+                self.context.owner,
+                [
+                    (str(r.destination), str(r.next_hop), r.interface_id, r.metric)
+                    for dest, r in new.items()
+                    if old.get(dest) != r
+                ],
+                sorted(map(str, old.keys() - new.keys()))
+            )
             self._route_state = routes
         required = self.topology.tc_required
         if not required:
             self._cancel(('tc',))
-        elif (self.topology.ansn != self._ansn or not self._tc_required
-              or ('tc',) not in self._events):
+        elif (
+            self.topology.ansn != self._ansn
+            or not self._tc_required
+            or ('tc',) not in self._events
+        ):
             deadline = max(self.now, self._last_tc + self.config.tc_parameters.min_interval)
             deadline += self._rng[None].uniform(0, self.config.tt_jitter)
             self._schedule(('tc',), deadline, self._publish_tc)
@@ -167,22 +215,21 @@ class OLSRv2ProtocolComponent(ProtocolComponent):
         self._observe()
 
     def _publish_hello(self, name):
-        advertisement = self.topology.prepare_hello(name, now=self.now)
-        message = self._codec.build_hello(advertisement)
+        hello = self.topology.prepare_hello(name, now=self.now)
         self._last_hello[name] = self.now
-        self._queue_control([message], (name,), self.now)
+        self._queue_control([hello], (name,), self.now)
         interval = self.config.hello_parameters.hello_interval
         deadline = self.now + interval - self._rng[name].uniform(0, self.config.hp_jitter)
         self._schedule(('hello', name), deadline, lambda: self._publish_hello(name))
         self._observe()
 
     def _publish_tc(self):
-        advertisement = self.topology.prepare_tc(now=self.now)
-        if advertisement is not None:
-            message = self._codec.build_tc(advertisement)
-            self.topology.record_tc_generated(advertisement, now=self.now)
+        tc = self.topology.prepare_tc(now=self.now)
+        if tc is not None:
+            tc.validate()
+            self.topology.record_tc_generated(tc, now=self.now)
             self._last_tc = self.now
-            self._queue_control([message], tuple(self.interfaces), self.now)
+            self._queue_control([tc], tuple(self.interfaces), self.now)
         if self.topology.tc_required:
             deadline = max(self.now, self._last_tc) + self.config.tc_parameters.interval
             deadline -= self._rng[None].uniform(0, self.config.tp_jitter)
@@ -197,45 +244,54 @@ class OLSRv2ProtocolComponent(ProtocolComponent):
             self._drop('unknown_receiver')
             return
         try:
-            source, messages = self._codec.decode_control(frame.payload, mtu=self.interfaces[interface_id].mtu)
+            source, messages = self._codec.decode_control(frame.payload, mtu=self.interfaces[interface_id].mtu, copy=False)
         except ValueError as error:
             self._drop('invalid_frame', error)
             return
         if frame.receive_time < self.context.time:
-            logger.debug('[olsrv2] LATE owner=%d seconds=%.9f',
-                         self.context.owner, self.context.time - frame.receive_time)
+            logger.debug(
+                '[olsrv2] LATE owner=%d seconds=%.9f',
+                self.context.owner,
+                self.context.time - frame.receive_time
+            )
         forwards = []
         self.counters['rx_frames'] += 1
         for message in messages:
             if message.message_type == 0:
-                try:
-                    hello = self._codec.read_hello(message, address_family=self.topology.address_family,
-                                                   metric_type=self.topology.metric_type)
-                except ValueError:
-                    accepted = False
-                else:
-                    accepted = self.topology.receive_hello(hello, interface_id=interface_id,
-                                                           source_address=source, now=self.now)
+                accepted = isinstance(message, HelloMessage) and self.topology.receive_hello(
+                    message,
+                    interface_id=interface_id,
+                    source_address=source,
+                    now=self.now,
+                )
                 self.counters['rx_hello' if accepted else 'invalid_hello'] += 1
-                logger.debug('[olsrv2] HELLO owner=%d source=%s accepted=%s',
-                             self.context.owner, source, accepted)
+                logger.debug(
+                    '[olsrv2] HELLO owner=%d source=%s accepted=%s',
+                    self.context.owner,
+                    source,
+                    accepted
+                )
             elif message.message_type == 1:
-                try:
-                    tc = self._codec.read_tc(message, address_family=self.topology.address_family,
-                                             metric_type=self.topology.metric_type)
-                except ValueError:
-                    result = TCReception()
-                else:
-                    result = self.topology.receive_tc(tc, interface_id=interface_id,
-                                                      source_address=source, now=self.now)
+                result = (
+                    self.topology.receive_tc(message, interface_id=interface_id, source_address=source, now=self.now)
+                    if isinstance(message, TCMessage) else TCReception()
+                )
                 self.counters['rx_tc' if result.accepted else 'rejected_tc'] += 1
                 if result.accepted and not result.processed:
                     self.counters['duplicate_tc'] += 1
                 if result.interfaces:
-                    forwards.append((self._codec.forward_tc(message), result.interfaces))
-                logger.debug('[olsrv2] TC owner=%d source=%s originator=%s seq=%s accepted=%s processed=%s forward=%s',
-                    self.context.owner, source, message.originator, message.seq_num,
-                    result.accepted, result.processed, bool(result.interfaces))
+                    forwarded = self._codec.update_message(message, **dict(result.forward_fields))
+                    forwards.append((forwarded, result.interfaces))
+                logger.debug(
+                    '[olsrv2] TC owner=%d source=%s originator=%s seq=%s accepted=%s processed=%s forward=%s',
+                    self.context.owner,
+                    source,
+                    message.originator,
+                    message.seq_num,
+                    result.accepted,
+                    result.processed,
+                    bool(result.interfaces)
+                )
             else:
                 self.counters['unknown_message'] += 1
         if forwards:
@@ -247,8 +303,13 @@ class OLSRv2ProtocolComponent(ProtocolComponent):
                 self._queue_control(messages, interfaces, deadline)
             self.counters['forward_tc'] += len(forwards)
         self._observe()
-        logger.debug('[olsrv2] RX owner=%d interface=%s source=%s messages=%d',
-                     self.context.owner, interface_id, source, len(messages))
+        logger.debug(
+            '[olsrv2] RX owner=%d interface=%s source=%s messages=%d',
+            self.context.owner,
+            interface_id,
+            source,
+            len(messages)
+        )
 
     def _queue_control(self, messages, interfaces, deadline):
         # Bound pending jitter work; each received packet is already MTU bounded.
@@ -280,8 +341,12 @@ class OLSRv2ProtocolComponent(ProtocolComponent):
     def _transmit(self, name, messages, deadline):
         interface = self.interfaces[name]
         try:
-            frames = self._codec.encode_control(messages, source_ip=self._source_addresses[name],
-                                                source_mac=interface.mac, mtu=interface.mtu)
+            frames = self._codec.encode_control(
+                messages,
+                source_ip=self._source_addresses[name],
+                source_mac=interface.mac,
+                mtu=interface.mtu
+            )
         except ValueError as error:
             self._drop('encode_control', error)
             return
@@ -289,7 +354,7 @@ class OLSRv2ProtocolComponent(ProtocolComponent):
         start = max(earliest, self._tx_available.get(interface.txid, earliest))
         for payload, contained in frames:
             hello = any(m.message_type == 0 for m in contained)
-            own_tc = any(m.message_type == 1 and m.originator == self.topology.originator.packed for m in contained)
+            own_tc = any(m.message_type == 1 and m.originator == self.topology.originator for m in contained)
             if hello:
                 start = max(start, self._last_hello_tx[name] + self.config.hello_parameters.hello_min_interval)
             if own_tc:
@@ -298,8 +363,14 @@ class OLSRv2ProtocolComponent(ProtocolComponent):
                 self._drop('radio_busy')
                 break
             duration = self.context.transmit_duration(interface.txid, payload)
-            self.context.schedule_frame(ScheduledFrame(start_time=start, txid=interface.txid,
-                                                       payload=payload, duration=duration))
+            self.context.schedule_frame(
+                ScheduledFrame(
+                    start_time=start,
+                    txid=interface.txid,
+                    payload=payload,
+                    duration=duration
+                )
+            )
             if hello:
                 self._last_hello_tx[name] = start
             if own_tc:
@@ -307,8 +378,13 @@ class OLSRv2ProtocolComponent(ProtocolComponent):
             self.counters['tx_frames'] += 1
             self.counters['tx_hello'] += sum(m.message_type == 0 for m in contained)
             self.counters['tx_tc'] += sum(m.message_type == 1 for m in contained)
-            logger.debug('[olsrv2] TX owner=%d interface=%s start=%.9f bytes=%d',
-                         self.context.owner, name, start, len(payload))
+            logger.debug(
+                '[olsrv2] TX owner=%d interface=%s start=%.9f bytes=%d',
+                self.context.owner,
+                name,
+                start,
+                len(payload)
+            )
             start += duration
             self._tx_available[interface.txid] = start
 

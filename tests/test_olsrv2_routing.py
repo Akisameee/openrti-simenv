@@ -3,9 +3,8 @@ import unittest
 from dataclasses import replace
 from ipaddress import ip_address, ip_network
 
-from sim_env.protocols.olsrv2.common import (
-    OLSRv2LinkTuple, OLSRv2NeighborTuple, OLSRv2TwoHopTuple, ParsedTC, TCAddress,
-)
+from sim_env.protocols.olsrv2.common import OLSRv2LinkTuple, OLSRv2NeighborTuple, OLSRv2TwoHopTuple
+from sim_env.protocols.olsrv2.message import TCAddress, TCMessage
 from sim_env.protocols.olsrv2.router import OLSRv2Router
 from sim_env.protocols.olsrv2.topology import Topology
 
@@ -27,7 +26,7 @@ class RoutingTests(unittest.TestCase):
         self.topology._links['radio'] = [link]
 
     def advertise(self, originator, *addresses, ansn=1):
-        tc = ParsedTC(ip_address(originator), ansn, ansn, True, 15, addresses)
+        tc = TCMessage(originator=ip_address(originator), seq_num=ansn, ansn=ansn, addresses=addresses)
         self.assertTrue(self.topology._apply_tc(tc, now=0, owned=self.topology.owned_addresses))
 
     def routes(self, now=0):

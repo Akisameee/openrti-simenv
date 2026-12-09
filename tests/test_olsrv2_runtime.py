@@ -10,6 +10,7 @@ from sim_env.protocols.common import ReceivedFrame
 from sim_env.protocols.manager import ProtocolManager
 from sim_env.protocols.olsrv2.codec import OLSRv2Codec
 from sim_env.protocols.olsrv2.config import OLSRv2NodeConfig
+from sim_env.protocols.olsrv2.message import HelloMessage
 from sim_env.units import NetworkInterface
 from sim_env.protocols.olsrv2.topology import Topology
 from sim_env.runtime.scheduler import LogicalTimeScheduler
@@ -157,20 +158,19 @@ class RuntimeTests(unittest.TestCase):
         codec = OLSRv2Codec()
         nodes = [center, *others]
         for now in range(3):
-            messages = [(node, codec.build_hello(node.prepare_hello('radio', now=now))) for node in nodes]
+            messages = [(node, node.prepare_hello('radio', now=now)) for node in nodes]
             for sender, message in messages:
-                hello = codec.read_hello(message, address_family=sender.address_family,
+                hello = HelloMessage(bytes(message), address_family=sender.address_family,
                                          metric_type=sender.metric_type)
                 for receiver in nodes:
                     if receiver is not sender:
                         self.assertTrue(receiver.receive_hello(hello, interface_id='radio',
                             source_address=sender.originator, now=now))
-        hello = codec.build_hello(center.prepare_hello('radio', now=3))
+        hello = center.prepare_hello('radio', now=3)
         advertisement = center.prepare_tc(now=3)
         self.assertIsNotNone(advertisement)
-        tc = codec.build_tc(advertisement)
         center.record_tc_generated(advertisement, now=3)
-        for message in (hello, tc):
+        for message in (hello, advertisement):
             frames = codec.encode_control([message], source_ip=center.originator,
                                     source_mac='02:00:00:00:00:01', mtu=1500)
             self.assertEqual(len(frames), 1)

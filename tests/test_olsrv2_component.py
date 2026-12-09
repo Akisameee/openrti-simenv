@@ -107,7 +107,7 @@ class ComponentTests(unittest.TestCase):
         h = ComponentHarness()
         remote = Topology(originator='10.0.0.2')
         remote.add_interface('radio', ['10.0.0.2'], now=0)
-        payload = self.codec.encode_control([self.codec.build_hello(remote.prepare_hello('radio', now=0))],
+        payload = self.codec.encode_control([remote.prepare_hello('radio', now=0)],
             source_ip='10.0.0.2', source_mac='02:00:00:00:00:02', mtu=1500)[0][0]
         h.receive(payload)
         self.assertEqual(h.component.topology.neighbors, ())
@@ -141,7 +141,7 @@ class ComponentTests(unittest.TestCase):
         h.component.start()
         remote = Topology(originator='10.0.0.2')
         remote.add_interface('remote', [f'10.0.0.{i}' for i in range(2, 25)], now=0)
-        payload = self.codec.encode_control([self.codec.build_hello(remote.prepare_hello('remote', now=0))],
+        payload = self.codec.encode_control([remote.prepare_hello('remote', now=0)],
             source_ip='10.0.0.2', source_mac='02:00:00:00:00:02', mtu=1500)[0][0]
         self.assertGreater(OLSRv2Codec.decode_frame(payload, mtu=1500)[IP].len, 68)
         h.receive(payload, rxid=1)
@@ -204,14 +204,12 @@ class ComponentTests(unittest.TestCase):
                         or frame.start_time + frame.duration > h.time):
                     continue
                 delivered.add(index)
-                packet = OLSRv2Codec.decode_packet(bytes(OLSRv2Codec.decode_frame(frame.payload, mtu=1500)[UDP].payload))
-                for message in packet.messages:
+                _, messages = self.codec.decode_control(frame.payload, mtu=1500)
+                for message in messages:
                     if message.message_type == 0:
-                        hello = self.codec.read_hello(message, address_family=remote.address_family,
-                                                      metric_type=remote.metric_type)
-                        remote.receive_hello(hello, interface_id='remote',
+                        remote.receive_hello(message, interface_id='remote',
                             source_address=local.source_address, now=h.time)
-            payload = self.codec.encode_control([self.codec.build_hello(remote.prepare_hello('remote', now=h.time))],
+            payload = self.codec.encode_control([remote.prepare_hello('remote', now=h.time)],
                 source_ip=source, source_mac='02:00:00:00:00:02', mtu=1500)[0][0]
             h.receive(payload, rxid=rxid)
         self.assertTrue(any(n.symmetric for n in h.component.topology.neighbors))
@@ -221,7 +219,7 @@ class ComponentTests(unittest.TestCase):
     def assert_forwarded_tc(self, h, remote, expected_sources):
         advertisement = remote.prepare_tc(now=h.time)
         self.assertIsNotNone(advertisement)
-        message = self.codec.build_tc(advertisement)
+        message = advertisement
         remote.record_tc_generated(advertisement, now=h.time)
         self.assertIsNotNone(message)
         initial_limit, initial_count = message.hop_limit, message.hop_count
@@ -236,7 +234,7 @@ class ComponentTests(unittest.TestCase):
         for frame in h.frames[mark:]:
             transport = OLSRv2Codec.decode_frame(frame.payload, mtu=1500)
             for candidate in OLSRv2Codec.decode_packet(bytes(transport[UDP].payload)).messages:
-                if candidate.message_type == 1 and candidate.originator == message.originator:
+                if candidate.message_type == 1 and candidate.originator == message.originator.packed:
                     forwarded.append((frame.txid, transport[IP].src, candidate))
         self.assertEqual({txid: source for txid, source, _ in forwarded}, expected_sources)
         self.assertEqual(len(forwarded), len(expected_sources))
@@ -244,7 +242,7 @@ class ComponentTests(unittest.TestCase):
             self.assertEqual(candidate.hop_limit, initial_limit - 1)
             self.assertEqual(candidate.hop_count, initial_count + 1)
             self.assertEqual(candidate.seq_num, message.seq_num)
-            self.assertEqual(candidate.originator, message.originator)
+            self.assertEqual(candidate.originator, message.originator.packed)
         self.assertGreater(h.component.counters['duplicate_tc'], 0)
 
     def test_wire_tc_forwarding_changes_hops_once_and_suppresses_duplicates(self):
