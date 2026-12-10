@@ -1,6 +1,6 @@
 import threading
 from multiprocessing.synchronize import Event as MPEvent
-from typing import TYPE_CHECKING, Optional, Union
+from typing import TYPE_CHECKING, Optional, Union, cast
 
 from simpy.events import Event
 
@@ -74,8 +74,11 @@ class TransmitFederate(SimulationFederate):
             rx_candidates=tuple(rx_candidates),
         )
         self.radio_signals.append(pending_signal)
-        event = self.env.timeout(max(0.0, pending_signal.end_time - self.env.now))
-        event.callbacks.append(self._process_ready_radio_signals)
+        event = self.env.timeout(
+            max(0.0, pending_signal.end_time - self.env.now),
+            value=pending_signal,
+        )
+        event.callbacks.append(self._process_radio_signal)
 
     def _on_radio_signal(
         self,
@@ -86,22 +89,23 @@ class TransmitFederate(SimulationFederate):
             raise ValueError("RadioSignal requires an HLA timestamp")
         self.queue_radio_signal(signal, timestamp)
 
-    def _process_ready_radio_signals(self, _event: Event) -> None:
-        for pending_signal in self.radio_signals.pop_ready(self.time):
-            signal = pending_signal.signal
-            for receiver, receive_time in self.radio_manager.emit(pending_signal):
-                target_time = max(receive_time, self.time + self.lookahead)
-                self.send(
-                    ReceiveSignal.model_construct_fast(
-                        from_uid=signal.from_uid,
-                        from_txid=signal.from_txid,
-                        receive_uid=receiver.host_uid,
-                        receive_rxid=receiver.id,
-                        payload=signal.payload,
-                    ),
-                    target_time=target_time,
-                )
-        prune_before = self.radio_signals.min_start_time
+    def _process_radio_signal(self, event: Event) -> None:
+        pending_signal = cast(PendingRadioSignal, event.value)
+        signal = pending_signal.signal
+        for receiver, receive_time in self.radio_manager.emit(pending_signal):
+            target_time = max(receive_time, self.time + self.lookahead)
+            self.send(
+                ReceiveSignal.model_construct_fast(
+                    from_uid=signal.from_uid,
+                    from_txid=signal.from_txid,
+                    receive_uid=receiver.host_uid,
+                    receive_rxid=receiver.id,
+                    payload=signal.payload,
+                ),
+                target_time=target_time,
+            )
+        self.radio_signals.mark_processed(pending_signal)
+        prune_before = self.radio_signals.min_start_time()
         self.radio_signals.prune_before(self.time if prune_before is None else prune_before)
 
     def _rti_register(self) -> None:

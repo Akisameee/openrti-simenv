@@ -1,4 +1,4 @@
-from bisect import bisect_right
+from collections import deque
 from dataclasses import dataclass
 import heapq
 from typing import TYPE_CHECKING, Iterable, Iterator
@@ -48,19 +48,14 @@ class RadioSignalHandler:
             tile_width_hz=tile_width_hz,
             freq_ranges=freq_ranges,
         )
-        # 结束时间队列：保存全部 pending，按 end_time 升序；指针之前是已 ready 但未必可清理的前缀。
-        self.pending_by_end: list[PendingRadioSignal] = []
+        # 按结算顺序保存仍可能干扰其他信号的历史记录。
+        self.processed_signals: deque[PendingRadioSignal] = deque()
         # 最小开始时间堆：只保存有接收候选的 pending，用于决定已结束干扰源最早能清理到哪里。
         self.start_heap: list[tuple[float, int, PendingRadioSignal]] = []
         # 堆有效性集合：标记 start_heap 中仍未判收的 pending，heap 中间元素用懒删除处理。
         self.live_pending: set[PendingRadioSignal] = set()
-        # 判收指针：指向结束时间队列中下一个需要 pop_ready 的 pending。
-        self.next_emit_idx = 0
         for pending in signals:
             self.append(pending)
-
-    def __bool__(self) -> bool:
-        return self.next_emit_idx < len(self.pending_by_end)
 
     def _index_signal(self, pending: PendingRadioSignal) -> None:
         self.freq_index.add(pending, pending.signal.freq_band)
@@ -69,18 +64,8 @@ class RadioSignalHandler:
         self.freq_index.remove(pending, pending.signal.freq_band)
 
     def prune_before(self, time: float) -> None:
-        prune_count = 0
-        prune_limit = min(self.next_emit_idx, len(self.pending_by_end))
-        while prune_count < prune_limit:
-            pending = self.pending_by_end[prune_count]
-            if pending.end_time > time:
-                break
-            prune_count += 1
-            self._unindex_signal(pending)
-            self.live_pending.discard(pending)
-        if prune_count:
-            del self.pending_by_end[:prune_count]
-            self.next_emit_idx -= prune_count
+        while self.processed_signals and self.processed_signals[0].end_time <= time:
+            self._unindex_signal(self.processed_signals.popleft())
 
     def iter_overlapping(self, pending: PendingRadioSignal) -> Iterator[PendingRadioSignal]:
         signal = pending.signal
@@ -94,41 +79,19 @@ class RadioSignalHandler:
         self,
         pending: PendingRadioSignal,
     ) -> None:
-        insert_idx = bisect_right(
-            self.pending_by_end,
-            pending.end_time,
-            lo=self.next_emit_idx,
-            key=lambda item: item.end_time,
-        )
-        self.pending_by_end.insert(insert_idx, pending)
         self._index_signal(pending)
         if not pending.rx_candidates:
             return
         self.live_pending.add(pending)
         heapq.heappush(self.start_heap, (pending.start_time, id(pending), pending))
 
-    @property
-    def next_end_time(self) -> float | None:
-        if self.next_emit_idx >= len(self.pending_by_end):
-            return None
-        return self.pending_by_end[self.next_emit_idx].end_time
-
-    @property
+    def mark_processed(self, pending: PendingRadioSignal) -> None:
+        self.live_pending.discard(pending)
+        self.processed_signals.append(pending)
+    
     def min_start_time(self) -> float | None:
         while self.start_heap and self.start_heap[0][2] not in self.live_pending:
             heapq.heappop(self.start_heap)
         if not self.start_heap:
             return None
         return self.start_heap[0][0]
-
-    def pop_ready(self, time: float) -> list[PendingRadioSignal]:
-        signals: list[PendingRadioSignal] = []
-        while (
-            self.next_emit_idx < len(self.pending_by_end)
-            and self.pending_by_end[self.next_emit_idx].end_time <= time
-        ):
-            pending = self.pending_by_end[self.next_emit_idx]
-            self.next_emit_idx += 1
-            self.live_pending.discard(pending)
-            signals.append(pending)
-        return signals
