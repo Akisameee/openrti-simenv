@@ -2,10 +2,12 @@ from dataclasses import dataclass, field
 import heapq
 import logging
 from itertools import count
+from math import isfinite
 from typing import Callable, Hashable, Optional
 
 
-EventHandle = int
+EventHandle = int | tuple[Hashable | None, str]
+EventInterval = float | Callable[[], float]
 logger = logging.getLogger(__name__)
 
 
@@ -16,7 +18,7 @@ class _ScheduledEvent:
     sequence: int
     handle: EventHandle = field(compare=False)
     callback: Callable[[], None] = field(compare=False)
-    interval: Optional[float] = field(default=None, compare=False)
+    interval: EventInterval | None = field(default=None, compare=False)
     owner: Optional[Hashable] = field(default=None, compare=False)
     cancelled: bool = field(default=False, compare=False)
 
@@ -36,21 +38,28 @@ class LogicalTimeScheduler:
         *,
         priority: int = 0,
         owner: Optional[Hashable] = None,
+        name: str | None = None,
     ) -> EventHandle:
-        return self._schedule(time, callback, priority, owner, None)
+        """Replace a pending event with the same owner and name when given a name."""
+        return self._schedule(time, callback, priority, owner, None, name)
 
     def call_every(
         self,
-        interval: float,
+        interval: EventInterval,
         callback: Callable[[], None],
         *,
         start_time: float,
         priority: int = 0,
         owner: Optional[Hashable] = None,
+        name: str | None = None,
     ) -> EventHandle:
-        if interval <= 0.0:
-            raise ValueError("interval must be positive")
-        return self._schedule(start_time, callback, priority, owner, interval)
+        """Repeat from the scheduled time, or sample a delay from the granted time.
+
+        Sample callable intervals after the callback if the event remains active.
+        """
+        if not callable(interval) and (not isfinite(interval) or interval <= 0.0):
+            raise ValueError("interval must be finite and positive")
+        return self._schedule(start_time, callback, priority, owner, interval, name)
 
     def _schedule(
         self,
@@ -58,9 +67,21 @@ class LogicalTimeScheduler:
         callback: Callable[[], None],
         priority: int,
         owner: Optional[Hashable],
-        interval: Optional[float],
+        interval: EventInterval | None,
+        name: str | None,
     ) -> EventHandle:
-        handle = next(self._handle_counter)
+        handle = next(self._handle_counter) if name is None else (owner, name)
+        previous = self._events.get(handle) if name is not None else None
+        if previous is not None:
+            if (
+                previous.time == time
+                and previous.priority == priority
+                and previous.callback == callback
+                and previous.interval == interval
+            ):
+                return handle
+            self.cancel(handle)
+
         event = _ScheduledEvent(
             time=time,
             priority=priority,
@@ -75,73 +96,80 @@ class LogicalTimeScheduler:
             self._owner_handles.setdefault(owner, set()).add(handle)
         heapq.heappush(self._heap, event)
         logger.debug(
-            "[scheduler] SCHEDULE handle=%d at=%.9f interval=%s priority=%d owner=%s callback=%s",
+            "[scheduler] SCHEDULE handle=%s at=%.9f interval=%s priority=%d owner=%s callback=%s",
             handle, time, interval, priority, owner,
             getattr(callback, "__qualname__", type(callback).__name__),
         )
         return handle
 
-    def cancel(self, handle: EventHandle) -> bool:
+    def cancel(self, handle: EventHandle | str, *, owner: Hashable | None = None) -> bool:
+        if isinstance(handle, str):
+            handle = owner, handle
         event = self._events.get(handle)
         if event is None or event.cancelled:
             return False
         event.cancelled = True
         self._finish(event)
-        logger.debug("[scheduler] CANCEL handle=%d owner=%s", handle, event.owner)
+        logger.debug("[scheduler] CANCEL handle=%s owner=%s", handle, event.owner)
         return True
 
     def cancel_owner(self, owner: Hashable) -> int:
         handles = tuple(self._owner_handles.get(owner, ()))
         return sum(self.cancel(handle) for handle in handles)
 
-    def run_due(self, time: float) -> int:
-        count_run = 0
-        self._discard_cancelled_head()
+    def run_due(self, time: float) -> None:
         while self._heap and self._heap[0].time <= time:
             event = heapq.heappop(self._heap)
             if event.cancelled:
-                self._discard_cancelled_head()
                 continue
+            scheduled_time = event.time
             try:
                 logger.debug(
-                    "[scheduler] EXECUTE handle=%d scheduled=%.9f granted=%.9f late=%.9f owner=%s callback=%s",
-                    event.handle, event.time, time, time - event.time, event.owner,
+                    "[scheduler] EXECUTE handle=%s scheduled=%.9f granted=%.9f late=%.9f owner=%s callback=%s",
+                    event.handle, scheduled_time, time, time - scheduled_time, event.owner,
                     getattr(event.callback, "__qualname__", type(event.callback).__name__),
                 )
+                if event.interval is None and isinstance(event.handle, tuple):
+                    self._finish(event)
                 event.callback()
+                if event.interval is not None and not event.cancelled:
+                    base = scheduled_time
+                    interval = event.interval
+                    if callable(interval):
+                        base = time
+                        interval = interval()
+                    next_time = base + interval
+                    if not isfinite(next_time) or next_time <= base:
+                        raise ValueError("interval must produce a finite, later time")
+                    event.time = next_time
             except Exception:
                 event.cancelled = True
                 self._finish(event)
                 logger.exception(
-                    "[scheduler] FAILED handle=%d scheduled=%.9f granted=%.9f owner=%s",
-                    event.handle, event.time, time, event.owner,
+                    "[scheduler] FAILED handle=%s scheduled=%.9f granted=%.9f owner=%s",
+                    event.handle, scheduled_time, time, event.owner,
                 )
                 raise
-            count_run += 1
             if event.interval is None or event.cancelled:
                 self._finish(event)
             else:
-                event.time += event.interval
                 event.sequence = next(self._sequence_counter)
                 heapq.heappush(self._heap, event)
                 logger.debug(
-                    "[scheduler] REPEAT handle=%d next=%.9f owner=%s",
+                    "[scheduler] REPEAT handle=%s next=%.9f owner=%s",
                     event.handle, event.time, event.owner,
                 )
-            self._discard_cancelled_head()
-        return count_run
 
     @property
     def next_time(self) -> Optional[float]:
-        self._discard_cancelled_head()
-        return self._heap[0].time if self._heap else None
-
-    def _discard_cancelled_head(self) -> None:
         while self._heap and self._heap[0].cancelled:
             heapq.heappop(self._heap)
+        return self._heap[0].time if self._heap else None
 
     def _finish(self, event: _ScheduledEvent) -> None:
-        self._events.pop(event.handle, None)
+        if self._events.get(event.handle) is not event:
+            return
+        del self._events[event.handle]
         if event.owner is None:
             return
         handles = self._owner_handles.get(event.owner)

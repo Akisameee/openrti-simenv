@@ -1,4 +1,4 @@
-from .common import FastPacket, ProtocolComponent, ProtocolContext, ReceivedFrame, ScheduledFrame
+from .common import FastPacket, ProtocolComponent, ReceivedFrame, ScheduledFrame
 from .clock import ProtocolClock
 from .manager import ProtocolManager
 from .base import BaseProtocolComponent, BaseState
@@ -18,7 +18,6 @@ from .link16 import (
 __all__ = [
     "FastPacket",
     "ProtocolComponent",
-    "ProtocolContext",
     "ProtocolClock",
     "ProtocolManager",
     "ReceivedFrame",

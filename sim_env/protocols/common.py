@@ -2,16 +2,14 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from enum import Enum
 import logging
-from typing import TYPE_CHECKING, Callable, Iterable
+from typing import TYPE_CHECKING, Iterable
 
 from ..common import ProtocolType
 from ..messages import Message
-from ..runtime.scheduler import EventHandle, LogicalTimeScheduler
-from .clock import ProtocolClock
 from .packet import FastPacket
 
 if TYPE_CHECKING:
-    from ..units import BaseUnit
+    from .manager import ProtocolManager
 
 
 logger = logging.getLogger(__name__)
@@ -38,107 +36,22 @@ class ReceivedFrame:
     payload: bytes
 
 
-class ProtocolContext:
-    def __init__(
-        self,
-        time_provider: Callable[[], float],
-        lookahead_provider: Callable[[], float],
-        scheduler: LogicalTimeScheduler,
-        unit: "BaseUnit",
-        clock: ProtocolClock,
-        message_sender: Callable[[Message, int, float], None],
-        bytes_sender: Callable[[bytes, int, float], None],
-        frame_scheduler: Callable[[ScheduledFrame], None],
-        message_deliverer: Callable[[Message, ReceivedFrame], None],
-        transmit_duration: Callable[[int, bytes], float],
-    ) -> None:
-        self._time_provider = time_provider
-        self._lookahead_provider = lookahead_provider
-        self._scheduler = scheduler
-        self.unit = unit
-        self.clock = clock
-        self._message_sender = message_sender
-        self._bytes_sender = bytes_sender
-        self._frame_scheduler = frame_scheduler
-        self._message_deliverer = message_deliverer
-        self._transmit_duration = transmit_duration
-
-    @property
-    def time(self) -> float:
-        return self._time_provider()
-
-    @property
-    def lookahead(self) -> float:
-        return self._lookahead_provider()
-
-    @property
-    def owner(self) -> int:
-        return self.unit.data.uid
-
-    def send_message(self, message: Message, txid: int, start_time: float) -> None:
-        self._message_sender(message, txid, start_time)
-
-    def send_bytes(self, payload: bytes, txid: int, start_time: float) -> None:
-        """协议内部已编码帧，经过设备的发送调度。"""
-        self._bytes_sender(payload, txid, start_time)
-
-    def schedule_frame(self, frame: ScheduledFrame) -> None:
-        """立即提交帧，实际发射时间由 frame.start_time 的 HLA 时间戳指定。"""
-        self._frame_scheduler(frame)
-
-    def transmit_duration(self, txid: int, payload: bytes) -> float:
-        return self._transmit_duration(txid, payload)
-
-    def call_at(
-        self,
-        time: float,
-        callback: Callable[[], None],
-        *,
-        priority: int = 0,
-    ) -> EventHandle:
-        return self._scheduler.call_at(
-            time,
-            callback,
-            priority=priority,
-            owner=self.owner,
-        )
-
-    def call_every(
-        self,
-        interval: float,
-        callback: Callable[[], None],
-        *,
-        start_time: float,
-        priority: int = 0,
-    ) -> EventHandle:
-        return self._scheduler.call_every(
-            interval,
-            callback,
-            start_time=start_time,
-            priority=priority,
-            owner=self.owner,
-        )
-
-    def cancel(self, handle: EventHandle) -> bool:
-        return self._scheduler.cancel(handle)
-
-    def deliver_message(self, message: Message, frame: ReceivedFrame) -> None:
-        self._message_deliverer(message, frame)
-
-
 class ProtocolComponent(ABC):
     def __init__(
         self,
-        protocol_type: ProtocolType,
-        context: ProtocolContext,
+        manager: "ProtocolManager",
         *,
         initial_state: Enum | None = None,
     ) -> None:
-        self.protocol_type = protocol_type
-        self.context = context
+        self.manager = manager
         self.txids: set[int] = set()
         self.rxids: set[int] = set()
         self._state = initial_state
+
+    @property
+    @abstractmethod
+    def protocol_type(self) -> ProtocolType:
+        raise NotImplementedError
 
     @property
     def state(self) -> Enum | None:
@@ -154,7 +67,7 @@ class ProtocolComponent(ABC):
         self._state = state
         logger.info(
             '[protocol] STATE owner=%d protocol=%s time=%.9f %s -> %s',
-            self.context.owner, self.protocol_type.name, self.context.time,
+            self.manager.owner, self.protocol_type.name, self.manager.time,
             old_state.name, state.name,
         )
         self._on_state_changed(old_state, state)
@@ -196,7 +109,7 @@ class ProtocolComponent(ABC):
     ) -> None:
         if txid not in self.txids:
             raise ValueError(f'transmitter {txid} is not assigned to {self.protocol_type.name}')
-        self.context.schedule_frame(ScheduledFrame(
+        self.manager.schedule_frame(ScheduledFrame(
             start_time=start_time,
             txid=txid,
             payload=payload,

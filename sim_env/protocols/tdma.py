@@ -1,12 +1,12 @@
 import logging
 import math
 from enum import Enum
-from typing import Annotated, Callable, Iterable
+from typing import Annotated, Iterable
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from ..common import ProtocolType
 from ..messages import Message
-from .clock import ProtocolClock
 from .common import ProtocolComponent, ReceivedFrame, ScheduledFrame
 
 
@@ -38,25 +38,19 @@ class FixedTDMASchedule(BaseModel):
 class FixedTDMAProtocolComponent(ProtocolComponent):
     """固定时隙介质访问；载荷编码继续交给被包装的协议组件。"""
 
-    def __init__(
-        self,
-        codec: ProtocolComponent,
-        schedule: FixedTDMASchedule,
-        owner: int,
-        transmit_duration: Callable[[int, bytes], float],
-        clock: ProtocolClock,
-    ) -> None:
-        super().__init__(codec.protocol_type, codec.context)
+    def __init__(self, codec: ProtocolComponent, schedule: FixedTDMASchedule) -> None:
+        super().__init__(codec.manager)
         self.codec = codec
         self.txids = codec.txids
         self.rxids = codec.rxids
         self.schedule = schedule
-        self.owner = owner
-        self.clock = clock
-        self._transmit_duration = transmit_duration
-        self._owned_slots = [i for i, uid in enumerate(schedule.slots) if uid == owner]
+        self._owned_slots = [i for i, uid in enumerate(schedule.slots) if uid == self.manager.owner]
         # 已提交发射的 RTI 结束时刻；校时不能改变这些预约。
         self._cursor: float | None = None
+
+    @property
+    def protocol_type(self) -> ProtocolType:
+        return self.codec.protocol_type
 
     @property
     def state(self) -> Enum | None:
@@ -77,7 +71,7 @@ class FixedTDMAProtocolComponent(ProtocolComponent):
     def validate(self) -> None:
         self.codec.validate()
         if self.txids and not self._owned_slots:
-            raise ValueError(f"TDMA {self.protocol_type.name}: unit {self.owner} has no slots")
+            raise ValueError(f"TDMA {self.protocol_type.name}: unit {self.manager.owner} has no slots")
 
     def validate_send(self, message: Message, txid: int) -> None:
         self.codec.validate_send(message, txid)
@@ -87,11 +81,11 @@ class FixedTDMAProtocolComponent(ProtocolComponent):
         # 已提交的未来交互不会随本地调度取消，恢复后仍须避开已预约区间。
         logger.debug(
             "[tdma] RESET owner=%d reserved_until=%s",
-            self.owner, self._cursor,
+            self.manager.owner, self._cursor,
         )
 
     def _duration(self, txid: int, payload: bytes) -> float:
-        duration = self._transmit_duration(txid, payload)
+        duration = self.manager.transmit_duration(txid, payload)
         if not math.isfinite(duration) or duration <= 0:
             raise ValueError(f"TDMA transmitter {txid} has invalid frame duration {duration}")
         if duration > self.schedule.slot_duration:
@@ -122,18 +116,18 @@ class FixedTDMAProtocolComponent(ProtocolComponent):
             raise ValueError("TDMA slot_end_time is determined by its fixed schedule")
 
     def _schedule_payload(self, payload: bytes, txid: int, start_time: float) -> None:
-        earliest = max(start_time, self.context.time + self.context.lookahead)
+        earliest = max(start_time, self.manager.time + self.manager.lookahead)
         duration = self._duration(txid, payload)
         index, transmit_start = self._find_slot(earliest, duration)
         transmit_end = transmit_start + duration
-        slot_end = self.clock.to_sim(self.schedule.slot_start(index + 1))
+        slot_end = self.manager.clock.to_sim(self.schedule.slot_start(index + 1))
         logger.debug(
             "[tdma] RESERVE owner=%d slot=%d txid=%d now=%.9f local=%.9f earliest=%.9f "
             "start=%.9f end=%.9f slot_end=%.9f bytes=%d",
-            self.owner, index, txid, self.context.time, self.clock.time, earliest,
+            self.manager.owner, index, txid, self.manager.time, self.manager.clock.time, earliest,
             transmit_start, transmit_end, slot_end, len(payload),
         )
-        self.context.schedule_frame(ScheduledFrame(
+        self.manager.schedule_frame(ScheduledFrame(
             start_time=transmit_start,
             txid=txid,
             payload=payload,
@@ -144,18 +138,19 @@ class FixedTDMAProtocolComponent(ProtocolComponent):
 
     def _find_slot(self, earliest: float, duration: float) -> tuple[int, float]:
         n_slots = len(self.schedule.slots)
-        earliest_slot = self.context.time + self.context.lookahead
+        earliest_slot = self.manager.time + self.manager.lookahead
         if self._cursor is not None:
             earliest = max(earliest, self._cursor)
+        clock = self.manager.clock
         cycle = max(
             0,
-            math.floor((self.clock.to_local(earliest) - self.schedule.epoch) / self.schedule.period),
+            math.floor((clock.to_local(earliest) - self.schedule.epoch) / self.schedule.period),
         )
         while True:
             for offset in self._owned_slots:
                 index = cycle * n_slots + offset
-                start = self.clock.to_sim(self.schedule.slot_start(index))
-                end = self.clock.to_sim(self.schedule.slot_start(index + 1))
+                start = clock.to_sim(self.schedule.slot_start(index))
+                end = clock.to_sim(self.schedule.slot_start(index + 1))
                 # 保留准备截止规则；晚到消息不能填充已经越过截止的时隙。
                 if start < earliest_slot:
                     continue

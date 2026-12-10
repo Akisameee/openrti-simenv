@@ -5,12 +5,12 @@ from typing import TYPE_CHECKING, Callable, ClassVar, Iterable
 from ..common import ProtocolType
 from ..messages import Message, MessageType
 from ..radios import RadioReceiver, RadioTransmitter
-from ..runtime.scheduler import LogicalTimeScheduler
+from ..runtime.scheduler import EventHandle, EventInterval, LogicalTimeScheduler
 from .clock import ProtocolClock
-from .common import ProtocolComponent, ProtocolContext, ReceivedFrame, ScheduledFrame
+from .common import ProtocolComponent, ReceivedFrame, ScheduledFrame
 from .base import BaseProtocolComponent
 from .link16 import Link16ProtocolComponent
-from .olsrv2.component import OLSRv2ProtocolComponent
+from .olsrv2.protocol import OLSRv2Protocol
 from .tdma import FixedTDMAProtocolComponent
 
 if TYPE_CHECKING:
@@ -19,14 +19,12 @@ if TYPE_CHECKING:
 
 
 MessageHandler = Callable[[Message, ReceivedFrame], None]
-ComponentFactory = Callable[[ProtocolType, ProtocolContext], ProtocolComponent]
 
 
 class ProtocolManager:
-    component_factories: ClassVar[dict[ProtocolType, ComponentFactory]] = {
-        ProtocolType.Base: BaseProtocolComponent,
-        ProtocolType.Link16: Link16ProtocolComponent,
-        ProtocolType.OLSRv2: OLSRv2ProtocolComponent,
+    component_factories: ClassVar[dict[ProtocolType, type[ProtocolComponent]]] = {
+        implementation.protocol_type: implementation
+        for implementation in (BaseProtocolComponent, Link16ProtocolComponent, OLSRv2Protocol)
     }
 
     def __init__(
@@ -37,7 +35,7 @@ class ProtocolManager:
     ) -> None:
         self.unit = unit
         self.scheduler = scheduler
-        self.clock = ProtocolClock(lambda: self.unit.federate.time)
+        self.clock = ProtocolClock(lambda: self.time)
         self._send_signal = send_signal
         self.components: dict[ProtocolType, ProtocolComponent] = {}
         # 实际发射机 ID 到负责编码和时序的协议组件。
@@ -47,26 +45,59 @@ class ProtocolManager:
         self._transmitters: dict[int, RadioTransmitter] = {}
         # 语义消息类型到 Unit 业务处理器。
         self._message_handlers: dict[MessageType, MessageHandler] = {}
-        self.context = ProtocolContext(
-            time_provider=lambda: self.unit.federate.time,
-            lookahead_provider=lambda: self.unit.config.lookahead,
-            scheduler=scheduler,
-            unit=unit,
-            clock=self.clock,
-            message_sender=self.send,
-            bytes_sender=self._send_bytes,
-            frame_scheduler=self._schedule_frame,
-            message_deliverer=self._deliver_message,
-            transmit_duration=self._transmit_duration,
+
+    @property
+    def owner(self) -> int:
+        return self.unit.data.uid
+
+    @property
+    def time(self) -> float:
+        return self.unit.federate.time
+
+    @property
+    def lookahead(self) -> float:
+        return self.unit.config.lookahead
+
+    def call_at(
+        self,
+        time: float,
+        callback: Callable[[], None],
+        *,
+        priority: int = 0,
+        name: str | None = None,
+    ) -> EventHandle:
+        return self.scheduler.call_at(
+            time,
+            callback,
+            priority=priority,
+            owner=self.owner,
+            name=name,
+        )
+
+    def call_every(
+        self,
+        interval: EventInterval,
+        callback: Callable[[], None],
+        *,
+        start_time: float,
+        priority: int = 0,
+        name: str | None = None,
+    ) -> EventHandle:
+        return self.scheduler.call_every(
+            interval,
+            callback,
+            start_time=start_time,
+            priority=priority,
+            owner=self.owner,
+            name=name,
         )
 
     @classmethod
-    def register_component(
-        cls,
-        protocol_type: ProtocolType,
-        factory: ComponentFactory,
-    ) -> None:
-        cls.component_factories[protocol_type] = factory
+    def register_component(cls, implementation: type[ProtocolComponent]) -> None:
+        protocol_type = implementation.protocol_type
+        if not isinstance(protocol_type, ProtocolType):
+            raise TypeError(f'{implementation.__name__} must declare a class-level protocol_type')
+        cls.component_factories[protocol_type] = implementation
 
     def bind_message(self, message_type: MessageType, handler: MessageHandler) -> None:
         if message_type in self._message_handlers:
@@ -109,7 +140,7 @@ class ProtocolManager:
     def get_state(self, protocol_type: ProtocolType) -> Enum | None:
         return self.components[protocol_type].state
 
-    def _transmit_duration(self, txid: int, payload: bytes) -> float:
+    def transmit_duration(self, txid: int, payload: bytes) -> float:
         return self._transmitters[txid].get_transmit_duration(payload)
 
     def _get_component(self, protocol_type: ProtocolType) -> ProtocolComponent:
@@ -124,12 +155,9 @@ class ProtocolManager:
                 raise ValueError('Link16 uses link16.resources instead of a generic TDMA schedule')
             if protocol_type == ProtocolType.OLSRv2 and schedule is not None:
                 raise ValueError('OLSRv2 control timing does not support generic TDMA')
-            component = factory(protocol_type, self.context)
+            component = factory(self)
             if schedule is not None:
-                component = FixedTDMAProtocolComponent(
-                    component, schedule, self.unit.data.uid, self._transmit_duration,
-                    self.clock,
-                )
+                component = FixedTDMAProtocolComponent(component, schedule)
             self.components[protocol_type] = component
         return component
 
@@ -178,7 +206,8 @@ class ProtocolManager:
             raise KeyError(f"Unknown transmitter: {txid}") from exc
         component.schedule_message(message, txid, start_time, slot_end_time)
 
-    def _send_bytes(self, payload: bytes, txid: int, start_time: float) -> None:
+    def send_bytes(self, payload: bytes, txid: int, start_time: float) -> None:
+        """协议内部已编码帧，经过设备的发送调度。"""
         self.tx_components[txid]._schedule_bytes(payload, txid, start_time)
 
     def receive(self, frame: ReceivedFrame) -> None:
@@ -205,9 +234,10 @@ class ProtocolManager:
         for txid in component.route(to_uids):
             self.send(message, txid, start_time)
 
-    def _schedule_frame(self, frame: ScheduledFrame) -> None:
-        current_time = self.context.time
-        lookahead = self.context.lookahead
+    def schedule_frame(self, frame: ScheduledFrame) -> None:
+        """立即提交帧，实际发射时间由 frame.start_time 的 HLA 时间戳指定。"""
+        current_time = self.time
+        lookahead = self.lookahead
         if frame.start_time < current_time + lookahead:
             raise ValueError(
                 f"frame start time {frame.start_time} violates lookahead at {current_time}"
@@ -232,11 +262,11 @@ class ProtocolManager:
         if frame.slot_end_time is not None:
             logging.debug(
                 "[tdma] TX owner=%d txid=%d now=%.9f start=%.9f end=%.9f slot_end=%.9f bytes=%d",
-                self.unit.data.uid, frame.txid, self.context.time, frame.start_time,
+                self.owner, frame.txid, self.time, frame.start_time,
                 frame.start_time + signal.duration, frame.slot_end_time, len(frame.payload),
             )
 
-    def _deliver_message(self, message: Message, frame: ReceivedFrame) -> None:
+    def deliver_message(self, message: Message, frame: ReceivedFrame) -> None:
         handler = self._message_handlers.get(message.message_type)
         if handler is None:
             logging.warning(

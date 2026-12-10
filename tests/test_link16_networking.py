@@ -131,8 +131,8 @@ class Link16NetworkingTests(unittest.TestCase):
         for uid in (1, 2):
             manager = harness.managers[uid]
             self.assertIs(manager.get_state(ProtocolType.Link16), Link16State.ACTIVE)
-            self.assertIs(manager.context.clock, manager.clock)
-            self.assertEqual(manager.clock.time, manager.context.time)
+            self.assertIs(harness.component(uid).manager, manager)
+            self.assertEqual(manager.clock.time, manager.time)
             self.assertIn(3 - uid, harness.component(uid).participants)
         types = [Link16Codec.decode_message(signal.payload)[0] for _, signal, _ in harness.sent]
         self.assertEqual(types.count(J00InitialEntry), 1)

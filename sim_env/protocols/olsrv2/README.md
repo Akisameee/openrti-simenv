@@ -139,13 +139,15 @@ uv run python -m unittest discover -s tests -p 'test_olsrv2_*.py'
 
 ## 控制面运行
 
-`ProtocolType.OLSRv2 = 5`。`unit_datas[].network_interfaces` 保存本机静态 IPv4 接口：name、txid、rxid、addresses、source_address、mac、mtu。接口用 `NetworkInterface(HLAFixedRecord)` 表示，作为 UnitData 的 HLA 数组属性发布。`unit_datas[].olsrv2` 仅保存 originator、HELLO/TC、度量及抖动等协议参数；这些参数不通过 HLA 发布，由 UnitFederate 创建所属 Unit 时从本机初始化配置装入。TeamConfig 不再持有 OLSRv2 节点表。组件仅读取本机接口，邻居身份从收到的 IP 和控制消息学习，不能从远端 UnitData 获取。地址由场景生成器写入，运行中固定，无自动分配或地址变更。可以通过 `manager.components[ProtocolType.OLSRv2]` 的 `topology` 查询信息库，通过 `router` 查询路由。
+`ProtocolType.OLSRv2 = 5`。`team_configs[team].olsrv2_config` 保存本队共享的 HELLO/TC、度量和抖动等参数，配置为 `{}` 时使用默认值。各节点的静态 IPv4 接口保存在 `unit_datas[].network_interfaces` 中，通过 UnitData 的 HLA 数组属性发布。协议启动时把本机网口中数值最小的源 IPv4 地址选为固定的 `originator`，从收到的 IP 和控制消息学习邻居身份。
 
-控制承载使用 Ether/IPv4/UDP：224.0.0.109、UDP 269、MAC 01:00:5e:00:00:6d、外层 TTL=1。这是项目的无线承载选择，不是 OLSRv2 要求以太网链路。所有头、填充和 FCS 计入无线发送字节。控制流量不需要 ARP；TC 经 MPR 转发时重新封装本跳 IP，消息内 originator 和序号保持不变。
+可以通过 `manager.components[ProtocolType.OLSRv2]` 的 `topology` 查询信息库，通过 `router` 查询路由。
+
+控制承载使用 Ether/IPv4/UDP。组播地址由 `olsrv2_config.control_ip` 设置，默认是 `224.0.0.109`，对应的 MAC 为 `01:00:5e:00:00:6d`。`olsrv2_config.control_port` 固定为标准 UDP 端口 269，外层 TTL 为 1。所有头、填充和 FCS 计入无线发送字节。TC 经 MPR 转发时重新封装本跳 IP，消息内 originator 和序号保持不变。
 
 组件启动后按接口发送 HELLO；邻域/MPR 内容变化可触发提前通告，单纯有效期续期不触发。TC 在有通告需求时发送；重复处理和转发抑制由核心负责。每个实例使用稳定的节点/接口随机流，不同节点初始相位不同，网络时钟 offset 不改变控制有效期。reset 取消尚未执行事件，保留序号及已提交无线预约；未来 HLA 发送无法通过 reset 撤销。
 
-本机控制帧按发射时长串行预约，不额外停在 start−lookahead。待转发 jitter 工作最多保留 64 批，最大额外发送延迟默认 0.5 s；超限记录丢弃，不延长协议保持时间。它不等价于 CSMA，远端碰撞仍由物理信道决定。当前拒绝 OLSRv2 的通用 TDMA 配置。
+同一批控制消息按网口和 MTU 打包后，立即提交带发射时间戳的 HLA 交互。转发 TC 的目标时间包含随机抖动。发射机按提交顺序串行预约，超过最早合法发送时间的额外等待默认最多为 0.5 s。远端碰撞由物理信道决定。当前拒绝 OLSRv2 的通用 TDMA 配置。
 
 ```bash
 uv run python run.py --config resources/init_envs/offline_41_41.json

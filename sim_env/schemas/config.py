@@ -15,6 +15,7 @@ from sim_env.radios import *
 from sim_env.radios import FrequencyBand, FrequencyRange
 from sim_env.protocols.tdma import FixedTDMASchedule
 from sim_env.protocols.link16.config import Link16NetworkConfig
+from sim_env.protocols.olsrv2.config import OLSRv2Config
 
 FREQ_RANGES = [
     FrequencyRange(
@@ -38,6 +39,7 @@ NETWORKING_FREQ_BANDS = {
 
 class TeamConfig(BaseModel):
     link16: Link16NetworkConfig | None = Field(None, description="Link16 固定网络资源计划")
+    olsrv2_config: OLSRv2Config | None = Field(None, description="本队 OLSRv2 协议参数")
     tdma: Dict[ProtocolType, FixedTDMASchedule] = Field(
         default_factory=dict, description="各协议的固定 TDMA 时间表，未配置时不启用"
     )
@@ -184,20 +186,18 @@ class SimulationConfig(BaseModel):
         for unit in self.unit_datas:
             uid = unit.uid
             interfaces = unit.network_interfaces
-            node = unit.olsrv2
             has_olsrv2_radios = any(radio.host_uid == uid for radio in (
                 *self.radio_transmitters, *self.radio_receivers)
                 if radio.protocol_type == ProtocolType.OLSRv2)
-            if has_olsrv2_radios or node is not None:
-                if node is None or not interfaces or not has_olsrv2_radios:
-                    raise ValueError(f'OLSRv2 node {uid} requires local parameters and interfaces')
-            if not interfaces and node is None:
+            if has_olsrv2_radios:
+                team_config = self.team_configs.get(unit.team)
+                if team_config is None or team_config.olsrv2_config is None or not interfaces:
+                    raise ValueError(f'OLSRv2 node {uid} requires team protocol parameters and local interfaces')
+            if not interfaces:
                 continue
             if sum(data.uid == uid for data in self.unit_datas) != 1:
                 raise ValueError(f'network node {uid} must identify exactly one unit')
             owned = {address for interface in interfaces for address in interface.addresses}
-            if node is not None:
-                owned.add(str(node.originator))
             if addresses.intersection(owned):
                 raise ValueError('network addresses must be unique across nodes and teams')
             addresses.update(owned)
@@ -207,7 +207,7 @@ class SimulationConfig(BaseModel):
                         or tx.protocol_type != rx.protocol_type
                         or interface.txid not in unit.txids or interface.rxid not in unit.rxids):
                     raise ValueError(f'network node {uid} has invalid local TX/RX bindings')
-                if node is not None and tx.protocol_type != ProtocolType.OLSRv2:
+                if has_olsrv2_radios and tx.protocol_type != ProtocolType.OLSRv2:
                     raise ValueError(f'OLSRv2 node {uid} requires OLSRv2 interface radios')
                 if tx.freq_band.bandwidth <= 0 or rx.freq_band.bandwidth <= 0:
                     raise ValueError(f'network node {uid} requires nonempty TX/RX frequency bands')
@@ -216,7 +216,7 @@ class SimulationConfig(BaseModel):
                 if interface.mac in macs:
                     raise ValueError('network interface MACs must be unique')
                 macs.add(interface.mac)
-                if node is not None:
+                if has_olsrv2_radios:
                     if interface.txid in bound_txids or interface.rxid in bound_rxids:
                         raise ValueError('OLSRv2 radio bindings must be unique')
                     bound_txids.add(interface.txid)

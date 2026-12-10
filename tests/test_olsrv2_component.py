@@ -9,12 +9,11 @@ from zlib import crc32
 from scapy.layers.inet import IP, UDP
 from scapy.layers.l2 import Ether
 
-from sim_env.common import ProtocolType
-from sim_env.protocols.clock import ProtocolClock
-from sim_env.protocols.common import ProtocolContext, ReceivedFrame
+from sim_env.protocols.common import ReceivedFrame
+from sim_env.protocols.manager import ProtocolManager
 from sim_env.protocols.olsrv2.codec import OLSRv2Codec
-from sim_env.protocols.olsrv2.component import OLSRv2ProtocolComponent
-from sim_env.protocols.olsrv2.config import OLSRv2NodeConfig
+from sim_env.protocols.olsrv2.protocol import OLSRv2Protocol
+from sim_env.protocols.olsrv2.config import OLSRv2Config
 from sim_env.protocols.olsrv2.message import ControlFrame, ManetMessage, ManetPacket, TLV, TLVBlock
 from sim_env.units import NetworkInterface
 from sim_env.protocols.olsrv2.topology import Topology
@@ -22,7 +21,7 @@ from sim_env.runtime.scheduler import LogicalTimeScheduler
 
 
 def node_config(uid, **overrides):
-    return dict(olsrv2=dict(originator=f'10.0.0.{uid}', **overrides),
+    return dict(olsrv2_config=overrides,
         network_interfaces=[dict(name='radio', txid=uid, rxid=uid,
             addresses=[f'10.0.0.{uid}'], source_address=f'10.0.0.{uid}',
             mac=f'02:00:00:00:00:{uid:02x}')])
@@ -37,21 +36,22 @@ class ComponentHarness:
         self.lookahead = .01
         node = node or node_config(uid)
         interfaces = [NetworkInterface(**i) for i in node['network_interfaces']]
-        self.unit = SimpleNamespace(alive=True, data=SimpleNamespace(uid=uid,
-            network_interfaces=interfaces, olsrv2=OLSRv2NodeConfig(**node['olsrv2'])))
-        self.context = ProtocolContext(
-            time_provider=lambda: self.time, lookahead_provider=lambda: self.lookahead,
-            scheduler=self.scheduler, unit=self.unit, clock=ProtocolClock(lambda: self.time),
-            message_sender=lambda *args: self.fail_application(),
-            bytes_sender=lambda *args: self.fail_application(),
-            frame_scheduler=self.frames.append, message_deliverer=lambda *args: self.fail_application(),
-            transmit_duration=lambda txid, payload: self.duration,
+        self.unit = SimpleNamespace(
+            alive=True,
+            federate=self,
+            config=self,
+            data=SimpleNamespace(uid=uid, network_interfaces=interfaces),
+            team_config=SimpleNamespace(olsrv2_config=OLSRv2Config(**node['olsrv2_config'])),
         )
-        self.component = OLSRv2ProtocolComponent(ProtocolType.OLSRv2, self.context)
+        self.manager = ProtocolManager(self.unit, self.scheduler, self.fail_application)
+        self.manager.send = self.manager.send_bytes = self.manager.deliver_message = self.fail_application
+        self.manager.schedule_frame = self.frames.append
+        self.manager.transmit_duration = lambda txid, payload: self.duration
+        self.component = OLSRv2Protocol(self.manager)
         self.component.txids.update(i.txid for i in interfaces)
         self.component.rxids.update(i.rxid for i in interfaces)
 
-    def fail_application(self):
+    def fail_application(self, *args):
         raise AssertionError('control plane must not use application messaging')
 
     def advance(self, until):
@@ -83,6 +83,9 @@ class ComponentTests(unittest.TestCase):
             ManetPacket(messages=[message]),
             source_ip=source_ip,
             source_mac='02:00:00:00:00:02',
+            destination_ip=OLSRv2Config().control_ip,
+            destination_mac='01:00:5e:00:00:6d',
+            control_port=269,
         )
         return self.codec.encode_frame(frame)
 
@@ -114,7 +117,7 @@ class ComponentTests(unittest.TestCase):
 
     def test_reproducible_jitter_and_network_clock_offset_independence(self):
         a, b, c = ComponentHarness(), ComponentHarness(), ComponentHarness(2)
-        b.context.clock.set_time(10000)
+        b.manager.clock.set_time(10000)
         for h in (a, b, c):
             h.component.start()
             h.advance(8)
@@ -221,6 +224,9 @@ class ComponentTests(unittest.TestCase):
                         ManetPacket(messages=[hello]),
                         source_ip='10.0.0.2',
                         source_mac='02:00:00:00:00:02',
+                        destination_ip=h.component.control_ip,
+                        destination_mac=h.component.control_mac,
+                        control_port=h.component.control_port,
                     )
                     frame[layer].setfieldval(field, value)
                     body = bytes(frame).ljust(60, b'\0')
@@ -252,8 +258,7 @@ class ComponentTests(unittest.TestCase):
                                               max_send_delay=.5))
         h.duration = 3
         submitted = []
-        h.context._frame_scheduler = lambda frame: (h.frames.append(frame),
-                                                    submitted.append((h.time, frame)))
+        h.manager.schedule_frame = lambda frame: (h.frames.append(frame), submitted.append((h.time, frame)))
         h.component.start()
         h.advance(0)
         committed = h.frames[0]
@@ -311,7 +316,6 @@ class ComponentTests(unittest.TestCase):
         rxid = h.component.interfaces['radio'].rxid
         h.receive(payload, rxid=rxid)
         h.receive(payload, rxid=rxid)
-        h.advance(h.time + .75)
         forwarded = []
         for frame in h.frames[mark:]:
             transport = self.codec.decode_frame(frame.payload)

@@ -1,5 +1,6 @@
 """Static IPv4 control-plane deployment configuration."""
 from ipaddress import IPv4Address
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -19,8 +20,9 @@ def _usable(address: IPv4Address) -> IPv4Address:
     return address
 
 
-class OLSRv2NodeConfig(BaseModel):
-    originator: IPv4Address
+class OLSRv2Config(BaseModel):
+    control_ip: IPv4Address = IPv4Address('224.0.0.109')
+    control_port: Literal[269] = 269
     metric_type: int = Field(0, ge=0, le=255, strict=True)
     default_in_metric: int = Field(1, ge=1, le=16776960, strict=True)
     will_flooding: int = Field(7, ge=0, le=15, strict=True)
@@ -39,8 +41,9 @@ class OLSRv2NodeConfig(BaseModel):
     model_config = ConfigDict(extra='forbid')
 
     @model_validator(mode='after')
-    def validate_node(self) -> 'OLSRv2NodeConfig':
-        _usable(self.originator)
+    def validate_parameters(self) -> 'OLSRv2Config':
+        if not self.control_ip.is_multicast:
+            raise ValueError('OLSRv2 control_ip must be an IPv4 multicast address')
         hello, tc = self.hello_parameters, self.tc_parameters
         if self.hp_jitter > min(hello.hello_interval / 4, hello.hello_min_interval):
             raise ValueError('HP jitter exceeds HELLO interval/4 or minimum interval')

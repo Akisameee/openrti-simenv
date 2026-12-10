@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 from pydantic import ValidationError
 
 from sim_env.common import ProtocolType, Team
-from sim_env.protocols.olsrv2.config import OLSRv2NodeConfig
+from sim_env.protocols.olsrv2.config import OLSRv2Config
 from sim_env.schemas.config import SimulationConfig, TeamConfig
 from sim_env.radios import FrequencyBand
 from sim_env.units import NetworkInterface, UnitData
@@ -24,19 +24,22 @@ def interface_config(**changes):
 def unit_data(**changes):
     return UnitData(**(dict(uid=1, team=Team.Red, pose=dict(lon=0, lat=0, alt=0),
         protocol_type=ProtocolType.OLSRv2, txids=[10], rxids=[20],
-        network_interfaces=[interface_config()], olsrv2=dict(originator='10.0.0.1')) | changes))
+        network_interfaces=[interface_config()]) | changes))
 
 
 class OLSRv2ConfigTests(unittest.TestCase):
     def test_defaults_and_json_roundtrip(self):
         unit = unit_data()
+        team = TeamConfig(olsrv2_config={})
         self.assertEqual(unit.network_interfaces[0].mtu, 1500)
-        self.assertEqual(unit.olsrv2.hello_parameters.hello_interval, 2)
-        self.assertEqual(unit.olsrv2.tc_parameters.interval, 5)
+        self.assertEqual(str(team.olsrv2_config.control_ip), '224.0.0.109')
+        self.assertEqual(team.olsrv2_config.control_port, 269)
+        self.assertEqual(team.olsrv2_config.hello_parameters.hello_interval, 2)
+        self.assertEqual(team.olsrv2_config.tc_parameters.interval, 5)
         self.assertEqual(UnitData.model_validate_json(unit.model_dump_json()), unit)
-        self.assertNotIn('olsrv2', UnitData.__hla_attr_metas__)
-        self.assertNotIn('olsrv2', TeamConfig.model_fields)
-        self.assertNotIn('interfaces', OLSRv2NodeConfig.model_fields)
+        self.assertEqual(TeamConfig.model_validate_json(team.model_dump_json()), team)
+        self.assertNotIn('olsrv2', UnitData.model_fields)
+        self.assertNotIn('interfaces', OLSRv2Config.model_fields)
 
     def test_interface_hla_roundtrip_and_empty_array(self):
         unit = unit_data()
@@ -61,23 +64,22 @@ class OLSRv2ConfigTests(unittest.TestCase):
         self.assertEqual(fields, [(name, meta.data_type.__name__)
                                   for name, meta in NetworkInterface.__hla_attr_metas__.items()])
 
-    def test_owned_unit_gets_local_parameters_after_hla_discovery(self):
+    def test_owned_unit_uses_interfaces_from_hla_discovery(self):
         from sim_env.unit_federate import UnitFederate
 
-        configured = unit_data(olsrv2=dict(originator='10.0.0.1', will_routing=15))
+        configured = unit_data()
         reflected = UnitData.model_construct_fast(**configured.model_dump_hla())
         self.assertNotIn('olsrv2', reflected.__dict__)
         federate = SimpleNamespace(
             manages=lambda data: True, aquire_attr_ownership=lambda *args: None,
-            config=SimpleNamespace(unit_datas=[configured]), units={},
+            units={},
             radio_transmitters=SimpleNamespace(get_host_radios=lambda uid: []),
             radio_receivers=SimpleNamespace(get_host_radios=lambda uid: []),
             _try_schedule_unit=lambda unit: None,
         )
         with patch('sim_env.unit_federate.BaseUnit.from_data') as create:
             UnitFederate.after_unit_add(federate, reflected)
-            self.assertIs(reflected.olsrv2, configured.olsrv2)
-            self.assertEqual(reflected.olsrv2.will_routing, 15)
+            self.assertEqual(reflected.network_interfaces, configured.network_interfaces)
             create.assert_called_once_with(federate, reflected)
 
     def test_invalid_interface_and_timing(self):
@@ -92,10 +94,11 @@ class OLSRv2ConfigTests(unittest.TestCase):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 SimulationConfig.validate_network_interfaces(SimpleNamespace(unit_datas=[unit]))
         for changes in ({'hp_jitter': .6}, {'tp_jitter': 2}, {'ht_jitter': -1},
-                        {'forward_jitter': float('inf')}, {'originator': '127.0.0.1'},
+                        {'forward_jitter': float('inf')}, {'control_ip': '10.0.0.1'},
+                        {'control_port': 270},
                         {'default_in_metric': 0}, {'will_routing': 16}):
             with self.subTest(changes=changes), self.assertRaises(ValidationError):
-                OLSRv2NodeConfig(**(dict(originator='10.0.0.1') | changes))
+                OLSRv2Config(**changes)
 
     def test_normalization_and_interface_uniqueness(self):
         unit = unit_data(network_interfaces=[interface_config(mac='02:AA:BB:00:00:01')])
@@ -121,7 +124,7 @@ class OLSRv2ConfigTests(unittest.TestCase):
             protocol_type=ProtocolType.OLSRv2, freq_band=FrequencyBand(freq_min=1, freq_max=2))
         return SimpleNamespace(
             unit_datas=[unit_data()], radio_transmitters=[radio(10)],
-            radio_receivers=[radio(20)], team_configs={Team.Red: TeamConfig()},
+            radio_receivers=[radio(20)], team_configs={Team.Red: TeamConfig(olsrv2_config={})},
         )
 
     def test_scene_bindings_and_coverage(self):
@@ -144,17 +147,14 @@ class OLSRv2ConfigTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             TeamConfig(tdma={ProtocolType.OLSRv2: dict(epoch=1, slot_duration=.125, slots=[1])})
 
-    def test_cross_node_addresses_macs_and_originators(self):
+    def test_cross_node_addresses_and_macs(self):
         second = unit_data(uid=2, txids=[30], rxids=[40],
             network_interfaces=[interface_config(txid=30, rxid=40,
-                addresses=['10.0.2.1'], source_address='10.0.2.1', mac='02:00:00:00:02:01')],
-            olsrv2=dict(originator='10.0.2.1'))
-        for conflict in ('originator', 'address', 'mac'):
+                addresses=['10.0.2.1'], source_address='10.0.2.1', mac='02:00:00:00:02:01')])
+        for conflict in ('address', 'mac'):
             scene = self.scene()
             other = second.model_copy(deep=True)
-            if conflict == 'originator':
-                other.olsrv2 = OLSRv2NodeConfig(originator='10.0.0.2')
-            elif conflict == 'address':
+            if conflict == 'address':
                 other.network_interfaces[0].addresses = ['10.0.0.1']
                 other.network_interfaces[0].source_address = '10.0.0.1'
             else:
@@ -167,12 +167,15 @@ class OLSRv2ConfigTests(unittest.TestCase):
             with self.subTest(conflict=conflict), self.assertRaises(ValueError):
                 SimulationConfig.validate_protocol_resources(scene)
 
-    def test_missing_local_config_or_interfaces(self):
-        for field, value in (('olsrv2', None), ('network_interfaces', [])):
-            scene = self.scene()
-            setattr(scene.unit_datas[0], field, value)
-            with self.subTest(field=field), self.assertRaises(ValueError):
-                SimulationConfig.validate_protocol_resources(scene)
+    def test_missing_team_config_or_local_interfaces(self):
+        scene = self.scene()
+        scene.team_configs[Team.Red].olsrv2_config = None
+        with self.assertRaises(ValueError):
+            SimulationConfig.validate_protocol_resources(scene)
+        scene = self.scene()
+        scene.unit_datas[0].network_interfaces = []
+        with self.assertRaises(ValueError):
+            SimulationConfig.validate_protocol_resources(scene)
 
     def test_duplicate_radio_identity(self):
         scene = self.scene()
@@ -199,10 +202,9 @@ class OLSRv2ConfigTests(unittest.TestCase):
             SimulationConfig.validate_protocol_resources(scene)
 
     def test_zero_jitter_remains_valid_with_positive_intervals(self):
-        node = OLSRv2NodeConfig(originator='10.0.0.1', hp_jitter=0, ht_jitter=0,
-                                tp_jitter=0, tt_jitter=0, forward_jitter=0)
-        self.assertGreater(node.hello_parameters.hello_interval, 0)
-        self.assertGreater(node.tc_parameters.interval, 0)
+        config = OLSRv2Config(hp_jitter=0, ht_jitter=0, tp_jitter=0, tt_jitter=0, forward_jitter=0)
+        self.assertGreater(config.hello_parameters.hello_interval, 0)
+        self.assertGreater(config.tc_parameters.interval, 0)
 
     def test_offline_scene_has_82_local_address_configs(self):
         path = Path(__file__).resolve().parents[1] / 'resources/init_envs/offline_41_41.json'
@@ -210,7 +212,8 @@ class OLSRv2ConfigTests(unittest.TestCase):
         self.assertEqual(len(scene.unit_datas), 82)
         self.assertEqual(sum(u.team == Team.Red for u in scene.unit_datas), 41)
         self.assertEqual(sum(u.team == Team.Blue for u in scene.unit_datas), 41)
-        self.assertTrue(all(u.protocol_type == ProtocolType.OLSRv2 and u.olsrv2 is not None
+        self.assertTrue(all(u.protocol_type == ProtocolType.OLSRv2
                             and len(u.network_interfaces) == 1 for u in scene.unit_datas))
         raw = json.loads(path.read_text())
-        self.assertTrue(all('olsrv2' not in team for team in raw['team_configs'].values()))
+        self.assertTrue(all('olsrv2_config' in team for team in raw['team_configs'].values()))
+        self.assertTrue(all('olsrv2' not in unit for unit in raw['unit_datas']))

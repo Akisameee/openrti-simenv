@@ -20,11 +20,6 @@ from scapy.layers.l2 import Ether
 from scapy.packet import Packet, Raw, bind_layers
 
 
-CONTROL_IP = '224.0.0.109'
-CONTROL_MAC = '01:00:5e:00:00:6d'
-CONTROL_PORT = 269
-
-
 class MessageTLV(IntEnum):
     INTERVAL_TIME = 0
     VALIDITY_TIME = 1
@@ -293,13 +288,16 @@ class ControlFrame(Ether):
         *,
         source_mac: str,
         source_ip: str | IPv4Address,
+        destination_mac: str,
+        destination_ip: IPv4Address,
+        control_port: int,
     ) -> 'ControlFrame':
         return (
-            cls(src=source_mac, dst=CONTROL_MAC, type=0x0800) /
-            IP(src=str(source_ip), dst=CONTROL_IP, ttl=1, flags='DF') /
-            UDP(sport=CONTROL_PORT, dport=CONTROL_PORT) /
+            cls(src=source_mac, dst=destination_mac, type=0x0800) /
+            IP(src=str(source_ip), dst=str(destination_ip), ttl=1, flags='DF') /
+            UDP(sport=control_port, dport=control_port) /
             packet
         )
 
 
-bind_layers(UDP, ManetPacket, dport=CONTROL_PORT)
+bind_layers(UDP, ManetPacket, dport=269)

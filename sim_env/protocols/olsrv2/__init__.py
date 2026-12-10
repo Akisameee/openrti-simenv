@@ -3,8 +3,8 @@ from .common import InterfaceParameters, LinkStatus
 from .message import ControlFrame, HelloMessage, TCMessage
 from .topology import TCParameters, Topology
 from .router import OLSRv2Router
-from .component import OLSRv2ProtocolComponent
-from .config import OLSRv2NodeConfig
+from .protocol import OLSRv2Protocol
+from .config import OLSRv2Config
 
 __all__ = [
     'OLSRv2Router',
@@ -15,6 +15,6 @@ __all__ = [
     'TCMessage',
     'InterfaceParameters',
     'LinkStatus',
-    'OLSRv2ProtocolComponent',
-    'OLSRv2NodeConfig'
+    'OLSRv2Protocol',
+    'OLSRv2Config'
 ]

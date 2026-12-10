@@ -51,10 +51,6 @@ class UnitState(NamedEnumMixin, HLAIntEnumDataType):
     Executing = 3
     Destroyed = 4
 
-# Protocol imports depend on the unit enums above.
-from ..protocols.olsrv2.config import OLSRv2NodeConfig
-
-
 RadioIds = HLAvariableArray[HLAinteger32BE]
 
 class UnitData(HLAObject, meta_field=HLAObjectClassAnnotation()):
@@ -113,7 +109,6 @@ class UnitData(HLAObject, meta_field=HLAObjectClassAnnotation()):
         order="Receive",
         semantics="本机静态 IPv4 网络接口"
     )] = Field(default_factory=list)
-    olsrv2: Optional[OLSRv2NodeConfig] = Field(None, description="本机 OLSRv2 协议参数，不通过 HLA 发布")
     model_config: ConfigDict = ConfigDict(arbitrary_types_allowed=True)
 
 

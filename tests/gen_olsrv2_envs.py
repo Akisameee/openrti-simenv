@@ -31,8 +31,10 @@ def make_scene(template: dict) -> dict:
         team_units = [unit for unit in scene["unit_datas"] if unit["team"] == team]
         if not team_units:
             continue
-        band = deepcopy(template["team_configs"][team]["networking_freq_band"])
+        team_config = template["team_configs"][team]
+        band = deepcopy(team_config["networking_freq_band"])
         scene["team_configs"][team] = {
+            "olsrv2_config": deepcopy(team_config.get("olsrv2_config") or {}),
             "networking_freq_band": band,
             "freq_ranges": [{
                 "name": f"OLSRV2_{team.upper()}",
@@ -47,7 +49,6 @@ def make_scene(template: dict) -> dict:
             unit.update(type="Base", state="Idle", protocol_type=PROTOCOL,
                         txids=[uid], rxids=[uid], target=deepcopy(unit["pose"]))
             address = f"10.{team_index}.0.{index}"
-            unit["olsrv2"] = {"originator": address}
             unit["network_interfaces"] = [{
                 "name": "radio0",
                 "txid": uid,

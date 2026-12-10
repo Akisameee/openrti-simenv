@@ -11,6 +11,7 @@
     "speed_limit": null,
     "team_configs": {
         "Red": {
+            "olsrv2_config": {},
             "networking_freq_band": {
                 "freq_min": 29650000,
                 "freq_max": 29750000
@@ -27,6 +28,7 @@
             ]
         },
         "Blue": {
+            "olsrv2_config": {},
             "networking_freq_band": {
                 "freq_min": 29800000,
                 "freq_max": 29900000
@@ -73,9 +75,6 @@
             "rxids": [
                 0
             ],
-            "olsrv2": {
-                "originator": "10.1.0.1"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -119,9 +118,6 @@
             "rxids": [
                 1
             ],
-            "olsrv2": {
-                "originator": "10.1.0.2"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -165,9 +161,6 @@
             "rxids": [
                 2
             ],
-            "olsrv2": {
-                "originator": "10.1.0.3"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -211,9 +204,6 @@
             "rxids": [
                 3
             ],
-            "olsrv2": {
-                "originator": "10.1.0.4"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -257,9 +247,6 @@
             "rxids": [
                 4
             ],
-            "olsrv2": {
-                "originator": "10.1.0.5"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -303,9 +290,6 @@
             "rxids": [
                 5
             ],
-            "olsrv2": {
-                "originator": "10.1.0.6"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -349,9 +333,6 @@
             "rxids": [
                 6
             ],
-            "olsrv2": {
-                "originator": "10.1.0.7"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -395,9 +376,6 @@
             "rxids": [
                 7
             ],
-            "olsrv2": {
-                "originator": "10.1.0.8"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -441,9 +419,6 @@
             "rxids": [
                 8
             ],
-            "olsrv2": {
-                "originator": "10.1.0.9"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -487,9 +462,6 @@
             "rxids": [
                 9
             ],
-            "olsrv2": {
-                "originator": "10.1.0.10"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -533,9 +505,6 @@
             "rxids": [
                 10
             ],
-            "olsrv2": {
-                "originator": "10.1.0.11"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -579,9 +548,6 @@
             "rxids": [
                 11
             ],
-            "olsrv2": {
-                "originator": "10.1.0.12"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -625,9 +591,6 @@
             "rxids": [
                 12
             ],
-            "olsrv2": {
-                "originator": "10.1.0.13"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -671,9 +634,6 @@
             "rxids": [
                 13
             ],
-            "olsrv2": {
-                "originator": "10.1.0.14"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -717,9 +677,6 @@
             "rxids": [
                 14
             ],
-            "olsrv2": {
-                "originator": "10.1.0.15"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -763,9 +720,6 @@
             "rxids": [
                 15
             ],
-            "olsrv2": {
-                "originator": "10.1.0.16"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -809,9 +763,6 @@
             "rxids": [
                 16
             ],
-            "olsrv2": {
-                "originator": "10.1.0.17"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -855,9 +806,6 @@
             "rxids": [
                 17
             ],
-            "olsrv2": {
-                "originator": "10.1.0.18"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -901,9 +849,6 @@
             "rxids": [
                 18
             ],
-            "olsrv2": {
-                "originator": "10.1.0.19"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -947,9 +892,6 @@
             "rxids": [
                 19
             ],
-            "olsrv2": {
-                "originator": "10.1.0.20"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -993,9 +935,6 @@
             "rxids": [
                 20
             ],
-            "olsrv2": {
-                "originator": "10.1.0.21"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -1039,9 +978,6 @@
             "rxids": [
                 21
             ],
-            "olsrv2": {
-                "originator": "10.1.0.22"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -1085,9 +1021,6 @@
             "rxids": [
                 22
             ],
-            "olsrv2": {
-                "originator": "10.1.0.23"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -1131,9 +1064,6 @@
             "rxids": [
                 23
             ],
-            "olsrv2": {
-                "originator": "10.1.0.24"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -1177,9 +1107,6 @@
             "rxids": [
                 24
             ],
-            "olsrv2": {
-                "originator": "10.1.0.25"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -1223,9 +1150,6 @@
             "rxids": [
                 25
             ],
-            "olsrv2": {
-                "originator": "10.1.0.26"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -1269,9 +1193,6 @@
             "rxids": [
                 26
             ],
-            "olsrv2": {
-                "originator": "10.1.0.27"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -1315,9 +1236,6 @@
             "rxids": [
                 27
             ],
-            "olsrv2": {
-                "originator": "10.1.0.28"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -1361,9 +1279,6 @@
             "rxids": [
                 28
             ],
-            "olsrv2": {
-                "originator": "10.1.0.29"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -1407,9 +1322,6 @@
             "rxids": [
                 29
             ],
-            "olsrv2": {
-                "originator": "10.1.0.30"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -1453,9 +1365,6 @@
             "rxids": [
                 30
             ],
-            "olsrv2": {
-                "originator": "10.1.0.31"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -1499,9 +1408,6 @@
             "rxids": [
                 31
             ],
-            "olsrv2": {
-                "originator": "10.1.0.32"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -1545,9 +1451,6 @@
             "rxids": [
                 32
             ],
-            "olsrv2": {
-                "originator": "10.1.0.33"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -1591,9 +1494,6 @@
             "rxids": [
                 33
             ],
-            "olsrv2": {
-                "originator": "10.1.0.34"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -1637,9 +1537,6 @@
             "rxids": [
                 34
             ],
-            "olsrv2": {
-                "originator": "10.1.0.35"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -1683,9 +1580,6 @@
             "rxids": [
                 35
             ],
-            "olsrv2": {
-                "originator": "10.1.0.36"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -1729,9 +1623,6 @@
             "rxids": [
                 36
             ],
-            "olsrv2": {
-                "originator": "10.1.0.37"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -1775,9 +1666,6 @@
             "rxids": [
                 37
             ],
-            "olsrv2": {
-                "originator": "10.1.0.38"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -1821,9 +1709,6 @@
             "rxids": [
                 38
             ],
-            "olsrv2": {
-                "originator": "10.1.0.39"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -1867,9 +1752,6 @@
             "rxids": [
                 39
             ],
-            "olsrv2": {
-                "originator": "10.1.0.40"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -1913,9 +1795,6 @@
             "rxids": [
                 40
             ],
-            "olsrv2": {
-                "originator": "10.1.0.41"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -1959,9 +1838,6 @@
             "rxids": [
                 41
             ],
-            "olsrv2": {
-                "originator": "10.2.0.1"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -2005,9 +1881,6 @@
             "rxids": [
                 42
             ],
-            "olsrv2": {
-                "originator": "10.2.0.2"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -2051,9 +1924,6 @@
             "rxids": [
                 43
             ],
-            "olsrv2": {
-                "originator": "10.2.0.3"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -2097,9 +1967,6 @@
             "rxids": [
                 44
             ],
-            "olsrv2": {
-                "originator": "10.2.0.4"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -2143,9 +2010,6 @@
             "rxids": [
                 45
             ],
-            "olsrv2": {
-                "originator": "10.2.0.5"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -2189,9 +2053,6 @@
             "rxids": [
                 46
             ],
-            "olsrv2": {
-                "originator": "10.2.0.6"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -2235,9 +2096,6 @@
             "rxids": [
                 47
             ],
-            "olsrv2": {
-                "originator": "10.2.0.7"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -2281,9 +2139,6 @@
             "rxids": [
                 48
             ],
-            "olsrv2": {
-                "originator": "10.2.0.8"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -2327,9 +2182,6 @@
             "rxids": [
                 49
             ],
-            "olsrv2": {
-                "originator": "10.2.0.9"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -2373,9 +2225,6 @@
             "rxids": [
                 50
             ],
-            "olsrv2": {
-                "originator": "10.2.0.10"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -2419,9 +2268,6 @@
             "rxids": [
                 51
             ],
-            "olsrv2": {
-                "originator": "10.2.0.11"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -2465,9 +2311,6 @@
             "rxids": [
                 52
             ],
-            "olsrv2": {
-                "originator": "10.2.0.12"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -2511,9 +2354,6 @@
             "rxids": [
                 53
             ],
-            "olsrv2": {
-                "originator": "10.2.0.13"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -2557,9 +2397,6 @@
             "rxids": [
                 54
             ],
-            "olsrv2": {
-                "originator": "10.2.0.14"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -2603,9 +2440,6 @@
             "rxids": [
                 55
             ],
-            "olsrv2": {
-                "originator": "10.2.0.15"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -2649,9 +2483,6 @@
             "rxids": [
                 56
             ],
-            "olsrv2": {
-                "originator": "10.2.0.16"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -2695,9 +2526,6 @@
             "rxids": [
                 57
             ],
-            "olsrv2": {
-                "originator": "10.2.0.17"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -2741,9 +2569,6 @@
             "rxids": [
                 58
             ],
-            "olsrv2": {
-                "originator": "10.2.0.18"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -2787,9 +2612,6 @@
             "rxids": [
                 59
             ],
-            "olsrv2": {
-                "originator": "10.2.0.19"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -2833,9 +2655,6 @@
             "rxids": [
                 60
             ],
-            "olsrv2": {
-                "originator": "10.2.0.20"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -2879,9 +2698,6 @@
             "rxids": [
                 61
             ],
-            "olsrv2": {
-                "originator": "10.2.0.21"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -2925,9 +2741,6 @@
             "rxids": [
                 62
             ],
-            "olsrv2": {
-                "originator": "10.2.0.22"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -2971,9 +2784,6 @@
             "rxids": [
                 63
             ],
-            "olsrv2": {
-                "originator": "10.2.0.23"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -3017,9 +2827,6 @@
             "rxids": [
                 64
             ],
-            "olsrv2": {
-                "originator": "10.2.0.24"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -3063,9 +2870,6 @@
             "rxids": [
                 65
             ],
-            "olsrv2": {
-                "originator": "10.2.0.25"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -3109,9 +2913,6 @@
             "rxids": [
                 66
             ],
-            "olsrv2": {
-                "originator": "10.2.0.26"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -3155,9 +2956,6 @@
             "rxids": [
                 67
             ],
-            "olsrv2": {
-                "originator": "10.2.0.27"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -3201,9 +2999,6 @@
             "rxids": [
                 68
             ],
-            "olsrv2": {
-                "originator": "10.2.0.28"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -3247,9 +3042,6 @@
             "rxids": [
                 69
             ],
-            "olsrv2": {
-                "originator": "10.2.0.29"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -3293,9 +3085,6 @@
             "rxids": [
                 70
             ],
-            "olsrv2": {
-                "originator": "10.2.0.30"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -3339,9 +3128,6 @@
             "rxids": [
                 71
             ],
-            "olsrv2": {
-                "originator": "10.2.0.31"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -3385,9 +3171,6 @@
             "rxids": [
                 72
             ],
-            "olsrv2": {
-                "originator": "10.2.0.32"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -3431,9 +3214,6 @@
             "rxids": [
                 73
             ],
-            "olsrv2": {
-                "originator": "10.2.0.33"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -3477,9 +3257,6 @@
             "rxids": [
                 74
             ],
-            "olsrv2": {
-                "originator": "10.2.0.34"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -3523,9 +3300,6 @@
             "rxids": [
                 75
             ],
-            "olsrv2": {
-                "originator": "10.2.0.35"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -3569,9 +3343,6 @@
             "rxids": [
                 76
             ],
-            "olsrv2": {
-                "originator": "10.2.0.36"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -3615,9 +3386,6 @@
             "rxids": [
                 77
             ],
-            "olsrv2": {
-                "originator": "10.2.0.37"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -3661,9 +3429,6 @@
             "rxids": [
                 78
             ],
-            "olsrv2": {
-                "originator": "10.2.0.38"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -3707,9 +3472,6 @@
             "rxids": [
                 79
             ],
-            "olsrv2": {
-                "originator": "10.2.0.39"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -3753,9 +3515,6 @@
             "rxids": [
                 80
             ],
-            "olsrv2": {
-                "originator": "10.2.0.40"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",
@@ -3799,9 +3558,6 @@
             "rxids": [
                 81
             ],
-            "olsrv2": {
-                "originator": "10.2.0.41"
-            },
             "network_interfaces": [
                 {
                     "name": "radio0",

@@ -3,7 +3,7 @@ import struct
 import unittest
 from unittest.mock import patch
 import zlib
-from ipaddress import ip_address
+from ipaddress import IPv4Address, ip_address
 
 from hla import HLAbyte
 from sim_env.protocols.olsrv2.codec import OLSRv2Codec
@@ -45,6 +45,9 @@ class TransportTests(unittest.TestCase):
             ManetPacket(messages=messages),
             source_ip=source_ip,
             source_mac='02:00:00:00:00:01',
+            destination_ip=IPv4Address('224.0.0.109'),
+            destination_mac='01:00:5e:00:00:6d',
+            control_port=269,
         ))
 
     def test_control_decode_uses_wire_image(self):
@@ -136,6 +139,9 @@ class TransportTests(unittest.TestCase):
                 ManetPacket(messages=[ManetMessage(message_type=kind)]),
                 source_ip='10.0.0.1',
                 source_mac='02:00:00:00:00:01',
+                destination_ip=IPv4Address('224.0.0.109'),
+                destination_mac='01:00:5e:00:00:6d',
+                control_port=269,
             ))
             for kind in (200, 201, 202)
         ]

@@ -1,11 +1,12 @@
 import unittest
 from unittest.mock import patch
 from types import SimpleNamespace
+from typing import ClassVar
 
 from sim_env.common import ProtocolType
 from sim_env.messages import PositionMessage
 from sim_env.protocols.clock import ProtocolClock
-from sim_env.protocols.common import ProtocolComponent, ProtocolContext, ScheduledFrame
+from sim_env.protocols.common import ProtocolComponent, ScheduledFrame
 from sim_env.protocols.manager import ProtocolManager
 from sim_env.protocols.base.codec import decode_frame, encode_message
 from sim_env.protocols.tdma import FixedTDMAProtocolComponent, FixedTDMASchedule
@@ -14,11 +15,13 @@ from sim_env.runtime.scheduler import LogicalTimeScheduler
 
 
 class JSONProtocol(ProtocolComponent):
+    protocol_type: ClassVar[ProtocolType] = ProtocolType.Base
+
     def encode(self, message):
         return encode_message(message)
 
     def receive(self, frame):
-        self.context.deliver_message(decode_frame(frame.payload), frame)
+        self.manager.deliver_message(decode_frame(frame.payload), frame)
 
 
 class TDMAHarness:
@@ -29,27 +32,18 @@ class TDMAHarness:
         self.duration = duration
         self.scheduler = LogicalTimeScheduler()
         self.sent = []
-        self.context = ProtocolContext(
-            time_provider=lambda: self.time,
-            lookahead_provider=lambda: self.lookahead,
-            scheduler=self.scheduler,
-            unit=SimpleNamespace(data=SimpleNamespace(uid=owner)),
-            clock=self.clock,
-            message_sender=lambda message, txid, time: self.component.schedule_message(message, txid, time),
-            bytes_sender=lambda payload, txid, time: self.component._schedule_bytes(payload, txid, time),
-            frame_scheduler=self.schedule_frame,
-            message_deliverer=lambda message, frame: None,
-            transmit_duration=lambda txid, payload: self.duration,
-        )
+        self.owner = owner
         self.component = FixedTDMAProtocolComponent(
-            JSONProtocol(ProtocolType.Base, self.context),
+            JSONProtocol(self),
             schedule or FixedTDMASchedule(epoch=1.0, slot_duration=0.125, slots=[1, 2]),
-            owner,
-            lambda txid, payload: self.duration,
-            self.clock,
         )
         self.component.txids.add(owner)
-        self.owner = owner
+
+    def transmit_duration(self, txid, payload):
+        return self.duration
+
+    def deliver_message(self, message, frame):
+        pass
 
     def schedule_frame(self, frame):
         if frame.start_time < self.time + self.lookahead:
@@ -216,7 +210,7 @@ class FixedTDMATests(unittest.TestCase):
     def test_failed_submission_does_not_consume_slot_capacity(self):
         harness = TDMAHarness()
         harness.send()
-        with patch.object(harness.context, 'schedule_frame', side_effect=RuntimeError('submission failed')):
+        with patch.object(harness, 'schedule_frame', side_effect=RuntimeError('submission failed')):
             with self.assertRaisesRegex(RuntimeError, 'submission failed'):
                 harness.send()
         harness.send()
