@@ -1,9 +1,10 @@
 import logging
 import threading
 from multiprocessing.synchronize import Event as MPEvent
-from typing import TYPE_CHECKING, Dict, Optional
+from typing import TYPE_CHECKING, Dict, Iterator, Optional
 
 from rti1516e import AttributeHandle
+from simpy.events import Event
 
 from .geos import AsterGDEMQuerier
 from .interactions import ArrivedTarget
@@ -67,13 +68,6 @@ class MobilityFederate(SimulationFederate):
             if unit_data is not None:
                 self.wait_for_ownership(unit_data, "pose")
 
-    def configure_scheduler(self) -> None:
-        self.scheduler.call_every(
-            self.config.update_interval,
-            self._update_mobility,
-            start_time=self.time,
-        )
-
     def _update_mobility(self) -> None:
         self.mobility_manager.update(self.config.update_interval)
         for unit_data in self.unit_datas.values():
@@ -85,6 +79,14 @@ class MobilityFederate(SimulationFederate):
                 self.send(ArrivedTarget.model_construct_fast(
                     uid=self.mobility_manager.unit_datas[index].uid,
                 ))
+
+    def _mobility_loop(self) -> Iterator[Event]:
+        while True:
+            self._update_mobility()
+            yield self.env.timeout(self.config.update_interval)
+
+    def start_processes(self) -> None:
+        self.env.process(self._mobility_loop())
 
     def cleanup(self) -> None:
         from .geos.tiles import AsterGDEMTile

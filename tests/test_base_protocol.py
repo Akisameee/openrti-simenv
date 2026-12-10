@@ -4,13 +4,14 @@ from enum import Enum
 from types import SimpleNamespace
 from typing import ClassVar
 
+from simpy import Environment
+
 from sim_env.common import ProtocolType, Team
 from sim_env.messages import PositionMessage, TopologyMessage
 from sim_env.protocols.common import ProtocolComponent, ReceivedFrame, ScheduledFrame
 from sim_env.protocols.base import BaseProtocolComponent
 from sim_env.protocols.base.codec import decode_frame
 from sim_env.protocols.manager import ProtocolManager
-from sim_env.runtime.scheduler import LogicalTimeScheduler
 from sim_env.radios import FrequencyBand
 from sim_env.units import UnitType
 
@@ -26,7 +27,7 @@ class BaseProtocolTests(unittest.TestCase):
             config=SimpleNamespace(max_comm_range=10000, update_interval=0.125, lookahead=0.001),
             team_config=SimpleNamespace(networking_freq_band=FrequencyBand.empty(), heartbeat_interval=5.0),
         )
-        manager = ProtocolManager(unit, LogicalTimeScheduler(), lambda signal, time: None)
+        manager = ProtocolManager(unit, Environment(), lambda signal, time: None)
         manager.schedule_frame = frames.append
         manager.deliver_message = lambda message, frame: messages.append(message)
         component = BaseProtocolComponent(manager)
@@ -56,7 +57,7 @@ class BaseProtocolTests(unittest.TestCase):
             federate=SimpleNamespace(time=0.25),
             config=SimpleNamespace(lookahead=0.001),
         )
-        manager.scheduler = LogicalTimeScheduler()
+        manager.env = Environment()
         manager._transmitters = {10: SimpleNamespace(
             get_signal=lambda payload: SimpleNamespace(payload=payload, duration=0.01),
         )}
@@ -65,7 +66,7 @@ class BaseProtocolTests(unittest.TestCase):
         manager.schedule_frame(ScheduledFrame(start_time=1.0, txid=10, payload=b"x"))
         self.assertEqual(len(sent), 1)
         self.assertEqual(sent[0][1], 1.0)
-        self.assertIsNone(manager.scheduler.next_time)
+        self.assertEqual(manager.env.peek(), float('inf'))
 
     def test_manager_rejects_frame_before_lookahead(self):
         manager = ProtocolManager.__new__(ProtocolManager)

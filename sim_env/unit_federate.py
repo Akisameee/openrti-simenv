@@ -1,7 +1,9 @@
 import logging
 import threading
 from multiprocessing.synchronize import Event as MPEvent
-from typing import TYPE_CHECKING, Dict, Optional, Union
+from typing import TYPE_CHECKING, Dict, Iterator, Optional, Union
+
+from simpy.events import Event, Process
 
 from .interactions import (
     AddWaypoint,
@@ -59,7 +61,7 @@ class UnitFederate(SimulationFederate):
             freq_ranges=config.freq_ranges,
         )
         self.units: Dict[int, BaseUnit] = {}
-        self._scheduled_units: set[int] = set()
+        self._scheduled_units: dict[int, Process] = {}
 
     def manages(self, data: Union[int, UnitData]) -> bool:
         uid = data if isinstance(data, int) else data.uid
@@ -211,11 +213,19 @@ class UnitFederate(SimulationFederate):
             receive_rxid=interaction.receive_rxid,
             payload=interaction.payload,
         )
-        self.scheduler.call_at(
-            timestamp,
-            lambda: unit.protocol_manager.receive(frame),
-            owner=unit.data.uid,
-        )
+        uid = unit.data.uid
+        process = self._scheduled_units.get(uid)
+
+        def deliver(_event: Event) -> None:
+            if (
+                self.units.get(uid) is unit
+                and unit.data.alive
+                and unit.protocol_manager.ready
+                and (process is None or self._scheduled_units.get(uid) is process)
+            ):
+                unit.protocol_manager.receive(frame)
+
+        self.env.timeout(max(0.0, timestamp - self.env.now)).callbacks.append(deliver)
 
     def _rti_register(self) -> None:
         self.register_class(UnitData, "*", "*")
@@ -242,14 +252,14 @@ class UnitFederate(SimulationFederate):
         self.register_interaction(ReceiveSignal, publish=False, subscribe=True)
         self.bind_receive_interaction(ReceiveSignal, self._on_receive_signal)
 
-    def configure_scheduler(self) -> None:
+    def start_processes(self) -> None:
         for unit in self.units.values():
             unit.protocol_manager.validate()
             self._schedule_unit(unit)
 
     def _try_schedule_unit(self, unit: BaseUnit) -> None:
         if (
-            self.scheduler_started
+            self.processes_started
             and unit.protocol_manager.ready
             and unit.data.uid not in self._scheduled_units
         ):
@@ -258,19 +268,23 @@ class UnitFederate(SimulationFederate):
 
     def _suspend_unit(self, unit: BaseUnit) -> None:
         unit.protocol_manager.reset()
-        self.scheduler.cancel_owner(unit.data.uid)
-        self._scheduled_units.discard(unit.data.uid)
+        self._scheduled_units.pop(unit.data.uid, None)
 
     def _schedule_unit(self, unit: BaseUnit) -> None:
         uid = unit.data.uid
         if uid in self._scheduled_units:
             raise ValueError(f"Unit {uid} is already scheduled")
-        self._scheduled_units.add(uid)
-        self.scheduler.call_every(
-            self.config.update_interval,
-            unit.update,
-            start_time=self.time + self.config.update_interval,
-            owner=uid,
-        )
-
+        start_time = self.time + self.config.update_interval
+        self._scheduled_units[uid] = self.env.process(self._unit_loop(unit, start_time))
         unit.protocol_manager.start()
+
+    def _unit_loop(self, unit: BaseUnit, start_time: float) -> Iterator[Event]:
+        env = self.env
+        uid = unit.data.uid
+        delay = max(0.0, start_time - env.now)
+        while unit.data.alive and self._scheduled_units.get(uid) is env.active_process:
+            yield env.timeout(delay)
+            if not unit.data.alive or self._scheduled_units.get(uid) is not env.active_process:
+                return
+            unit.update()
+            delay = self.config.update_interval

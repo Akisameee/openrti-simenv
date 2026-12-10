@@ -2,10 +2,11 @@ import logging
 from enum import Enum
 from typing import TYPE_CHECKING, Callable, ClassVar, Iterable
 
+from simpy import Environment
+
 from ..common import ProtocolType
 from ..messages import Message, MessageType
 from ..radios import RadioReceiver, RadioTransmitter
-from ..runtime.scheduler import EventHandle, EventInterval, LogicalTimeScheduler
 from .clock import ProtocolClock
 from .common import ProtocolComponent, ReceivedFrame, ScheduledFrame
 from .base import BaseProtocolComponent
@@ -30,11 +31,11 @@ class ProtocolManager:
     def __init__(
         self,
         unit: "BaseUnit",
-        scheduler: LogicalTimeScheduler,
+        env: Environment,
         send_signal: Callable[["RadioSignal", float], None],
     ) -> None:
         self.unit = unit
-        self.scheduler = scheduler
+        self.env = env
         self.clock = ProtocolClock(lambda: self.time)
         self._send_signal = send_signal
         self.components: dict[ProtocolType, ProtocolComponent] = {}
@@ -57,40 +58,6 @@ class ProtocolManager:
     @property
     def lookahead(self) -> float:
         return self.unit.config.lookahead
-
-    def call_at(
-        self,
-        time: float,
-        callback: Callable[[], None],
-        *,
-        priority: int = 0,
-        name: str | None = None,
-    ) -> EventHandle:
-        return self.scheduler.call_at(
-            time,
-            callback,
-            priority=priority,
-            owner=self.owner,
-            name=name,
-        )
-
-    def call_every(
-        self,
-        interval: EventInterval,
-        callback: Callable[[], None],
-        *,
-        start_time: float,
-        priority: int = 0,
-        name: str | None = None,
-    ) -> EventHandle:
-        return self.scheduler.call_every(
-            interval,
-            callback,
-            start_time=start_time,
-            priority=priority,
-            owner=self.owner,
-            name=name,
-        )
 
     @classmethod
     def register_component(cls, implementation: type[ProtocolComponent]) -> None:

@@ -3,6 +3,8 @@ from unittest.mock import patch
 from types import SimpleNamespace
 from typing import ClassVar
 
+from simpy import Environment
+
 from sim_env.common import ProtocolType
 from sim_env.messages import PositionMessage
 from sim_env.protocols.clock import ProtocolClock
@@ -11,7 +13,6 @@ from sim_env.protocols.manager import ProtocolManager
 from sim_env.protocols.base.codec import decode_frame, encode_message
 from sim_env.protocols.tdma import FixedTDMAProtocolComponent, FixedTDMASchedule
 from sim_env.runtime import SimulationFederate
-from sim_env.runtime.scheduler import LogicalTimeScheduler
 
 
 class JSONProtocol(ProtocolComponent):
@@ -30,7 +31,7 @@ class TDMAHarness:
         self.clock = ProtocolClock(lambda: self.time, offset=clock_offset)
         self.lookahead = lookahead
         self.duration = duration
-        self.scheduler = LogicalTimeScheduler()
+        self.env = Environment()
         self.sent = []
         self.owner = owner
         self.component = FixedTDMAProtocolComponent(
@@ -70,7 +71,7 @@ class FixedTDMATests(unittest.TestCase):
         self.assertEqual(frame.start_time, 0.875)
         self.assertEqual(frame.slot_end_time, 1.0)
         self.assertEqual(harness.clock.to_local(frame.start_time), 1.0)
-        self.assertIsNone(harness.scheduler.next_time)
+        self.assertEqual(harness.env.peek(), float('inf'))
 
     def test_negative_clock_offset_delays_physical_slot(self):
         harness = TDMAHarness(clock_offset=-0.125)
@@ -117,7 +118,7 @@ class FixedTDMATests(unittest.TestCase):
         harness.send(2)
         self.assertEqual(harness.time, 0.0)
         self.assertEqual([frame.start_time for frame in harness.sent], [1.0, 1.05])
-        self.assertIsNone(harness.scheduler.next_time)
+        self.assertEqual(harness.env.peek(), float('inf'))
 
     def test_arrival_before_cutoff_fills_reserved_slot(self):
         harness = TDMAHarness()
@@ -125,7 +126,7 @@ class FixedTDMATests(unittest.TestCase):
         harness.advance(0.5)
         harness.send(2)
         self.assertEqual([frame.start_time for frame in harness.sent], [1.0, 1.05, 1.25])
-        self.assertIsNone(harness.scheduler.next_time)
+        self.assertEqual(harness.env.peek(), float('inf'))
 
     def test_reserved_slot_respects_later_message_earliest_start(self):
         harness = TDMAHarness(duration=0.03125)
@@ -205,7 +206,7 @@ class FixedTDMATests(unittest.TestCase):
         harness = TDMAHarness(duration=0.2)
         with self.assertRaises(ValueError):
             harness.send()
-        self.assertIsNone(harness.scheduler.next_time)
+        self.assertEqual(harness.env.peek(), float('inf'))
 
     def test_failed_submission_does_not_consume_slot_capacity(self):
         harness = TDMAHarness()
@@ -215,13 +216,12 @@ class FixedTDMATests(unittest.TestCase):
                 harness.send()
         harness.send()
         self.assertEqual([frame.start_time for frame in harness.sent], [1.0, 1.05])
-        self.assertIsNone(harness.scheduler.next_time)
+        self.assertEqual(harness.env.peek(), float('inf'))
 
     def test_reset_preserves_submitted_reservations(self):
         harness = TDMAHarness()
         harness.send(3)
         harness.component.reset()
-        harness.scheduler.cancel_owner(harness.owner)
         harness.time = 0.5
         harness.send()
         self.assertEqual([frame.start_time for frame in harness.sent], [1.0, 1.05, 1.25, 1.3])
@@ -230,9 +230,8 @@ class FixedTDMATests(unittest.TestCase):
         harness = TDMAHarness()
         harness.send(3)
         harness.component.reset()
-        harness.scheduler.cancel_owner(harness.owner)
         self.assertEqual([frame.start_time for frame in harness.sent], [1.0, 1.05, 1.25])
-        self.assertIsNone(harness.scheduler.next_time)
+        self.assertEqual(harness.env.peek(), float('inf'))
 
     def test_repeated_owner_and_idle_slots(self):
         harness = TDMAHarness(
@@ -279,12 +278,12 @@ class FixedTDMATests(unittest.TestCase):
 
     def test_final_advance_is_clipped_without_skipping_pending_event(self):
         federate = SimulationFederate.__new__(SimulationFederate)
-        federate.config = SimpleNamespace(update_interval=0.125, max_run_time=5.0)
+        federate.config = SimpleNamespace(update_interval=0.125, max_run_time=5.0, event_batch_window=0.0)
         federate.time = 4.88
-        federate.scheduler = LogicalTimeScheduler()
-        self.assertEqual(federate._next_advance_time(), 5.0)
-        federate.scheduler.call_at(4.94, lambda: None)
-        self.assertEqual(federate._next_advance_time(), 4.94)
+        federate.env = Environment(initial_time=federate.time)
+        self.assertEqual(federate._next_rti_advance_time(), 5.0)
+        federate.env.timeout(4.94 - federate.env.now)
+        self.assertEqual(federate._next_rti_advance_time(), 4.94)
 
 
 if __name__ == '__main__':

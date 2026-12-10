@@ -300,13 +300,6 @@ class TopologyFederate(SimulationFederate):
     def idle_advance_interval(self) -> float:
         return self.config.topology_update_interval
 
-    def configure_scheduler(self) -> None:
-        self.scheduler.call_every(
-            self.config.topology_update_interval,
-            lambda: None,
-            start_time=self.time + self.config.topology_update_interval,
-        )
-
     def on_advance_requested(self, target_time: float) -> None:
         self.reconcile_paths()
         self.n_radio_path_updates = 0

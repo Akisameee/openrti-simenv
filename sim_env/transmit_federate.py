@@ -2,6 +2,8 @@ import threading
 from multiprocessing.synchronize import Event as MPEvent
 from typing import TYPE_CHECKING, Optional, Union
 
+from simpy.events import Event
+
 from .geos import AsterGDEMQuerier
 from .interactions import RadioSignal, ReceiveSignal
 from .radios import (
@@ -72,7 +74,8 @@ class TransmitFederate(SimulationFederate):
             rx_candidates=tuple(rx_candidates),
         )
         self.radio_signals.append(pending_signal)
-        self.scheduler.call_at(pending_signal.end_time, self._process_ready_radio_signals)
+        event = self.env.timeout(max(0.0, pending_signal.end_time - self.env.now))
+        event.callbacks.append(self._process_ready_radio_signals)
 
     def _on_radio_signal(
         self,
@@ -83,7 +86,7 @@ class TransmitFederate(SimulationFederate):
             raise ValueError("RadioSignal requires an HLA timestamp")
         self.queue_radio_signal(signal, timestamp)
 
-    def _process_ready_radio_signals(self) -> None:
+    def _process_ready_radio_signals(self, _event: Event) -> None:
         for pending_signal in self.radio_signals.pop_ready(self.time):
             signal = pending_signal.signal
             for receiver, receive_time in self.radio_manager.emit(pending_signal):

@@ -3,6 +3,8 @@ import unittest
 from ipaddress import ip_address
 from types import SimpleNamespace
 
+from simpy import Environment
+
 from sim_env.common import ProtocolType
 from sim_env.protocols.common import ReceivedFrame
 from sim_env.protocols.manager import ProtocolManager
@@ -11,7 +13,6 @@ from sim_env.protocols.olsrv2.config import OLSRv2Config
 from sim_env.protocols.olsrv2.message import ControlFrame, HelloMessage, ManetPacket
 from sim_env.units import NetworkInterface
 from sim_env.protocols.olsrv2.topology import Topology
-from sim_env.runtime.scheduler import LogicalTimeScheduler
 
 
 def config(uid):
@@ -25,7 +26,7 @@ class ByteNetwork:
     """Delivery graph belongs to the test channel; nodes never receive it."""
     def __init__(self, edges, count=4, node_options=None):
         self.time = 0.0
-        self.scheduler = LogicalTimeScheduler()
+        self.env = Environment()
         self.edges = {frozenset(edge) for edge in edges}
         self.sent = []
         self.managers = {}
@@ -37,7 +38,7 @@ class ByteNetwork:
                 network_interfaces=[NetworkInterface(**i) for i in local['network_interfaces']]),
                 federate=SimpleNamespace(time=0.0), config=SimpleNamespace(lookahead=.01),
                 team_config=team_config)
-            manager = ProtocolManager(unit, self.scheduler,
+            manager = ProtocolManager(unit, self.env,
                 lambda signal, start, uid=uid: self.transmit(uid, signal, start))
             self.managers[uid] = manager
             radio = SimpleNamespace(id=uid, host_uid=uid, protocol_type=ProtocolType.OLSRv2,
@@ -53,7 +54,8 @@ class ByteNetwork:
         if start < self.time + .01:
             raise AssertionError('lookahead violation')
         self.sent.append((uid, start, signal))
-        self.scheduler.call_at(start + signal.duration, lambda: self.deliver(uid, signal.payload))
+        event = self.env.timeout(start + signal.duration - self.env.now)
+        event.callbacks.append(lambda _: self.deliver(uid, signal.payload))
 
     def deliver(self, uid, payload):
         for peer, manager in self.managers.items():
@@ -67,17 +69,19 @@ class ByteNetwork:
 
     def advance(self, until):
         iterations = 0
-        while self.scheduler.next_time is not None and self.scheduler.next_time <= until:
-            self.time = self.scheduler.next_time
+        while self.env.peek() <= until:
+            self.time = self.env.peek()
             for manager in self.managers.values():
                 manager.unit.federate.time = self.time
-            self.scheduler.run_due(self.time)
+            self.env.step()
             iterations += 1
             if iterations > 100000:
                 raise AssertionError('unbounded control events')
         self.time = until
         for manager in self.managers.values():
             manager.unit.federate.time = until
+        if self.env.now < until:
+            self.env.run(until=until)
 
 
 class RuntimeTests(unittest.TestCase):

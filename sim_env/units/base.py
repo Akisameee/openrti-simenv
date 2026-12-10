@@ -48,7 +48,7 @@ class BaseUnit:
         self._alley_uids = None
         self.protocol_manager = ProtocolManager(
             self,
-            federate.scheduler,
+            federate.env,
             federate.emit_radio_signal,
         )
 
@@ -137,18 +137,6 @@ class BaseUnit:
         self.step_handler = getattr(self, f"step_{new_state.name.lower()}", None)
         if new_state != old_state:
             self.data.sync_attrs(self.federate.ambassador, "state")
-
-    # def update_loop(self) -> Generator[simpy.Timeout, Any, None]:
-    #     """统一的主循环: 根据当前状态分发逻辑"""
-    #     yield self.federate.timeout(random.uniform(0, self.federate.config.update_interval))
-    #     while self.alive:
-    #         step_handler = getattr(self, f"step_{self.state.value}", None)
-    #         if step_handler: step_handler()
-    #         self._handle_mobility_update()
-    #         yield self.federate.timeout(self.federate.config.update_interval)
-
-    #     self.state = UnitState.Destroyed
-    #     self.logger.info(f"{self.name} 已被摧毁")
 
     def update(self) -> None:
         if self.step_handler: self.step_handler()

@@ -3,6 +3,7 @@ from unittest.mock import patch
 from types import SimpleNamespace
 
 from scapy.packet import Packet
+from simpy import Environment
 
 from sim_env.common import ProtocolType
 from sim_env.messages import (
@@ -16,12 +17,11 @@ from sim_env.protocols.link16.messages import (
     J22ContinuationWord1, J22ExtensionWord0, J22InitialWord,
 )
 from sim_env.protocols.manager import ProtocolManager
-from sim_env.runtime.scheduler import LogicalTimeScheduler
 
 
 class Link16ProtocolTests(unittest.TestCase):
     def setUp(self):
-        self.scheduler = LogicalTimeScheduler()
+        self.env = Environment()
         self.sent = []
         self.duration_payloads = []
         self.unit = SimpleNamespace(
@@ -40,7 +40,7 @@ class Link16ProtocolTests(unittest.TestCase):
             ),
         )
         self.manager = ProtocolManager(
-            self.unit, self.scheduler, lambda signal, time: self.sent.append((signal, time)),
+            self.unit, self.env, lambda signal, time: self.sent.append((signal, time)),
         )
 
         def transmit_duration(payload):
@@ -53,6 +53,11 @@ class Link16ProtocolTests(unittest.TestCase):
             get_signal=lambda payload: SimpleNamespace(payload=payload, duration=transmit_duration(payload)),
         )
         self.rx = SimpleNamespace(id=20, host_uid=1, protocol_type=ProtocolType.Link16)
+
+    def advance(self, time):
+        self.unit.federate.time = time
+        while self.env.peek() <= time:
+            self.env.step()
 
     def send_ppli(self, start_time=0.03125):
         component = self.manager.components[ProtocolType.Link16]
@@ -152,7 +157,7 @@ class Link16ProtocolTests(unittest.TestCase):
                 link16.schedule_message(TopologyMessage(), 10, 0.03125)
         self.assertEqual(len(logged.records), 1)
         self.assertEqual(self.sent, [])
-        self.assertIsNone(self.scheduler.next_time)
+        self.assertEqual(self.env.peek(), float('inf'))
 
     def test_ignored_messages_do_not_consume_tdma_capacity(self):
         self.manager.add_transmitter(self.tx)
@@ -171,7 +176,7 @@ class Link16ProtocolTests(unittest.TestCase):
         self.send_ppli()
         self.assertEqual([time for _, time in self.sent], [1.0078125, 13.0078125])
         self.assertEqual(len(self.duration_payloads), 2)
-        self.assertEqual(self.scheduler.next_time, 0.0)
+        self.assertEqual(self.env.peek(), 0.0)
 
     def test_bytes_and_encoded_application_messages_share_link16_slots(self):
         self.manager.add_transmitter(self.tx)
@@ -243,24 +248,25 @@ class Link16ProtocolTests(unittest.TestCase):
         self.manager.start()
         component = self.manager.components[ProtocolType.Link16]
         component._set_state(Link16State.WAITING_ENTRY)
-        self.assertIsNone(self.scheduler.next_time)
+        self.advance(0.0)
+        self.assertEqual(self.env.peek(), float('inf'))
         component._set_state(Link16State.ACTIVE)
         component._set_state(Link16State.ACTIVE)
         self.manager.start()
-        self.scheduler.run_due(0.0)
+        self.advance(0.0)
         self.assertEqual([Link16Codec.identify_message(signal.payload) for signal, _ in self.sent],
                          [J00InitialEntry, J22AirPPLI])
-        self.assertEqual(self.scheduler.next_time, 12.0)
+        self.assertEqual(self.env.peek(), 12.0)
         component._set_state(Link16State.WAITING_ENTRY)
-        self.assertIsNone(self.scheduler.next_time)
         component._set_state(Link16State.ACTIVE)
-        self.scheduler.run_due(0.0)
+        self.advance(0.0)
         self.assertEqual([Link16Codec.identify_message(signal.payload) for signal, _ in self.sent],
                          [J00InitialEntry, J22AirPPLI, J00InitialEntry, J22AirPPLI])
         self.assertEqual([time for _, time in self.sent],
                          [1.0, 1.0078125, 13.0, 13.0078125])
         self.manager.reset()
-        self.assertIsNone(self.scheduler.next_time)
+        self.advance(12.0)
+        self.assertEqual(len(self.sent), 4)
 
     def test_radio_registration_tdma_send_and_receive(self):
         self.manager.add_transmitter(self.tx)
@@ -275,7 +281,7 @@ class Link16ProtocolTests(unittest.TestCase):
         self.send_ppli()
         self.assertEqual(len(self.sent), 1)
         self.assertEqual(self.unit.federate.time, 0.0)
-        self.assertEqual(self.scheduler.next_time, 0.0)
+        self.assertEqual(self.env.peek(), 0.0)
         signal, start_time = self.sent[0]
         self.assertEqual(len(signal.payload), 36)
         self.assertEqual(start_time, 1.0078125)
@@ -293,7 +299,7 @@ class Link16ProtocolTests(unittest.TestCase):
         self.manager.add_receiver(self.rx)
         self.manager.start()
         with patch.object(Packet, '__init__', side_effect=AssertionError('Packet constructed')):
-            self.scheduler.run_due(0.0)
+            self.advance(0.0)
         self.assertEqual([Link16Codec.identify_message(signal.payload) for signal, _ in self.sent],
                          [J00InitialEntry, J22AirPPLI])
         self.assertEqual([time for _, time in self.sent], [1.0, 1.0078125])
@@ -311,7 +317,7 @@ class Link16ProtocolTests(unittest.TestCase):
         self.assertEqual(self.manager.clock.time, 0.125)
         self.assertEqual(self.unit.federate.time, 0.0)
         self.assertEqual(self.manager.time, 0.0)
-        self.assertEqual(self.scheduler.next_time, 0.0)
+        self.assertEqual(self.env.peek(), 0.0)
 
     def test_incomplete_ppli_does_not_update_participants(self):
         self.manager.add_transmitter(self.tx)
@@ -349,7 +355,7 @@ class Link16ProtocolTests(unittest.TestCase):
         self.manager.add_receiver(self.rx)
         self.manager.start()
         self.send_ppli(10.0)
-        self.scheduler.run_due(0.0)
+        self.advance(0.0)
         entries = [(signal, time) for signal, time in self.sent
                    if Link16Codec.identify_message(signal.payload) is J00InitialEntry]
         self.assertEqual([time for _, time in entries], [1.0])

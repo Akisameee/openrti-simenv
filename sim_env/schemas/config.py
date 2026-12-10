@@ -44,7 +44,7 @@ class TeamConfig(BaseModel):
         default_factory=dict, description="各协议的固定 TDMA 时间表，未配置时不启用"
     )
     link_update_interval: float = Field(10.0, description="链路更新间隔")
-    heartbeat_interval: float = Field(5.0, description="心跳间隔")
+    heartbeat_interval: float = Field(5.0, gt=0, allow_inf_nan=False, description="心跳间隔")
     networking_freq_band: FrequencyBand = Field(
         default_factory=lambda: NETWORKING_FREQ_BANDS[Team.Red].model_copy(),
         description="组网系统工作频段"
@@ -117,8 +117,8 @@ class SimulationConfig(BaseModel):
     transmit_interval: float = Field(1e-6, description="通信间隔")
     radio_propagation_speed_mps: float = Field(299792458.0, description="无线传播速度(m/s)")
     radio_noise_figure_db: float = Field(0.0, description="无线接收机噪声系数(dB)")
-    update_interval: float = Field(0.1, description="状态更新间隔")
-    topology_update_interval: float = Field(5.0, description="拓扑更新间隔")
+    update_interval: float = Field(0.1, gt=0, allow_inf_nan=False, description="状态更新间隔")
+    topology_update_interval: float = Field(5.0, gt=0, allow_inf_nan=False, description="拓扑更新间隔")
     simple_record_lifetime: float = Field(0.1, description="记录生命周期")
     task_lifetime: float = Field(200.0, description="任务生命周期")
     

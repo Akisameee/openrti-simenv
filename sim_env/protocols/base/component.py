@@ -1,11 +1,13 @@
 import logging
 from enum import Enum
-from typing import TYPE_CHECKING, ClassVar, Iterable, cast
+from math import inf
+from typing import TYPE_CHECKING, ClassVar, Iterable, Iterator, cast
+
+from simpy.events import Event, Process
 
 from ...common import ProtocolType
 from ...messages import Message, MessageType, TopologyMessage
 from ...mobility import Position
-from ...runtime.scheduler import EventHandle
 from ...units.common import UnitType
 from ..common import ProtocolComponent, ReceivedFrame
 from .codec import DiscoveryFrame, decode_frame, encode_discovery, encode_message
@@ -31,7 +33,7 @@ class BaseProtocolComponent(ProtocolComponent):
         super().__init__(manager, initial_state=BaseState.STOPPED)
         self.topology = TopologyManager(manager.unit)
         self.router = TopologyRouter(self.topology)
-        self._events: list[EventHandle] = []
+        self._network_process: Process | None = None
 
     def validate(self) -> None:
         if self.topology.networking_txid not in self.txids or self.topology.networking_rxid not in self.rxids:
@@ -46,27 +48,29 @@ class BaseProtocolComponent(ProtocolComponent):
 
     def _on_state_changed(self, old_state: Enum, new_state: Enum) -> None:
         if new_state is BaseState.STOPPED:
-            for handle in self._events:
-                self.manager.scheduler.cancel(handle)
-            self._events.clear()
-            return
-        if new_state is not BaseState.DISCOVERING:
-            return
+            self._network_process = None
+        elif new_state is BaseState.DISCOVERING:
+            self._network_process = self.manager.env.process(self._network_loop(self.manager.time))
+
+    def _network_loop(self, start_time: float) -> Iterator[Event]:
+        env = self.manager.env
         unit = self.manager.unit
         interval = unit.team_config.heartbeat_interval
         slots = max(1, round(interval / unit.config.update_interval))
         phase = self.manager.owner % slots * unit.config.update_interval
-        self._events.append(self.manager.call_every(
-            interval,
-            self._publish_discovery,
-            start_time=self.manager.time + phase,
-        ))
-        if unit.data.type == UnitType.Command:
-            self._events.append(self.manager.call_every(
-                unit.config.topology_update_interval,
-                self.update_topology,
-                start_time=self.manager.time,
-            ))
+        discovery_time = start_time + phase
+        topology_time = start_time if unit.data.type == UnitType.Command else inf
+        while self._network_process is env.active_process:
+            deadline = min(discovery_time, topology_time)
+            yield env.timeout(max(0.0, deadline - env.now))
+            if self._network_process is not env.active_process:
+                return
+            if deadline == discovery_time:
+                self._publish_discovery()
+                discovery_time += interval
+            if deadline == topology_time:
+                self.update_topology()
+                topology_time += unit.config.topology_update_interval
 
     def _publish_discovery(self) -> None:
         if self.state is BaseState.STOPPED:

@@ -4,10 +4,11 @@ import threading
 from multiprocessing.synchronize import Event as MPEvent
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, Optional
 
+from simpy import Environment
+
 from hla import HLAFederate
 
 from ..interactions import TerminationEvent
-from .scheduler import LogicalTimeScheduler
 
 if TYPE_CHECKING:
     from ..schemas import SimulationConfig
@@ -34,13 +35,13 @@ class SimulationFederate(HLAFederate):
         self.barrier = barrier
         self.stop_event = stop_event
         self.terminated = False
-        self.scheduler = LogicalTimeScheduler()
-        self.scheduler_started = False
+        self.env = Environment()
+        self.processes_started = False
 
     def _rti_register(self) -> None:
         raise NotImplementedError
 
-    def configure_scheduler(self) -> None:
+    def start_processes(self) -> None:
         pass
 
     def after_time_management_enabled(self) -> None:
@@ -92,18 +93,28 @@ class SimulationFederate(HLAFederate):
         else:
             self.time_advance(target_time, wait=False)
 
-    def _next_advance_time(self) -> float:
-        scheduled_time = self.scheduler.next_time
-        interval_time = min(self.time + self.idle_advance_interval, self.config.max_run_time)
-        if scheduled_time is None:
-            return interval_time
-        return min(interval_time, scheduled_time)
+    def _next_rti_advance_time(self) -> float:
+        return min(
+            self.env.peek(),
+            self.time + self.idle_advance_interval,
+            self.config.max_run_time,
+        )
+
+    def _advance_env(self) -> None:
+        target_time = self.time
+        while True:
+            if self.env.peek() <= target_time:
+                self.env.step()
+            elif self.env.now < target_time:
+                self.env.run(until=target_time)
+            else:
+                return
 
     def _run(self) -> None:
         self.initialize()
         self.wait_sync_point("InitComplete")
-        self.scheduler_started = True
-        self.configure_scheduler()
+        self.processes_started = True
+        self.start_processes()
         logging.info(
             "[scheduler] START mode=%s time=%.9f lookahead=%.9f end=%.9f",
             self.advance_mode, self.time, self.lookahead, self.config.max_run_time,
@@ -111,8 +122,8 @@ class SimulationFederate(HLAFederate):
 
         while not self.terminated and not self.should_stop:
             self.evoke_all_callbacks()
-            self.scheduler.run_due(self.time)
-            target_time = self._next_advance_time()
+            self._advance_env()
+            target_time = self._next_rti_advance_time()
             if self.time >= self.config.max_run_time:
                 logging.info(
                     "[scheduler] STOP time=%.9f next=%.9f end=%.9f",
@@ -124,7 +135,7 @@ class SimulationFederate(HLAFederate):
 
             logging.debug(
                 "[scheduler] REQUEST mode=%s current=%.9f target=%.9f next_event=%s",
-                self.advance_mode, self.time, target_time, self.scheduler.next_time,
+                self.advance_mode, self.time, target_time, self.env.peek(),
             )
             self._request_advance(target_time)
             self.on_advance_requested(target_time)
@@ -137,7 +148,7 @@ class SimulationFederate(HLAFederate):
                 "[scheduler] GRANT mode=%s requested=%.9f granted=%.9f early=%s",
                 self.advance_mode, target_time, self.time, self.time < target_time,
             )
-            self.scheduler.run_due(self.time)
+            self._advance_env()
             self.on_time_advanced()
 
     @classmethod

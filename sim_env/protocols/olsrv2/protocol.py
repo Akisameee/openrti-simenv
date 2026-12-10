@@ -6,10 +6,11 @@ import logging
 from math import inf
 from random import Random
 from struct import error as StructError
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING, ClassVar, Iterator
 
 from scapy.layers.inet import IP, UDP
 from scapy.utils import in4_getnsmac, mac2str, str2mac
+from simpy.events import Event, Process
 
 from ...common import ProtocolType
 from ...messages import Message
@@ -90,6 +91,11 @@ class OLSRv2Protocol(ProtocolComponent):
         self._last_tc = -inf
         self._hello_state = None
         self._tc_state = False, self.topology.ansn
+        self._hello_times: dict[str, float] = {}
+        self._tc_time = inf
+        self._timer_process: Process | None = None
+        self._timer_changed: Event | None = None
+        self._waiting_until = inf
 
     @property
     def now(self) -> float:
@@ -117,15 +123,17 @@ class OLSRv2Protocol(ProtocolComponent):
         for name in self.interfaces:
             self._schedule_hello(name, now, self.config.hp_jitter)
         self._refresh_timers()
+        self._timer_process = self.manager.env.process(self._timer_loop())
         logger.info('[olsrv2] START owner=%d originator=%s', self.manager.owner, self.topology.originator)
 
     def reset(self) -> None:
         self.started = False
-        scheduler, owner = self.manager.scheduler, self.manager.owner
-        for name in self.interfaces:
-            scheduler.cancel(f'olsrv2.hello.{name}', owner=owner)
-        scheduler.cancel('olsrv2.tc', owner=owner)
-        scheduler.cancel('olsrv2.expire', owner=owner)
+        self._timer_process = None
+        if self._timer_changed is not None and not self._timer_changed.triggered:
+            self._timer_changed.succeed()
+        self._timer_changed = None
+        self._hello_times.clear()
+        self._tc_time = inf
         self._tc_state = False, self.topology.ansn
         logger.info('[olsrv2] STOP owner=%d counters=%s', self.manager.owner, dict(self.counters))
 
@@ -223,15 +231,7 @@ class OLSRv2Protocol(ProtocolComponent):
 
     def _schedule_hello(self, name: str, now: float, jitter: float) -> None:
         earliest = max(now, self._last_hello[name] + self.config.hello_parameters.hello_min_interval)
-        self.manager.call_every(
-            lambda: (
-                self.config.hello_parameters.hello_interval
-                - self._rng[name].uniform(0, self.config.hp_jitter)
-            ),
-            lambda: self._publish_hello(name),
-            start_time=earliest + self._rng[name].uniform(0, jitter),
-            name=f'olsrv2.hello.{name}',
-        )
+        self._hello_times[name] = earliest + self._rng[name].uniform(0, jitter)
 
     def _hello_signature(self, now: float) -> tuple:
         # Refreshing a deadline alone does not trigger a HELLO.
@@ -265,30 +265,55 @@ class OLSRv2Protocol(ProtocolComponent):
 
         tc_state = self.topology.tc_required, self.topology.ansn
         if not tc_state[0]:
-            self.manager.scheduler.cancel('olsrv2.tc', owner=self.manager.owner)
+            self._tc_time = inf
         elif tc_state != self._tc_state:
             earliest = max(now, self._last_tc + self.config.tc_parameters.min_interval)
-            deadline = earliest + self._rng[None].uniform(0, self.config.tt_jitter)
-            self.manager.call_every(
-                lambda: (
-                    self.config.tc_parameters.interval
-                    - self._rng[None].uniform(0, self.config.tp_jitter)
-                ),
-                self._publish_tc,
-                start_time=deadline,
-                name='olsrv2.tc',
-            )
+            self._tc_time = earliest + self._rng[None].uniform(0, self.config.tt_jitter)
         self._tc_state = tc_state
 
-        deadline = self.topology.next_expiry
-        if deadline is None:
-            self.manager.scheduler.cancel('olsrv2.expire', owner=self.manager.owner)
-        else:
-            self.manager.call_at(deadline, self._expire, name='olsrv2.expire')
+        changed = self._timer_changed
+        if changed is not None and not changed.triggered:
+            deadline = min(min(self._hello_times.values(), default=inf), self._tc_time, self._expiry_time())
+            if deadline != self._waiting_until:
+                changed.succeed()
 
-    def _expire(self) -> None:
-        self.topology.expire(self.now)
-        self._refresh_timers()
+    def _expiry_time(self) -> float:
+        expiry = self.topology.next_expiry
+        return inf if expiry is None else expiry
+
+    def _timer_loop(self) -> Iterator[Event]:
+        env = self.manager.env
+        while self._timer_process is env.active_process:
+            name = min(self._hello_times, key=self._hello_times.__getitem__)
+            hello_time = self._hello_times[name]
+            expiry_time = self._expiry_time()
+            deadline = min(hello_time, self._tc_time, expiry_time)
+            if deadline > env.now:
+                self._waiting_until = deadline
+                changed = self._timer_changed = env.event()
+                yield env.timeout(deadline - env.now) | changed
+                if self._timer_changed is changed:
+                    self._timer_changed = None
+                continue
+            if deadline == expiry_time:
+                self.topology.expire(self.now)
+                self._refresh_timers()
+            elif deadline == hello_time:
+                del self._hello_times[name]
+                self._publish_hello(name)
+                if name not in self._hello_times:
+                    self._hello_times[name] = (
+                        self.now + self.config.hello_parameters.hello_interval
+                        - self._rng[name].uniform(0, self.config.hp_jitter)
+                    )
+            else:
+                self._tc_time = inf
+                self._publish_tc()
+                if self._tc_state[0] and self._tc_time == inf:
+                    self._tc_time = (
+                        self.now + self.config.tc_parameters.interval
+                        - self._rng[None].uniform(0, self.config.tp_jitter)
+                    )
 
     def _publish_hello(self, name: str) -> None:
         now = self.now

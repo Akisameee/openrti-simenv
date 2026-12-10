@@ -9,6 +9,8 @@ from zlib import crc32
 from scapy.layers.inet import IP, UDP
 from scapy.layers.l2 import Ether
 
+from simpy import Environment
+
 from sim_env.protocols.common import ReceivedFrame
 from sim_env.protocols.manager import ProtocolManager
 from sim_env.protocols.olsrv2.codec import OLSRv2Codec
@@ -17,7 +19,6 @@ from sim_env.protocols.olsrv2.config import OLSRv2Config
 from sim_env.protocols.olsrv2.message import ControlFrame, ManetMessage, ManetPacket, TLV, TLVBlock
 from sim_env.units import NetworkInterface
 from sim_env.protocols.olsrv2.topology import Topology
-from sim_env.runtime.scheduler import LogicalTimeScheduler
 
 
 def node_config(uid, **overrides):
@@ -30,7 +31,7 @@ def node_config(uid, **overrides):
 class ComponentHarness:
     def __init__(self, uid=1, *, node=None):
         self.time = 0.0
-        self.scheduler = LogicalTimeScheduler()
+        self.env = Environment()
         self.frames = []
         self.duration = .001
         self.lookahead = .01
@@ -43,7 +44,7 @@ class ComponentHarness:
             data=SimpleNamespace(uid=uid, network_interfaces=interfaces),
             team_config=SimpleNamespace(olsrv2_config=OLSRv2Config(**node['olsrv2_config'])),
         )
-        self.manager = ProtocolManager(self.unit, self.scheduler, self.fail_application)
+        self.manager = ProtocolManager(self.unit, self.env, self.fail_application)
         self.manager.send = self.manager.send_bytes = self.manager.deliver_message = self.fail_application
         self.manager.schedule_frame = self.frames.append
         self.manager.transmit_duration = lambda txid, payload: self.duration
@@ -55,10 +56,12 @@ class ComponentHarness:
         raise AssertionError('control plane must not use application messaging')
 
     def advance(self, until):
-        while self.scheduler.next_time is not None and self.scheduler.next_time <= until:
-            self.time = self.scheduler.next_time
-            self.scheduler.run_due(self.time)
+        while self.env.peek() <= until:
+            self.time = self.env.peek()
+            self.env.step()
         self.time = until
+        if self.env.now < until:
+            self.env.run(until=until)
 
     def receive(self, payload, rxid=1):
         self.component.receive(ReceivedFrame(
@@ -92,9 +95,9 @@ class ComponentTests(unittest.TestCase):
     def test_start_is_idempotent_and_only_hello_without_neighbors(self):
         h = ComponentHarness()
         h.component.start()
-        first = h.scheduler.next_time
+        first = h.env.peek()
         h.component.start()
-        self.assertEqual(h.scheduler.next_time, first)
+        self.assertEqual(h.env.peek(), first)
         h.advance(10)
         self.assertTrue(h.frames)
         self.assertTrue(all(message.message_type == 0 for _, message in h.messages()))
@@ -102,15 +105,15 @@ class ComponentTests(unittest.TestCase):
         self.assertTrue(all(.5 <= b-a <= 2 for a, b in zip(starts, starts[1:])))
         self.assertIsNone(h.component.state)
 
-    def test_reset_cancels_events_and_restart_retains_radio_reservations(self):
+    def test_reset_stops_publication_and_restart_retains_radio_reservations(self):
         h = ComponentHarness(node=node_config(1, hp_jitter=0, ht_jitter=0))
         h.duration = 1.0
         h.component.start()
         h.advance(0)
         first = h.frames[0]
         h.component.reset()
-        self.assertIsNone(h.scheduler.next_time)
         h.advance(.5)
+        self.assertEqual(h.frames, [first])
         h.component.start()
         h.advance(3)
         self.assertGreaterEqual(h.frames[1].start_time, first.start_time + first.duration)

@@ -4,6 +4,8 @@ import json
 import unittest
 from unittest.mock import patch
 
+from simpy import Environment
+
 from sim_env.common import ProtocolType
 from sim_env.messages import MessageType
 from sim_env.protocols.common import ReceivedFrame
@@ -11,13 +13,12 @@ from sim_env.protocols.link16 import Link16NetworkConfig, Link16State
 from sim_env.protocols.link16.codec import Link16Codec
 from sim_env.protocols.link16.messages import J00InitialEntry, J22AirPPLI
 from sim_env.protocols.manager import ProtocolManager
-from sim_env.runtime.scheduler import LogicalTimeScheduler
 from sim_env.schemas import SimulationConfig
 
 
 class NetworkHarness:
     def __init__(self):
-        self.scheduler = LogicalTimeScheduler()
+        self.env = Environment()
         self.sent, self.delivered = [], []
         self.units, self.managers = {}, {}
         network = Link16NetworkConfig(
@@ -38,7 +39,7 @@ class NetworkHarness:
                 team_config=SimpleNamespace(tdma={}, link16=network),
                 federate=SimpleNamespace(time=0.0),
             )
-            manager = ProtocolManager(unit, self.scheduler,
+            manager = ProtocolManager(unit, self.env,
                 lambda signal, time, sender=uid: self.emit(sender, signal, time))
             manager.add_transmitter(SimpleNamespace(
                 id=uid * 10, host_uid=uid, protocol_type=ProtocolType.Link16,
@@ -56,7 +57,8 @@ class NetworkHarness:
         self.sent.append((sender, signal, time))
         receiver = 3 - sender
         receive_time = time + signal.duration + 1 / 1024
-        self.scheduler.call_at(receive_time, lambda: self.receive(
+        event = self.env.timeout(receive_time - self.env.now)
+        event.callbacks.append(lambda _: self.receive(
             receiver, signal.payload, receive_time, physical_sender=sender,
         ))
 
@@ -70,13 +72,15 @@ class NetworkHarness:
         return self.managers[uid].components[ProtocolType.Link16]
 
     def advance(self, target):
-        while self.scheduler.next_time is not None and self.scheduler.next_time <= target:
-            time = self.scheduler.next_time
+        while self.env.peek() <= target:
+            time = self.env.peek()
             for unit in self.units.values():
                 unit.federate.time = time
-            self.scheduler.run_due(time)
+            self.env.step()
         for unit in self.units.values():
             unit.federate.time = target
+        if self.env.now < target:
+            self.env.run(until=target)
 
 
 class Link16NetworkingTests(unittest.TestCase):

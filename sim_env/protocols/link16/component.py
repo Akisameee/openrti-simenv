@@ -1,12 +1,13 @@
 import logging
 from dataclasses import dataclass
 from enum import Enum
-from math import isfinite
-from typing import TYPE_CHECKING, Callable, ClassVar
+from math import inf, isfinite
+from typing import TYPE_CHECKING, Callable, ClassVar, Iterator
+
+from simpy.events import Event, Process
 
 from ...common import ProtocolType
 from ...messages import Message, MessageType
-from ...runtime.scheduler import EventHandle
 from ..common import ProtocolComponent, ReceivedFrame, ScheduledFrame
 from ..packet import FastPacket
 from .codec import Link16Codec
@@ -82,7 +83,7 @@ class Link16ProtocolComponent(ProtocolComponent):
             raise ValueError('participant_timeout must exceed the local PPLI resource period')
         self._schedule = Link16Schedule(manager.clock, time_origin=self.network_config.time_origin)
         self.participants: dict[int, Link16Participant] = {}
-        self._events: list[EventHandle] = []
+        self._network_process: Process | None = None
         self._ignored_message_types: set[MessageType] = set()
 
     def validate(self) -> None:
@@ -102,21 +103,27 @@ class Link16ProtocolComponent(ProtocolComponent):
         self._set_state(Link16State.STOPPED)
 
     def _on_state_changed(self, old_state: Enum, new_state: Enum) -> None:
-        for handle in self._events:
-            self.manager.scheduler.cancel(handle)
-        self._events.clear()
+        self._network_process = None
         if new_state is Link16State.STOPPED:
             self.participants.clear()
         elif new_state is Link16State.ACTIVE:
-            if self.manager.owner == self.network_config.ntr_uid:
-                self._events.append(self.manager.call_every(
-                    self.tx_resources[1].period, self._publish_entry,
-                    start_time=self.manager.time, priority=-1,
-                ))
-            self._events.append(self.manager.call_every(
-                self._ppli_resource.period, self._publish_ppli,
-                start_time=self.manager.time,
-            ))
+            self._network_process = self.manager.env.process(self._network_loop(self.manager.time))
+
+    def _network_loop(self, start_time: float) -> Iterator[Event]:
+        env = self.manager.env
+        entry_time = start_time if self.manager.owner == self.network_config.ntr_uid else inf
+        ppli_time = start_time
+        while self._network_process is env.active_process:
+            deadline = min(entry_time, ppli_time)
+            yield env.timeout(max(0.0, deadline - env.now))
+            if self._network_process is not env.active_process:
+                return
+            if deadline == entry_time:
+                self._publish_entry()
+                entry_time += self.tx_resources[1].period
+            if deadline == ppli_time and self._network_process is env.active_process:
+                self._publish_ppli()
+                ppli_time += self._ppli_resource.period
 
     def _publish_entry(self) -> None:
         if not self.manager.unit.alive:

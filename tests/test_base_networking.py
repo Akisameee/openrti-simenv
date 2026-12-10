@@ -1,6 +1,8 @@
 import unittest
 from types import SimpleNamespace
 
+from simpy import Environment
+
 from sim_env.common import ProtocolType, Team
 from sim_env.messages import MessageType, PositionMessage, TopologyLink, TopologyMessage
 from sim_env.mobility import Pose
@@ -12,13 +14,12 @@ from sim_env.protocols.manager import ProtocolManager
 from sim_env.protocols.link16 import Link16NetworkConfig, Link16State
 from sim_env.protocols.tdma import FixedTDMAProtocolComponent, FixedTDMASchedule
 from sim_env.radios import FrequencyBand
-from sim_env.runtime.scheduler import LogicalTimeScheduler
 from sim_env.units import BaseUnit, UnitData, UnitType
 
 
 class BaseNetworkHarness:
     def __init__(self, *, command=False, tdma=False, protocol_type=ProtocolType.Base):
-        self.scheduler = LogicalTimeScheduler()
+        self.env = Environment()
         self.sent = []
         self.network_band = FrequencyBand(freq_min=100, freq_max=110)
         self.data_band = FrequencyBand(freq_min=120, freq_max=130)
@@ -71,7 +72,7 @@ class BaseNetworkHarness:
                 unit_datas=SimpleNamespace(uid_map=self.units, get_units=lambda **kwargs: list(self.units.values())),
             ),
         )
-        self.manager = ProtocolManager(self.unit, self.scheduler,
+        self.manager = ProtocolManager(self.unit, self.env,
             lambda signal, time: self.sent.append((signal, time)))
         for radio_id in self.data.txids:
             self.manager.add_transmitter(self.transmitters[radio_id])
@@ -86,6 +87,11 @@ class BaseNetworkHarness:
             receive_uid=1, receive_rxid=20, payload=message if isinstance(message, bytes) else self.component.encode(message),
         ))
 
+    def advance(self, time):
+        self.unit.federate.time = time
+        while self.env.peek() <= time:
+            self.env.step()
+
 
 class BaseNetworkingTests(unittest.TestCase):
     def test_periodic_discovery_reads_current_unit_pose_and_obeys_tdma(self):
@@ -95,8 +101,7 @@ class BaseNetworkingTests(unittest.TestCase):
                 harness.manager.start()
                 self.assertEqual(harness.sent, [])
                 harness.data.pose = Pose.from_lla(120.0, 30.0, 2000.0)
-                harness.unit.federate.time = 0.125
-                harness.scheduler.run_due(0.125)
+                harness.advance(0.125)
                 signal, time = harness.sent[0]
                 discovery = decode_frame(signal.payload)
                 self.assertIsInstance(discovery, DiscoveryFrame)
@@ -104,7 +109,8 @@ class BaseNetworkingTests(unittest.TestCase):
                                  (1, 120.0, 30.0, 2000.0))
                 self.assertEqual(time, 1.0 if tdma else 0.15625)
                 harness.manager.reset()
-                self.assertIsNone(harness.scheduler.next_time)
+                harness.advance(5.125)
+                self.assertEqual(len(harness.sent), 1)
 
     def test_unit_no_longer_provides_base_networking_entry_points(self):
         for name in ('heartbeat', 'update_topology', 'apply_topology_message', 'send_message_to_uids'):
@@ -117,20 +123,19 @@ class BaseNetworkingTests(unittest.TestCase):
         harness.manager.start()
         self.assertIs(harness.manager.get_state(ProtocolType.Base), BaseState.DISCOVERING)
         harness.manager.start()
-        harness.scheduler.run_due(0.0)
+        harness.advance(0.0)
         self.assertIs(harness.manager.get_state(ProtocolType.Base), BaseState.ACTIVE)
         self.assertEqual(len(harness.sent), 1)
         self.assertIsInstance(decode_frame(harness.sent[0][0].payload), TopologyMessage)
-        harness.unit.federate.time = 0.125
-        harness.scheduler.run_due(0.125)
+        harness.advance(0.125)
         self.assertEqual(len(harness.sent), 2)
         self.assertIsInstance(decode_frame(harness.sent[1][0].payload), DiscoveryFrame)
         harness.manager.reset()
         self.assertIs(harness.manager.get_state(ProtocolType.Base), BaseState.STOPPED)
-        self.assertIsNone(harness.scheduler.next_time)
         harness.manager.start()
         self.assertIs(harness.manager.get_state(ProtocolType.Base), BaseState.DISCOVERING)
-        self.assertEqual(harness.scheduler.next_time, 0.125)
+        harness.advance(0.125)
+        self.assertEqual(len(harness.sent), 3)
 
     def test_control_messages_are_consumed_by_base(self):
         harness = BaseNetworkHarness(command=True)
@@ -190,7 +195,7 @@ class BaseNetworkingTests(unittest.TestCase):
         self.assertIs(harness.manager.get_state(ProtocolType.Base), BaseState.STOPPED)
         harness.manager.start()
         self.assertIs(harness.manager.get_state(ProtocolType.Base), BaseState.DISCOVERING)
-        harness.scheduler.run_due(0.0)
+        harness.advance(0.0)
         self.assertIs(harness.manager.get_state(ProtocolType.Base), BaseState.ACTIVE)
         self.assertEqual(harness.sent[0][1], 1.0)
         harness.receive(TopologyMessage(topology={1: [TopologyLink(to_uid=2, freq_band=harness.data_band)]}))
@@ -199,7 +204,8 @@ class BaseNetworkingTests(unittest.TestCase):
         self.assertEqual([time for signal, time in harness.sent], [1.0, 1.03125])
         harness.manager.reset()
         self.assertIs(harness.manager.get_state(ProtocolType.Base), BaseState.STOPPED)
-        self.assertIsNone(harness.scheduler.next_time)
+        harness.advance(0.125)
+        self.assertEqual(harness.env.peek(), float('inf'))
         harness.manager.start()
         self.assertIs(harness.manager.get_state(ProtocolType.Base), BaseState.DISCOVERING)
 
@@ -208,7 +214,7 @@ class BaseNetworkingTests(unittest.TestCase):
         self.assertNotIsInstance(harness.component, BaseProtocolComponent)
         harness.manager.start()
         self.assertIs(harness.manager.get_state(ProtocolType.Link16), Link16State.WAITING_ENTRY)
-        self.assertIsNone(harness.scheduler.next_time)
+        self.assertEqual(harness.env.peek(), float('inf'))
         with self.assertRaisesRegex(NotImplementedError, 'routing'):
             harness.manager.send_to(PositionMessage(from_uid=1, lon=0, lat=0, alt=0), [2],
                                     0.03125, protocol_type=ProtocolType.Link16)
@@ -252,7 +258,7 @@ class BaseNetworkingTests(unittest.TestCase):
         harness.manager.reset()
         harness.receive(TopologyMessage())
         self.assertIs(harness.manager.get_state(ProtocolType.Base), BaseState.STOPPED)
-        self.assertIsNone(harness.scheduler.next_time)
+        self.assertEqual(harness.env.peek(), float('inf'))
         harness.manager.start()
         self.assertIs(harness.manager.get_state(ProtocolType.Base), BaseState.DISCOVERING)
 
