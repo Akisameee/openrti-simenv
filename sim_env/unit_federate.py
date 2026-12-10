@@ -1,12 +1,10 @@
 import logging
 import threading
-from itertools import chain
 from multiprocessing.synchronize import Event as MPEvent
 from typing import TYPE_CHECKING, Dict, Iterator, Optional, Union
 
 from simpy.events import Event
 
-from .common import ProtocolType
 from .interactions import (
     AddWaypoint,
     ArrivedTarget,
@@ -63,11 +61,6 @@ class UnitFederate(SimulationFederate):
             freq_ranges=config.freq_ranges,
         )
         self.units: Dict[int, BaseUnit] = {}
-        self._configured_protocols: dict[int, list[ProtocolType]] = {}
-        for radio in chain(config.radio_transmitters, config.radio_receivers):
-            protocols = self._configured_protocols.setdefault(radio.host_uid, [])
-            if radio.protocol_type not in protocols:
-                protocols.append(radio.protocol_type)
 
     def manages(self, data: Union[int, UnitData]) -> bool:
         uid = data if isinstance(data, int) else data.uid
@@ -253,9 +246,7 @@ class UnitFederate(SimulationFederate):
         self.env.process(self._unit_loop())
 
     def _start_unit_protocols(self, unit: BaseUnit) -> None:
-        manager = unit.protocol_manager
-        manager.configure_components(self._configured_protocols.get(unit.data.uid, ()))
-        for component in manager.components.values():
+        for component in unit.protocol_manager.components.values():
             component.start()
 
     def _unit_loop(self) -> Iterator[Event]:

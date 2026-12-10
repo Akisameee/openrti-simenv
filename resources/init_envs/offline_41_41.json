@@ -52,7 +52,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.6,
                 "lat": 25.5,
@@ -95,7 +95,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.61468591106961,
                 "lat": 25.47117755027945,
@@ -138,7 +138,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.6556663184775,
                 "lat": 25.449389215955428,
@@ -181,7 +181,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.59916973035813,
                 "lat": 25.517033506439542,
@@ -224,7 +224,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.54000119654056,
                 "lat": 25.43669155330618,
@@ -267,7 +267,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.54845675504475,
                 "lat": 25.44934591236578,
@@ -310,7 +310,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.68772925378396,
                 "lat": 25.480894479335305,
@@ -353,7 +353,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.57299103183307,
                 "lat": 25.46116775430123,
@@ -396,7 +396,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.5497869066356,
                 "lat": 25.452780182194367,
@@ -439,7 +439,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.52193507909314,
                 "lat": 25.451452661725636,
@@ -482,7 +482,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.62475355600466,
                 "lat": 25.570538069611505,
@@ -525,7 +525,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.61213676142268,
                 "lat": 25.54789095440713,
@@ -568,7 +568,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.58426747307627,
                 "lat": 25.56614110767712,
@@ -611,7 +611,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.65090934434531,
                 "lat": 25.487637880910526,
@@ -654,7 +654,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.56965344645144,
                 "lat": 25.446265228421545,
@@ -697,7 +697,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.59438129144962,
                 "lat": 25.47266975081056,
@@ -740,7 +740,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.57195023015477,
                 "lat": 25.41407602652478,
@@ -783,7 +783,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.57116436847944,
                 "lat": 25.561008637355542,
@@ -826,7 +826,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.63621327894919,
                 "lat": 25.43898344773367,
@@ -869,7 +869,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.67807384888843,
                 "lat": 25.53330176574544,
@@ -912,7 +912,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.6298604277171,
                 "lat": 25.42606332459975,
@@ -955,7 +955,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.6542600518451,
                 "lat": 25.531937016213398,
@@ -998,7 +998,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.57607081379174,
                 "lat": 25.55413211445767,
@@ -1041,7 +1041,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.65617677717445,
                 "lat": 25.434996222130877,
@@ -1084,7 +1084,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.5923723410495,
                 "lat": 25.415408180067484,
@@ -1127,7 +1127,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.53957646170242,
                 "lat": 25.560379486651943,
@@ -1170,7 +1170,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.57342930501532,
                 "lat": 25.49126063317421,
@@ -1213,7 +1213,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.53874547584063,
                 "lat": 25.47921726423924,
@@ -1256,7 +1256,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.51576772030204,
                 "lat": 25.52810710168735,
@@ -1299,7 +1299,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.66109765479396,
                 "lat": 25.476311270855785,
@@ -1342,7 +1342,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.6877302645859,
                 "lat": 25.46100239265537,
@@ -1385,7 +1385,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.62593630429586,
                 "lat": 25.44368595381731,
@@ -1428,7 +1428,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.55670832740299,
                 "lat": 25.534265022360145,
@@ -1471,7 +1471,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.62031574247388,
                 "lat": 25.50597278291397,
@@ -1514,7 +1514,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.53329762419173,
                 "lat": 25.482260164482604,
@@ -1557,7 +1557,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.67660855458388,
                 "lat": 25.519653822781166,
@@ -1600,7 +1600,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.58152699028665,
                 "lat": 25.55181194543061,
@@ -1643,7 +1643,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.59035634769268,
                 "lat": 25.43545989513656,
@@ -1686,7 +1686,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.65717540955498,
                 "lat": 25.447664874439067,
@@ -1729,7 +1729,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.58104689746443,
                 "lat": 25.545689916602004,
@@ -1772,7 +1772,7 @@
             "team": "Red",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.57835158448015,
                 "lat": 25.51935308332345,
@@ -1815,7 +1815,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.4,
                 "lat": 25.5,
@@ -1858,7 +1858,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.3334916599477,
                 "lat": 25.547626325930707,
@@ -1901,7 +1901,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.47832654762696,
                 "lat": 25.463843041925717,
@@ -1944,7 +1944,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.46351188128203,
                 "lat": 25.430774697109495,
@@ -1987,7 +1987,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.43409613694168,
                 "lat": 25.555232391679432,
@@ -2030,7 +2030,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.48573956336544,
                 "lat": 25.486269944272127,
@@ -2073,7 +2073,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.4179738987509,
                 "lat": 25.51400190474184,
@@ -2116,7 +2116,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.40659321750557,
                 "lat": 25.53804285477138,
@@ -2159,7 +2159,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.44548055695347,
                 "lat": 25.53399566388693,
@@ -2202,7 +2202,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.4502349001978,
                 "lat": 25.487592317725642,
@@ -2245,7 +2245,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.4136077619019,
                 "lat": 25.51821015375204,
@@ -2288,7 +2288,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.47369738259312,
                 "lat": 25.44225404077379,
@@ -2331,7 +2331,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.38527323267793,
                 "lat": 25.456332314553663,
@@ -2374,7 +2374,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.32759874322842,
                 "lat": 25.49709204654328,
@@ -2417,7 +2417,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.49360382395955,
                 "lat": 25.524699065019337,
@@ -2460,7 +2460,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.48671851497919,
                 "lat": 25.474123951497518,
@@ -2503,7 +2503,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.3891993096687,
                 "lat": 25.49574383500994,
@@ -2546,7 +2546,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.36091083335354,
                 "lat": 25.47512232112894,
@@ -2589,7 +2589,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.429910662684,
                 "lat": 25.55487202271788,
@@ -2632,7 +2632,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.39060706283071,
                 "lat": 25.415787787926973,
@@ -2675,7 +2675,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.35816334123457,
                 "lat": 25.575554375570718,
@@ -2718,7 +2718,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.39607076652806,
                 "lat": 25.45900814627974,
@@ -2761,7 +2761,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.4839393540919,
                 "lat": 25.548116370883914,
@@ -2804,7 +2804,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.44790716989768,
                 "lat": 25.513885216010177,
@@ -2847,7 +2847,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.36184220928648,
                 "lat": 25.482634949939637,
@@ -2890,7 +2890,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.398125732586,
                 "lat": 25.497724930039606,
@@ -2933,7 +2933,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.48084643666883,
                 "lat": 25.517353747007125,
@@ -2976,7 +2976,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.47805705573906,
                 "lat": 25.48132718415575,
@@ -3019,7 +3019,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.39343729427043,
                 "lat": 25.42450717373609,
@@ -3062,7 +3062,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.48476585575668,
                 "lat": 25.518465109928012,
@@ -3105,7 +3105,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.37136575362848,
                 "lat": 25.534203326433104,
@@ -3148,7 +3148,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.4401560294797,
                 "lat": 25.501145303014162,
@@ -3191,7 +3191,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.42659039831845,
                 "lat": 25.46074749898198,
@@ -3234,7 +3234,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.45685234421022,
                 "lat": 25.454533932084672,
@@ -3277,7 +3277,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.44405560213133,
                 "lat": 25.463302418246432,
@@ -3320,7 +3320,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.32657444074081,
                 "lat": 25.508207038072168,
@@ -3363,7 +3363,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.37421904445347,
                 "lat": 25.451218922261862,
@@ -3406,7 +3406,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.34860181179369,
                 "lat": 25.46701975602246,
@@ -3449,7 +3449,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.32434803203837,
                 "lat": 25.53517311707877,
@@ -3492,7 +3492,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.40430703511286,
                 "lat": 25.476269459525444,
@@ -3535,7 +3535,7 @@
             "team": "Blue",
             "type": "Base",
             "state": "Idle",
-            "protocol_type": "OLSRv2",
+            "protocol_types": ["OLSRv2"],
             "pose": {
                 "lon": 118.44618515127178,
                 "lat": 25.553171581451277,

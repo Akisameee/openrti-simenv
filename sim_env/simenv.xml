@@ -473,15 +473,15 @@
                     <semantics>节点状态</semantics>
                 </attribute>
                 <attribute>
-                    <name>protocol_type</name>
-                    <dataType>ProtocolType</dataType>
+                    <name>protocol_types</name>
+                    <dataType>ProtocolTypeArray</dataType>
                     <updateType>Static</updateType>
                     <ownership>DivestAcquire</ownership>
                     <sharing>PublishSubscribe</sharing>
                     <dimensions>NA</dimensions>
                     <transportation>HLAreliable</transportation>
                     <order>Receive</order>
-                    <semantics>链路协议类型</semantics>
+                    <semantics>节点启用的协议类型</semantics>
                 </attribute>
                 <attribute>
                     <name>pose</name>
@@ -883,6 +883,12 @@
             <arrayData>
                 <name>HLAinteger32BEArray</name>
                 <dataType>HLAinteger32BE</dataType>
+                <cardinality>Dynamic</cardinality>
+                <encoding>HLAvariableArray</encoding>
+            </arrayData>
+            <arrayData>
+                <name>ProtocolTypeArray</name>
+                <dataType>ProtocolType</dataType>
                 <cardinality>Dynamic</cardinality>
                 <encoding>HLAvariableArray</encoding>
             </arrayData>

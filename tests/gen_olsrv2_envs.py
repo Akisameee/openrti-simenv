@@ -46,7 +46,7 @@ def make_scene(template: dict) -> dict:
         }
         for index, unit in enumerate(team_units, start=1):
             uid = unit["uid"]
-            unit.update(type="Base", state="Idle", protocol_type=PROTOCOL,
+            unit.update(type="Base", state="Idle", protocol_types=[PROTOCOL],
                         txids=[uid], rxids=[uid], target=deepcopy(unit["pose"]))
             address = f"10.{team_index}.0.{index}"
             unit["network_interfaces"] = [{

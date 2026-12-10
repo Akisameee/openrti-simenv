@@ -52,6 +52,7 @@ class UnitState(NamedEnumMixin, HLAIntEnumDataType):
     Destroyed = 4
 
 RadioIds = HLAvariableArray[HLAinteger32BE]
+ProtocolTypes = HLAvariableArray[ProtocolType]
 
 class UnitData(HLAObject, meta_field=HLAObjectClassAnnotation()):
     uid: Annotated[int, HLAAttributeAnnotation(
@@ -79,11 +80,11 @@ class UnitData(HLAObject, meta_field=HLAObjectClassAnnotation()):
         order="Receive",
         semantics="节点状态"
     )] = Field(default=UnitState.Idle)
-    protocol_type: Annotated[ProtocolType, HLAAttributeAnnotation(
-        ProtocolType,
+    protocol_types: Annotated[List[ProtocolType], HLAAttributeAnnotation(
+        ProtocolTypes,
         order="Receive",
-        semantics="链路协议类型"
-    )] = Field(default=ProtocolType.Base)
+        semantics="节点启用的协议类型"
+    )] = Field(default_factory=list)
     pose: Annotated[Pose, HLAAttributeAnnotation(
         Pose,
         order="Receive",

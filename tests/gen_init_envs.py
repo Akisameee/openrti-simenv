@@ -141,15 +141,6 @@ def get_radio_dicts(
     return txids, rxids, transmitters, receivers, protocol_types
 
 
-def get_unit_protocol_type(protocol_types: List[ProtocolType]) -> ProtocolType:
-    unique_types = set(protocol_types)
-    if ProtocolType.Link11 in unique_types and ProtocolType.Link16 in unique_types:
-        return ProtocolType.Converter
-    if len(unique_types) == 1:
-        return next(iter(unique_types))
-    return ProtocolType.Unknown
-
-
 def generate_init_env(
     team_spawn_pos: Dict[Team, Position] = SPAWN_POS,
     team_spawn_radius: Dict[Team, float] = SPAWN_RADIUS,
@@ -200,7 +191,7 @@ def generate_init_env(
             "uid": uid,
             "team": team.name,
             "type": UnitType.Command.name,
-            "protocol_type": get_unit_protocol_type(protocol_types).name,
+            "protocol_types": [protocol.name for protocol in dict.fromkeys(protocol_types)],
             "pose": ensure_min_alt(Pose.from_pos(spawn_pos), min_alt).model_dump(),
             "txids": txids,
             "rxids": rxids,
@@ -238,7 +229,7 @@ def generate_init_env(
                     "uid": unit_uid,
                     "team": team.name,
                     "type": unit_type.name,
-                    "protocol_type": get_unit_protocol_type(protocol_types).name,
+                    "protocol_types": [protocol.name for protocol in dict.fromkeys(protocol_types)],
                     "pose": ensure_min_alt(spawn_region.rand_pose(), min_alt).model_dump(),
                     "txids": txids,
                     "rxids": rxids,

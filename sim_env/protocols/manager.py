@@ -38,7 +38,6 @@ class ProtocolManager:
         self.env = env
         self.clock = ProtocolClock(lambda: self.time)
         self._send_signal = send_signal
-        self.components: dict[ProtocolType, ProtocolComponent] = {}
         # 实际发射机 ID 到负责编码和时序的协议组件。
         self.tx_components: dict[int, ProtocolComponent] = {}
         # 实际接收机 ID 到负责解码和分发的协议组件。
@@ -46,6 +45,10 @@ class ProtocolManager:
         self._transmitters: dict[int, RadioTransmitter] = {}
         # 语义消息类型到 Unit 业务处理器。
         self._message_handlers: dict[MessageType, MessageHandler] = {}
+        self.components: dict[ProtocolType, ProtocolComponent] = {
+            protocol_type: self._create_component(protocol_type)
+            for protocol_type in unit.data.protocol_types
+        }
 
     @property
     def owner(self) -> int:
@@ -71,13 +74,6 @@ class ProtocolManager:
             raise ValueError(f"Duplicate message handler: {message_type.name}")
         self._message_handlers[message_type] = handler
 
-    def configure_components(self, protocol_types: Iterable[ProtocolType]) -> None:
-        """按场景声明创建本 Unit 的协议组件。"""
-        for protocol_type in protocol_types:
-            self._get_component(protocol_type)
-        if not self.components and (self.unit.data.txids or self.unit.data.rxids):
-            self._get_component(self.unit.data.protocol_type)
-
     def reset(self) -> None:
         for component in self.components.values():
             component.reset()
@@ -92,22 +88,19 @@ class ProtocolManager:
             return None
         return transmitter.get_transmit_duration(payload)
 
-    def _get_component(self, protocol_type: ProtocolType) -> ProtocolComponent:
-        component = self.components.get(protocol_type)
-        if component is None:
-            try:
-                factory = self.component_factories[protocol_type]
-            except KeyError as exc:
-                raise ValueError(f"Unsupported protocol type: {protocol_type.name}") from exc
-            schedule = self.unit.team_config.tdma.get(protocol_type)
-            if protocol_type == ProtocolType.Link16 and schedule is not None:
-                raise ValueError('Link16 uses link16.resources instead of a generic TDMA schedule')
-            if protocol_type == ProtocolType.OLSRv2 and schedule is not None:
-                raise ValueError('OLSRv2 control timing does not support generic TDMA')
-            component = factory(self)
-            if schedule is not None:
-                component = FixedTDMAProtocolComponent(component, schedule)
-            self.components[protocol_type] = component
+    def _create_component(self, protocol_type: ProtocolType) -> ProtocolComponent:
+        try:
+            factory = self.component_factories[protocol_type]
+        except KeyError as exc:
+            raise ValueError(f"Unsupported protocol type: {protocol_type.name}") from exc
+        schedule = self.unit.team_config.tdma.get(protocol_type)
+        if protocol_type == ProtocolType.Link16 and schedule is not None:
+            raise ValueError('Link16 uses link16.resources instead of a generic TDMA schedule')
+        if protocol_type == ProtocolType.OLSRv2 and schedule is not None:
+            raise ValueError('OLSRv2 control timing does not support generic TDMA')
+        component = factory(self)
+        if schedule is not None:
+            component = FixedTDMAProtocolComponent(component, schedule)
         return component
 
     def add_transmitter(self, transmitter: RadioTransmitter) -> None:
@@ -116,7 +109,7 @@ class ProtocolManager:
         if existing is not None:
             raise ValueError(f"Duplicate transmitter mapping: {transmitter.id}")
         self._validate_paired_protocol(transmitter.id, transmitter.protocol_type, True)
-        component = self._get_component(transmitter.protocol_type)
+        component = self.components[transmitter.protocol_type]
         self.tx_components[transmitter.id] = component
         self._transmitters[transmitter.id] = transmitter
         component.txids.add(transmitter.id)
@@ -127,7 +120,7 @@ class ProtocolManager:
         if existing is not None:
             raise ValueError(f"Duplicate receiver mapping: {receiver.id}")
         self._validate_paired_protocol(receiver.id, receiver.protocol_type, False)
-        component = self._get_component(receiver.protocol_type)
+        component = self.components[receiver.protocol_type]
         self.rx_components[receiver.id] = component
         component.rxids.add(receiver.id)
 
@@ -236,6 +229,11 @@ class ProtocolManager:
             raise ValueError(f"{kind} {device.id} does not belong to unit {self.unit.data.uid}")
         if device.id not in radio_ids:
             raise ValueError(f"{kind} {device.id} is not declared by unit {self.unit.data.uid}")
+        if device.protocol_type not in self.components:
+            raise ValueError(
+                f"{kind} {device.id} uses {device.protocol_type.name}, "
+                f"which unit {self.unit.data.uid} has not enabled"
+            )
 
     def _warn_unavailable_transmitter(self, txid: int) -> None:
         if txid not in self.unit.data.txids:

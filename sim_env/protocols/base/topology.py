@@ -107,8 +107,6 @@ class TopologyManager:
             return False
         if unit_data_from.team != unit_data_to.team:
             return False
-        if not unit_data_from.protocol_type.support(unit_data_to.protocol_type):
-            return False
         from_protocols = self.get_transceiver_protocol_counts(unit_data_from)
         to_protocols = self.get_transceiver_protocol_counts(unit_data_to)
         return bool(from_protocols.keys() & to_protocols.keys())
