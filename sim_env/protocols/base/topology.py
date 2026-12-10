@@ -25,9 +25,8 @@ class TopologyManager:
     def __init__(self, unit: "BaseUnit") -> None:
         self.unit = unit
         if not unit.data.txids or not unit.data.rxids:
-            raise ValueError(f"{unit.data.name} 缺少组网收发机")
+            raise ValueError(f"{unit.data.name} 未声明组网收发机")
         self.networking_txid = unit.data.txids[0]
-        self.networking_rxid = unit.data.rxids[0]
         self.transceiver_ids = list(zip(unit.data.txids[1:], unit.data.rxids[1:]))
         self.radio_map: Dict[Tuple[int, int], Tuple[int, int]] = {}
         self.active_incident_edges: set[Tuple[int, int]] = set()
@@ -59,18 +58,13 @@ class TopologyManager:
         """取消天线信道"""
         transmitter = self.unit.federate.radio_transmitters.get_radio(txid)
         receiver = self.unit.federate.radio_receivers.get_radio(rxid)
-        if transmitter is None:
-            raise KeyError(f"找不到发射机 {txid}")
-        if receiver is None:
-            raise KeyError(f"找不到接收机 {rxid}")
-        if transmitter.host_uid != self.unit.data.uid:
-            raise ValueError(f"发射机 {txid} 不属于节点 {self.unit.data.uid}")
-        if receiver.host_uid != self.unit.data.uid:
-            raise ValueError(f"接收机 {rxid} 不属于节点 {self.unit.data.uid}")
-        transmitter.freq_band = FrequencyBand.empty()
-        receiver.freq_band = FrequencyBand.empty()
-        transmitter.sync_attrs(self.unit.federate.ambassador, "freq_band")
-        receiver.sync_attrs(self.unit.federate.ambassador, "freq_band")
+        for radio in (transmitter, receiver):
+            if radio is None:
+                continue
+            if radio.host_uid != self.unit.data.uid:
+                raise ValueError(f"无线电设备 {radio.id} 不属于节点 {self.unit.data.uid}")
+            radio.freq_band = FrequencyBand.empty()
+            radio.sync_attrs(self.unit.federate.ambassador, "freq_band")
 
     def point_radio_channel(self, txid: int, rxid: int, target: Position) -> None:
         transmitter = self.unit.federate.radio_transmitters.get_radio(txid)
@@ -336,12 +330,12 @@ class TopologyManager:
             raise ValueError(f"频段 {freq_band} 无法映射到唯一协议")
         return protocol_types.pop()
 
-    def _get_radio_pair_protocol(self, radio_ids: Tuple[int, int]) -> ProtocolType:
+    def _get_radio_pair_protocol(self, radio_ids: Tuple[int, int]) -> ProtocolType | None:
         txid, rxid = radio_ids
         transmitter = self.unit.federate.radio_transmitters.get_radio(txid)
         receiver = self.unit.federate.radio_receivers.get_radio(rxid)
         if transmitter is None or receiver is None:
-            raise KeyError(f"{self.unit.data.name} 找不到收发机 {txid}/{rxid}")
+            return None
         if transmitter.protocol_type != receiver.protocol_type:
             raise ValueError(f"收发机 {txid}/{rxid} 的协议类型不一致")
         return transmitter.protocol_type

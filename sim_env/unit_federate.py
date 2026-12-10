@@ -1,10 +1,12 @@
 import logging
 import threading
+from itertools import chain
 from multiprocessing.synchronize import Event as MPEvent
 from typing import TYPE_CHECKING, Dict, Iterator, Optional, Union
 
-from simpy.events import Event, Process
+from simpy.events import Event
 
+from .common import ProtocolType
 from .interactions import (
     AddWaypoint,
     ArrivedTarget,
@@ -61,7 +63,11 @@ class UnitFederate(SimulationFederate):
             freq_ranges=config.freq_ranges,
         )
         self.units: Dict[int, BaseUnit] = {}
-        self._scheduled_units: dict[int, Process] = {}
+        self._configured_protocols: dict[int, list[ProtocolType]] = {}
+        for radio in chain(config.radio_transmitters, config.radio_receivers):
+            protocols = self._configured_protocols.setdefault(radio.host_uid, [])
+            if radio.protocol_type not in protocols:
+                protocols.append(radio.protocol_type)
 
     def manages(self, data: Union[int, UnitData]) -> bool:
         uid = data if isinstance(data, int) else data.uid
@@ -81,14 +87,15 @@ class UnitFederate(SimulationFederate):
             unit.protocol_manager.add_transmitter(transmitter)
         for receiver in self.radio_receivers.get_host_radios(unit_data.uid):
             unit.protocol_manager.add_receiver(receiver)
-        self._try_schedule_unit(unit)
+        if self.processes_started:
+            self._start_unit_protocols(unit)
 
     def after_unit_remove(self, unit_data: UnitData) -> None:
         if not self.manages(unit_data):
             return
         unit = self.units.get(unit_data.uid)
         if unit is not None:
-            self._suspend_unit(unit)
+            unit.protocol_manager.reset()
         self.units.pop(unit_data.uid, None)
 
     def after_transmitter_add(self, transmitter: RadioTransmitter) -> None:
@@ -102,13 +109,11 @@ class UnitFederate(SimulationFederate):
         unit = self.units.get(transmitter.host_uid)
         if unit is not None:
             unit.protocol_manager.add_transmitter(transmitter)
-            self._try_schedule_unit(unit)
 
     def after_transmitter_remove(self, transmitter: RadioTransmitter) -> None:
         unit = self.units.get(transmitter.host_uid)
         if unit is not None:
             unit.protocol_manager.remove_transmitter(transmitter)
-            self._suspend_unit(unit)
 
     def after_receiver_add(self, receiver: RadioReceiver) -> None:
         if not self.manages(receiver.host_uid):
@@ -121,13 +126,11 @@ class UnitFederate(SimulationFederate):
         unit = self.units.get(receiver.host_uid)
         if unit is not None:
             unit.protocol_manager.add_receiver(receiver)
-            self._try_schedule_unit(unit)
 
     def after_receiver_remove(self, receiver: RadioReceiver) -> None:
         unit = self.units.get(receiver.host_uid)
         if unit is not None:
             unit.protocol_manager.remove_receiver(receiver)
-            self._suspend_unit(unit)
 
     def add_unit(self, unit_data: UnitData) -> None:
         self.register_instance(unit_data)
@@ -202,9 +205,7 @@ class UnitFederate(SimulationFederate):
         unit = self.units.get(interaction.receive_uid)
         if unit is None:
             return
-        if not unit.protocol_manager.ready:
-            logging.warning("%s 的协议设备未就绪，丢弃接收帧", unit.data.name)
-            return
+        manager = unit.protocol_manager
         frame = ReceivedFrame(
             receive_time=timestamp,
             from_uid=interaction.from_uid,
@@ -214,16 +215,10 @@ class UnitFederate(SimulationFederate):
             payload=interaction.payload,
         )
         uid = unit.data.uid
-        process = self._scheduled_units.get(uid)
 
         def deliver(_event: Event) -> None:
-            if (
-                self.units.get(uid) is unit
-                and unit.data.alive
-                and unit.protocol_manager.ready
-                and (process is None or self._scheduled_units.get(uid) is process)
-            ):
-                unit.protocol_manager.receive(frame)
+            if self.units.get(uid) is unit and unit.data.alive:
+                manager.receive(frame)
 
         self.env.timeout(max(0.0, timestamp - self.env.now)).callbacks.append(deliver)
 
@@ -254,37 +249,17 @@ class UnitFederate(SimulationFederate):
 
     def start_processes(self) -> None:
         for unit in self.units.values():
-            unit.protocol_manager.validate()
-            self._schedule_unit(unit)
+            self._start_unit_protocols(unit)
+        self.env.process(self._unit_loop())
 
-    def _try_schedule_unit(self, unit: BaseUnit) -> None:
-        if (
-            self.processes_started
-            and unit.protocol_manager.ready
-            and unit.data.uid not in self._scheduled_units
-        ):
-            unit.protocol_manager.validate()
-            self._schedule_unit(unit)
+    def _start_unit_protocols(self, unit: BaseUnit) -> None:
+        manager = unit.protocol_manager
+        manager.configure_components(self._configured_protocols.get(unit.data.uid, ()))
+        for component in manager.components.values():
+            component.start()
 
-    def _suspend_unit(self, unit: BaseUnit) -> None:
-        unit.protocol_manager.reset()
-        self._scheduled_units.pop(unit.data.uid, None)
-
-    def _schedule_unit(self, unit: BaseUnit) -> None:
-        uid = unit.data.uid
-        if uid in self._scheduled_units:
-            raise ValueError(f"Unit {uid} is already scheduled")
-        start_time = self.time + self.config.update_interval
-        self._scheduled_units[uid] = self.env.process(self._unit_loop(unit, start_time))
-        unit.protocol_manager.start()
-
-    def _unit_loop(self, unit: BaseUnit, start_time: float) -> Iterator[Event]:
-        env = self.env
-        uid = unit.data.uid
-        delay = max(0.0, start_time - env.now)
-        while unit.data.alive and self._scheduled_units.get(uid) is env.active_process:
-            yield env.timeout(delay)
-            if not unit.data.alive or self._scheduled_units.get(uid) is not env.active_process:
-                return
-            unit.update()
-            delay = self.config.update_interval
+    def _unit_loop(self) -> Iterator[Event]:
+        while not self.terminated:
+            for unit in self.units.values():
+                unit.update()
+            yield self.env.timeout(self.config.update_interval)

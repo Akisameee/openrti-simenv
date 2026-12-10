@@ -75,9 +75,6 @@ class ProtocolComponent(ABC):
     def _on_state_changed(self, old_state: Enum, new_state: Enum) -> None:
         pass
 
-    def validate(self) -> None:
-        pass
-
     def start(self) -> None:
         pass
 

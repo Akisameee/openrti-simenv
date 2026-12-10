@@ -71,34 +71,12 @@ class ProtocolManager:
             raise ValueError(f"Duplicate message handler: {message_type.name}")
         self._message_handlers[message_type] = handler
 
-    @property
-    def ready(self) -> bool:
-        return (
-            set(self.tx_components) == set(self.unit.data.txids)
-            and set(self.rx_components) == set(self.unit.data.rxids)
-        )
-
-    def validate(self) -> None:
-        if len(set(self.unit.data.txids)) != len(self.unit.data.txids):
-            raise ValueError(f"Unit {self.unit.data.uid} declares duplicate transmitter IDs")
-        if len(set(self.unit.data.rxids)) != len(self.unit.data.rxids):
-            raise ValueError(f"Unit {self.unit.data.uid} declares duplicate receiver IDs")
-        if not self.ready:
-            missing_txids = set(self.unit.data.txids) - set(self.tx_components)
-            missing_rxids = set(self.unit.data.rxids) - set(self.rx_components)
-            raise ValueError(
-                f"Unit {self.unit.data.uid} is missing radios: "
-                f"tx={sorted(missing_txids)}, rx={sorted(missing_rxids)}"
-            )
-
-        for component in self.components.values():
-            component.validate()
-
-    def start(self) -> None:
-        """开始本 Unit 的组网；各协议自行维护入网、发现和周期发布。"""
-        self.validate()
-        for component in self.components.values():
-            component.start()
+    def configure_components(self, protocol_types: Iterable[ProtocolType]) -> None:
+        """按场景声明创建本 Unit 的协议组件。"""
+        for protocol_type in protocol_types:
+            self._get_component(protocol_type)
+        if not self.components and (self.unit.data.txids or self.unit.data.rxids):
+            self._get_component(self.unit.data.protocol_type)
 
     def reset(self) -> None:
         for component in self.components.values():
@@ -107,8 +85,12 @@ class ProtocolManager:
     def get_state(self, protocol_type: ProtocolType) -> Enum | None:
         return self.components[protocol_type].state
 
-    def transmit_duration(self, txid: int, payload: bytes) -> float:
-        return self._transmitters[txid].get_transmit_duration(payload)
+    def transmit_duration(self, txid: int, payload: bytes) -> float | None:
+        transmitter = self._transmitters.get(txid)
+        if transmitter is None:
+            self._warn_unavailable_transmitter(txid)
+            return None
+        return transmitter.get_transmit_duration(payload)
 
     def _get_component(self, protocol_type: ProtocolType) -> ProtocolComponent:
         component = self.components.get(protocol_type)
@@ -133,8 +115,8 @@ class ProtocolManager:
         existing = self.tx_components.get(transmitter.id)
         if existing is not None:
             raise ValueError(f"Duplicate transmitter mapping: {transmitter.id}")
+        self._validate_paired_protocol(transmitter.id, transmitter.protocol_type, True)
         component = self._get_component(transmitter.protocol_type)
-        self._validate_paired_protocol(transmitter.id, component, True)
         self.tx_components[transmitter.id] = component
         self._transmitters[transmitter.id] = transmitter
         component.txids.add(transmitter.id)
@@ -144,8 +126,8 @@ class ProtocolManager:
         existing = self.rx_components.get(receiver.id)
         if existing is not None:
             raise ValueError(f"Duplicate receiver mapping: {receiver.id}")
+        self._validate_paired_protocol(receiver.id, receiver.protocol_type, False)
         component = self._get_component(receiver.protocol_type)
-        self._validate_paired_protocol(receiver.id, component, False)
         self.rx_components[receiver.id] = component
         component.rxids.add(receiver.id)
 
@@ -167,21 +149,25 @@ class ProtocolManager:
         start_time: float,
         slot_end_time: float | None = None,
     ) -> None:
-        try:
-            component = self.tx_components[txid]
-        except KeyError as exc:
-            raise KeyError(f"Unknown transmitter: {txid}") from exc
+        component = self.tx_components.get(txid)
+        if component is None:
+            self._warn_unavailable_transmitter(txid)
+            return
         component.schedule_message(message, txid, start_time, slot_end_time)
 
     def send_bytes(self, payload: bytes, txid: int, start_time: float) -> None:
         """协议内部已编码帧，经过设备的发送调度。"""
-        self.tx_components[txid]._schedule_bytes(payload, txid, start_time)
+        component = self.tx_components.get(txid)
+        if component is None:
+            self._warn_unavailable_transmitter(txid)
+            return
+        component._schedule_bytes(payload, txid, start_time)
 
     def receive(self, frame: ReceivedFrame) -> None:
         component = self.rx_components.get(frame.receive_rxid)
         if component is None:
             logging.warning(
-                "%s 收到未知接收机 %s 的协议帧",
+                "%s 的接收机 %s 不可用，丢弃接收帧",
                 self.unit.data.name,
                 frame.receive_rxid,
             )
@@ -202,19 +188,15 @@ class ProtocolManager:
             self.send(message, txid, start_time)
 
     def schedule_frame(self, frame: ScheduledFrame) -> None:
-        """立即提交帧，实际发射时间由 frame.start_time 的 HLA 时间戳指定。"""
-        current_time = self.time
-        lookahead = self.lookahead
-        if frame.start_time < current_time + lookahead:
+        """向 RTI 提交带时间戳的帧。"""
+        if frame.start_time < self.time + self.lookahead:
             raise ValueError(
-                f"frame start time {frame.start_time} violates lookahead at {current_time}"
+                f"frame start time {frame.start_time} violates lookahead at {self.time}"
             )
-        self._dispatch_frame(frame)
-
-    def _dispatch_frame(self, frame: ScheduledFrame) -> None:
         transmitter = self._transmitters.get(frame.txid)
         if transmitter is None:
-            raise KeyError(f"Unknown transmitter: {frame.txid}")
+            self._warn_unavailable_transmitter(frame.txid)
+            return
         signal = transmitter.get_signal(frame.payload)
         if frame.duration is not None and signal.duration != frame.duration:
             raise ValueError(f"transmitter {frame.txid} frame duration changed after TDMA reservation")
@@ -255,10 +237,15 @@ class ProtocolManager:
         if device.id not in radio_ids:
             raise ValueError(f"{kind} {device.id} is not declared by unit {self.unit.data.uid}")
 
+    def _warn_unavailable_transmitter(self, txid: int) -> None:
+        if txid not in self.unit.data.txids:
+            raise KeyError(f"Unknown transmitter: {txid}")
+        logging.warning("%s 的发射机 %s 不可用，跳过发送", self.unit.data.name, txid)
+
     def _validate_paired_protocol(
         self,
         radio_id: int,
-        component: ProtocolComponent,
+        protocol_type: ProtocolType,
         is_transmitter: bool,
     ) -> None:
         own_ids = self.unit.data.txids if is_transmitter else self.unit.data.rxids
@@ -268,7 +255,7 @@ class ProtocolManager:
             return
         peer_map = self.rx_components if is_transmitter else self.tx_components
         peer_component = peer_map.get(peer_ids[index])
-        if peer_component is not None and peer_component.protocol_type != component.protocol_type:
+        if peer_component is not None and peer_component.protocol_type != protocol_type:
             raise ValueError(
                 f"TX/RX protocol mismatch at unit {self.unit.data.uid}, index {index}"
             )

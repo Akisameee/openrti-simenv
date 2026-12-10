@@ -105,17 +105,9 @@ class OLSRv2Protocol(ProtocolComponent):
     def control_mac(self) -> str:
         return in4_getnsmac(self.control_ip.packed)
 
-    def validate(self) -> None:
-        if (
-            self.txids != {interface.txid for interface in self.interfaces.values()}
-            or self.rxids != self._rx_interfaces.keys()
-        ):
-            raise ValueError('OLSRv2 interfaces must exactly cover the protocol radios')
-
     def start(self) -> None:
         if self.started or not self.manager.unit.alive:
             return
-        self.validate()
         now = self.now
         self.topology.expire(now)
         self.started = True
@@ -390,6 +382,8 @@ class OLSRv2Protocol(ProtocolComponent):
                 break
 
             duration = self.manager.transmit_duration(txid, payload)
+            if duration is None:
+                return
             self.manager.schedule_frame(
                 ScheduledFrame(
                     start_time=start,

@@ -69,7 +69,6 @@ class FixedTDMAProtocolComponent(ProtocolComponent):
         return self.codec.route(to_uids)
 
     def validate(self) -> None:
-        self.codec.validate()
         if self.txids and not self._owned_slots:
             raise ValueError(f"TDMA {self.protocol_type.name}: unit {self.manager.owner} has no slots")
 
@@ -84,8 +83,10 @@ class FixedTDMAProtocolComponent(ProtocolComponent):
             self.manager.owner, self._cursor,
         )
 
-    def _duration(self, txid: int, payload: bytes) -> float:
+    def _duration(self, txid: int, payload: bytes) -> float | None:
         duration = self.manager.transmit_duration(txid, payload)
+        if duration is None:
+            return None
         if not math.isfinite(duration) or duration <= 0:
             raise ValueError(f"TDMA transmitter {txid} has invalid frame duration {duration}")
         if duration > self.schedule.slot_duration:
@@ -118,6 +119,8 @@ class FixedTDMAProtocolComponent(ProtocolComponent):
     def _schedule_payload(self, payload: bytes, txid: int, start_time: float) -> None:
         earliest = max(start_time, self.manager.time + self.manager.lookahead)
         duration = self._duration(txid, payload)
+        if duration is None:
+            return
         index, transmit_start = self._find_slot(earliest, duration)
         transmit_end = transmit_start + duration
         slot_end = self.manager.clock.to_sim(self.schedule.slot_start(index + 1))

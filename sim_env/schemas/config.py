@@ -174,6 +174,9 @@ class SimulationConfig(BaseModel):
         units = {unit.uid: unit for unit in self.unit_datas}
         transmitters = {radio.id: radio for radio in self.radio_transmitters}
         receivers = {radio.id: radio for radio in self.radio_receivers}
+        protocols_by_unit: dict[int, set[ProtocolType]] = {}
+        for radio in (*self.radio_transmitters, *self.radio_receivers):
+            protocols_by_unit.setdefault(radio.host_uid, set()).add(radio.protocol_type)
         olsrv2_txids = {radio.id for radio in self.radio_transmitters
                         if radio.protocol_type == ProtocolType.OLSRv2}
         olsrv2_rxids = {radio.id for radio in self.radio_receivers
@@ -185,12 +188,28 @@ class SimulationConfig(BaseModel):
         bound_txids, bound_rxids, addresses, macs = set(), set(), set(), set()
         for unit in self.unit_datas:
             uid = unit.uid
+            if len(set(unit.txids)) != len(unit.txids) or len(set(unit.rxids)) != len(unit.rxids):
+                raise ValueError(f'Unit {uid} declares duplicate transmitter or receiver IDs')
+            protocols = protocols_by_unit.get(uid, ())
+            team_config = self.team_configs.get(unit.team)
+            networking_pairs = [(ProtocolType.Base, 0)]
+            if team_config is not None and team_config.link16 is not None:
+                networking_pairs.append((ProtocolType.Link16, team_config.link16.radio_index))
+            for protocol, index in networking_pairs:
+                if protocol not in protocols:
+                    continue
+                if index >= min(len(unit.txids), len(unit.rxids)):
+                    raise ValueError(f'Unit {uid} must declare a {protocol.name} networking TX/RX pair')
+                tx = transmitters.get(unit.txids[index])
+                rx = receivers.get(unit.rxids[index])
+                if any(
+                    radio is not None and (radio.host_uid != uid or radio.protocol_type != protocol)
+                    for radio in (tx, rx)
+                ):
+                    raise ValueError(f'Unit {uid} networking TX/RX pair must use {protocol.name}')
             interfaces = unit.network_interfaces
-            has_olsrv2_radios = any(radio.host_uid == uid for radio in (
-                *self.radio_transmitters, *self.radio_receivers)
-                if radio.protocol_type == ProtocolType.OLSRv2)
+            has_olsrv2_radios = ProtocolType.OLSRv2 in protocols
             if has_olsrv2_radios:
-                team_config = self.team_configs.get(unit.team)
                 if team_config is None or team_config.olsrv2_config is None or not interfaces:
                     raise ValueError(f'OLSRv2 node {uid} requires team protocol parameters and local interfaces')
             if not interfaces:

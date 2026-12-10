@@ -35,10 +35,6 @@ class BaseProtocolComponent(ProtocolComponent):
         self.router = TopologyRouter(self.topology)
         self._network_process: Process | None = None
 
-    def validate(self) -> None:
-        if self.topology.networking_txid not in self.txids or self.topology.networking_rxid not in self.rxids:
-            raise ValueError('Base networking requires the first radio pair to use Base')
-
     def start(self) -> None:
         if self.state is BaseState.STOPPED:
             self._set_state(BaseState.DISCOVERING)

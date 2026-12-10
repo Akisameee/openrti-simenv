@@ -86,14 +86,9 @@ class Link16ProtocolComponent(ProtocolComponent):
         self._network_process: Process | None = None
         self._ignored_message_types: set[MessageType] = set()
 
-    def validate(self) -> None:
-        if self.networking_txid not in self.txids or self.networking_rxid not in self.rxids:
-            raise ValueError('Link16 networking radio pair must use Link16')
-
     def start(self) -> None:
         if self.state is not Link16State.STOPPED or not self.manager.unit.alive:
             return
-        self.validate()
         if self.manager.owner == self.network_config.ntr_uid:
             self._set_state(Link16State.ACTIVE)
         else:
@@ -131,12 +126,15 @@ class Link16ProtocolComponent(ProtocolComponent):
             return
         if self.state is not Link16State.ACTIVE or self.manager.owner != self.network_config.ntr_uid:
             return
-        self._schedule_payload(
+        submitted = self._schedule_payload(
             J00InitialEntry, self._encode_initial_entry, self.networking_txid,
             self.manager.time + self.manager.lookahead,
         )
-        logger.info('[link16] ENTRY_TX owner=%d time=%.9f',
-                    self.manager.owner, self.manager.time)
+        if submitted:
+            logger.info(
+                '[link16] ENTRY_TX owner=%d time=%.9f',
+                self.manager.owner, self.manager.time,
+            )
 
     def _encode_initial_entry(self, start_time: float) -> bytes:
         # 用最终预约的发射时刻编码时间声明；所有声明均进入实际 payload。
@@ -170,12 +168,15 @@ class Link16ProtocolComponent(ProtocolComponent):
         for station in expired:
             del self.participants[station]
             logger.info('[link16] EXPIRE owner=%d track=%d', self.manager.owner, station)
-        self._schedule_payload(
+        submitted = self._schedule_payload(
             J22AirPPLI, self._encode_air_ppli(), self.networking_txid,
             self.manager.time + self.manager.lookahead,
         )
-        logger.debug('[link16] PPLI_TX owner=%d participants=%d',
-                     self.manager.owner, len(self.participants))
+        if submitted:
+            logger.debug(
+                '[link16] PPLI_TX owner=%d participants=%d',
+                self.manager.owner, len(self.participants),
+            )
 
     def _schedule_bytes(
         self, payload: bytes, txid: int, start_time: float, slot_end_time: float | None = None,
@@ -187,14 +188,19 @@ class Link16ProtocolComponent(ProtocolComponent):
     def _schedule_payload(
         self, message_type: type[FastPacket], payload: bytes | Callable[[float], bytes],
         txid: int, start_time: float,
-    ) -> None:
-        self.validate()
+    ) -> bool:
         if txid != self.networking_txid:
             raise ValueError(f'Link16 transmitter {txid} has no configured network resources')
         if self.state is not Link16State.ACTIVE:
             raise RuntimeError(f'Link16 transmission requires ACTIVE, current state is {self.state}')
         if not isfinite(start_time):
             raise ValueError('Link16 start_time must be finite')
+        if txid not in self.txids:
+            logger.warning(
+                '[link16] owner=%d txid=%d transmitter unavailable',
+                self.manager.owner, txid,
+            )
+            return False
         resources = [self.tx_resources[npg] for npg in self._message_npgs.get(message_type, ())
                      if npg in self.tx_resources]
         if len(resources) != 1:
@@ -221,6 +227,7 @@ class Link16ProtocolComponent(ProtocolComponent):
             self.manager.time, self.manager.clock.time, start, end,
             word_count, resource.word_capacity, len(encoded),
         )
+        return True
 
     def receive(self, frame: ReceivedFrame) -> None:
         if frame.receive_rxid not in self.rxids:
