@@ -1,8 +1,10 @@
 """RFC 5444 packet and OLSRv2 control message formats."""
 from bisect import bisect_left
+from collections.abc import Iterator
 from enum import IntEnum, IntFlag
-from ipaddress import IPv4Address
+from ipaddress import IPv4Address, IPv4Network, IPv6Network, ip_address, ip_network
 from struct import pack
+from typing import ClassVar
 
 from scapy.fields import (
     BitField,
@@ -119,6 +121,32 @@ class LinkMetricValue(Packet):
         ByteField('mantissa', 0),
     ]
 
+    @staticmethod
+    def _encode_metric(metric: int) -> tuple[int, int]:
+        if not isinstance(metric, int) or not 1 <= metric <= 16776960:
+            raise ValueError('invalid metric')
+        exponent = max(0, (metric + 255).bit_length() - 9)
+        scale = 1 << exponent
+        return exponent, (metric + 256 + scale - 1) // scale - 257
+
+    @classmethod
+    def from_metric(cls, metric: int, kinds: MetricKind) -> 'LinkMetricValue':
+        exponent, mantissa = cls._encode_metric(metric)
+        return cls(kinds=kinds, exponent=exponent, mantissa=mantissa)
+
+    @classmethod
+    def quantize(cls, metric: int) -> int:
+        exponent, mantissa = cls._encode_metric(metric)
+        return cls._decode_metric(exponent, mantissa)
+
+    @staticmethod
+    def _decode_metric(exponent: int, mantissa: int) -> int:
+        return ((257 + mantissa) << exponent) - 256
+
+    @property
+    def metric(self) -> int:
+        return self._decode_metric(self.exponent, self.mantissa)
+
 
 class MPRValue(Packet):
     fields_desc = [
@@ -151,6 +179,35 @@ class _CheckedPacketLenField(PacketLenField):
         return super().getfield(pkt, data)
 
 
+class _TLVValueField(ConditionalField):
+    """Decode standard-width values and retain raw multi-value or other widths."""
+
+    __slots__ = ('single', 'width')
+
+    def __init__(self, single: Field, width: int) -> None:
+        self.single = single
+        self.width = width
+        super().__init__(
+            MultipleTypeField(
+                [
+                    (
+                        single,
+                        (
+                            lambda p: p._has_single_value(width),
+                            lambda p, value: p._has_single_value(width) and not isinstance(value, bytes),
+                        ),
+                    ),
+                ],
+                _CheckedBytesField('value', b'', length_from=lambda p: p.length),
+            ),
+            lambda p: p.flags & 0x10,
+        )
+
+    def unpack(self, tlv: Packet, value: bytes):
+        # RFC 7188 normalizes known fixed-width values without altering their wire bytes.
+        return self.single.getfield(tlv, value[:self.width].ljust(self.width, b'\0'))[1]
+
+
 class TLVHeader(Packet):
     """Shared RFC 5444 TLV header."""
 
@@ -171,13 +228,8 @@ class TLVHeader(Packet):
         ),
     ]
 
-    def _has_single_value(self, size: int, extensions: tuple[int, ...] | None = (0,)) -> bool:
-        return (
-            bool(self.flags & 0x10)
-            and not self.flags & 0x04
-            and self.length in (None, size)
-            and (extensions is None or (self.type_ext or 0) in extensions)
-        )
+    def _has_single_value(self, size: int) -> bool:
+        return not self.flags & 0x04 and self.length in (None, size)
 
     def extract_padding(self, data: bytes) -> tuple[bytes, bytes]:
         return b'', data
@@ -189,78 +241,147 @@ class TLV(TLVHeader):
         ConditionalField(_CheckedBytesField('value', b'', length_from=lambda p: p.length), lambda p: p.flags & 0x10),
     ]
 
+    def __init__(self, _pkt: bytes = b'', **fields) -> None:
+        if not _pkt and 'flags' not in fields:
+            flags = 0x80 if fields.get('type_ext') is not None else 0
+            if fields.get('index_stop') is not None:
+                flags |= 0x20
+            elif fields.get('index_start') is not None:
+                flags |= 0x40
+            value = fields.get('value')
+            if value is not None:
+                flags |= 0x18 if isinstance(value, bytes) and len(value) > 255 else 0x10
+            fields['flags'] = flags
+        super().__init__(_pkt, **fields)
 
-class MessageTLVPacket(TLV):
+    def _decode_value(self, value):
+        if isinstance(value, bytes):
+            field = self.get_field('value')
+            if isinstance(field, _TLVValueField):
+                return field.unpack(self, value)
+        return value
+
+
+class _TimeTLV(TLV):
+    fields_desc = [TLVHeader, _TLVValueField(TimeCodeField('value', None), 1)]
+
+    def seconds_at(self, hop_count: int | None, *, require_hop_count: bool = False) -> float:
+        value = self.value
+        if value is None:
+            raise ValueError('missing time TLV value')
+        if not isinstance(value, bytes):
+            return value
+        if (
+            not value
+            or len(value) % 2 == 0
+            or (require_hop_count and hop_count is None and len(value) > 1)
+        ):
+            raise ValueError('invalid hop-dependent time TLV')
+        thresholds = value[1::2]
+        if 255 in thresholds or any(a >= b for a, b in zip(thresholds, thresholds[1:])):
+            raise ValueError('invalid time TLV hop thresholds')
+        distance = 255 if hop_count is None else min(255, hop_count + 1)
+        for index, threshold in enumerate(thresholds):
+            if distance <= threshold:
+                return TimeCodeField.decode(value[2 * index])
+        return TimeCodeField.decode(value[-1])
+
+
+class ValidityTimeTLV(_TimeTLV):
+    type = MessageTLV.VALIDITY_TIME
+
+
+class IntervalTimeTLV(_TimeTLV):
+    type = MessageTLV.INTERVAL_TIME
+
+
+class MPRWillingTLV(TLV):
+    type = OLSRMessageTLV.MPR_WILLING
     fields_desc = [
         TLVHeader,
-        ConditionalField(
-            MultipleTypeField(
-                [
-                    (
-                        TimeCodeField('value', None),
-                        lambda p: p.type in (MessageTLV.INTERVAL_TIME, MessageTLV.VALIDITY_TIME) and p._has_single_value(1),
-                    ),
-                    (
-                        _CheckedPacketLenField('value', MPRWillingValue(), MPRWillingValue, length_from=lambda p: p.length),
-                        lambda p: p.type == OLSRMessageTLV.MPR_WILLING and p._has_single_value(1),
-                    ),
-                    (
-                        ShortField('value', 0),
-                        lambda p: p.type == OLSRMessageTLV.CONTENT_SEQUENCE and p._has_single_value(2, (0, 1)),
-                    ),
-                ],
-                _CheckedBytesField('value', b'', length_from=lambda p: p.length),
-            ),
-            lambda p: p.flags & 0x10,
-        ),
+        _TLVValueField(_CheckedPacketLenField('value', None, MPRWillingValue, length_from=lambda _: 1), 1),
+    ]
+
+    @property
+    def willingness(self) -> tuple[int, int]:
+        value = self.value
+        value = self._decode_value(value if value is not None else b'')
+        return value.flooding, value.routing
+
+
+class ContentSequenceTLV(TLV):
+    type = OLSRMessageTLV.CONTENT_SEQUENCE
+    fields_desc = [TLVHeader, _TLVValueField(ShortField('value', 0), 2)]
+
+    @property
+    def ansn(self) -> int:
+        value = self.value
+        if value is None or (isinstance(value, bytes) and len(value) < 2):
+            raise ValueError('invalid TC content sequence number')
+        return self._decode_value(value)
+
+    @property
+    def complete(self) -> bool:
+        return not self.type_ext
+
+
+class _ByteValueTLV(TLV):
+    fields_desc = [TLVHeader, _TLVValueField(ByteField('value', 0), 1)]
+
+
+class LocalIfTLV(_ByteValueTLV):
+    type = AddressTLV.LOCAL_IF
+
+
+class LinkStatusTLV(_ByteValueTLV):
+    type = AddressTLV.LINK_STATUS
+
+
+class OtherNeighborTLV(_ByteValueTLV):
+    type = AddressTLV.OTHER_NEIGHB
+
+
+class GatewayTLV(_ByteValueTLV):
+    type = OLSRAddressTLV.GATEWAY
+
+
+class LinkMetricTLV(TLV):
+    type = OLSRAddressTLV.LINK_METRIC
+    fields_desc = [
+        TLVHeader,
+        _TLVValueField(_CheckedPacketLenField('value', None, LinkMetricValue, length_from=lambda _: 2), 2),
     ]
 
 
-class AddressTLVPacket(TLV):
+class MPRTLV(TLV):
+    type = OLSRAddressTLV.MPR
     fields_desc = [
         TLVHeader,
-        ConditionalField(
-            MultipleTypeField(
-                [
-                    (
-                        ByteField('value', 0),
-                        lambda p: (
-                            p.type in (
-                                AddressTLV.LOCAL_IF, AddressTLV.LINK_STATUS,
-                                AddressTLV.OTHER_NEIGHB, OLSRAddressTLV.GATEWAY,
-                            )
-                            and p._has_single_value(1)
-                        ),
-                    ),
-                    (
-                        _CheckedPacketLenField('value', LinkMetricValue(), LinkMetricValue, length_from=lambda p: p.length),
-                        lambda p: p.type == OLSRAddressTLV.LINK_METRIC and p._has_single_value(2, None),
-                    ),
-                    (
-                        _CheckedPacketLenField('value', MPRValue(), MPRValue, length_from=lambda p: p.length),
-                        lambda p: p.type == OLSRAddressTLV.MPR and p._has_single_value(1),
-                    ),
-                    (
-                        _CheckedPacketLenField(
-                            'value', NeighborAddressTypeValue(), NeighborAddressTypeValue, length_from=lambda p: p.length,
-                        ),
-                        lambda p: p.type == OLSRAddressTLV.NEIGHBOR_ADDRESS_TYPE and p._has_single_value(1),
-                    ),
-                ],
-                _CheckedBytesField('value', b'', length_from=lambda p: p.length),
-            ),
-            lambda p: p.flags & 0x10,
-        ),
+        _TLVValueField(_CheckedPacketLenField('value', None, MPRValue, length_from=lambda _: 1), 1),
     ]
 
 
-_TLV_BLOCK_LENGTH = FieldLenField('length', None, length_of='tlvs', fmt='!H')
+class NeighborAddressTypeTLV(TLV):
+    type = OLSRAddressTLV.NEIGHBOR_ADDRESS_TYPE
+    fields_desc = [
+        TLVHeader,
+        _TLVValueField(_CheckedPacketLenField('value', None, NeighborAddressTypeValue, length_from=lambda _: 1), 1),
+    ]
+
+
+def _decode_tlv(data: bytes, *, _parent: 'TLVBlock') -> TLV:
+    kind, flags = data[:2]
+    extension = data[2] if flags & 0x80 else 0
+    types = _parent.tlv_types
+    cls = types.get((kind, extension)) or types.get((kind, None), TLV)
+    return cls(data, _parent=_parent)
 
 
 class TLVBlock(Packet):
+    tlv_types: ClassVar[dict[tuple[int, int | None], type[TLV]]] = {}
     fields_desc = [
-        _TLV_BLOCK_LENGTH,
-        PacketListField('tlvs', [], TLV, length_from=lambda p: p.length, max_count=0xffff // 2),
+        FieldLenField('length', None, length_of='tlvs', fmt='!H'),
+        PacketListField('tlvs', [], _decode_tlv, length_from=lambda p: p.length, max_count=0xffff // 2),
     ]
 
     def post_dissect(self, data: bytes) -> bytes:
@@ -273,17 +394,25 @@ class TLVBlock(Packet):
 
 
 class MessageTLVBlock(TLVBlock):
-    fields_desc = [
-        _TLV_BLOCK_LENGTH,
-        PacketListField('tlvs', [], MessageTLVPacket, length_from=lambda p: p.length, max_count=0xffff // 2),
-    ]
+    tlv_types = {
+        (MessageTLV.INTERVAL_TIME, 0): IntervalTimeTLV,
+        (MessageTLV.VALIDITY_TIME, 0): ValidityTimeTLV,
+        (OLSRMessageTLV.MPR_WILLING, 0): MPRWillingTLV,
+        (OLSRMessageTLV.CONTENT_SEQUENCE, 0): ContentSequenceTLV,
+        (OLSRMessageTLV.CONTENT_SEQUENCE, 1): ContentSequenceTLV,
+    }
 
 
 class AddressTLVBlock(TLVBlock):
-    fields_desc = [
-        _TLV_BLOCK_LENGTH,
-        PacketListField('tlvs', [], AddressTLVPacket, length_from=lambda p: p.length, max_count=0xffff // 2),
-    ]
+    tlv_types = {
+        (AddressTLV.LOCAL_IF, 0): LocalIfTLV,
+        (AddressTLV.LINK_STATUS, 0): LinkStatusTLV,
+        (AddressTLV.OTHER_NEIGHB, 0): OtherNeighborTLV,
+        (OLSRAddressTLV.LINK_METRIC, None): LinkMetricTLV,  # The extension selects the metric type.
+        (OLSRAddressTLV.MPR, 0): MPRTLV,
+        (OLSRAddressTLV.NEIGHBOR_ADDRESS_TYPE, 0): NeighborAddressTypeTLV,
+        (OLSRAddressTLV.GATEWAY, 0): GatewayTLV,
+    }
 
 
 class AddressBlock(Packet):
@@ -336,6 +465,36 @@ class AddressBlock(Packet):
         if self.flags & 0x08:
             return tuple(self.prefixes)
         return (8 * self.address_size,) * self.num_addr
+
+    def iter_tlvs(self) -> Iterator[tuple[IPv4Network | IPv6Network, TLV, int | Packet | bytes]]:
+        """Yield each addressed network, its TLV and the value for that address."""
+        if self.flags & 0x60 == 0x60 or self.flags & 0x18 == 0x18:
+            raise ValueError('invalid address block flags')
+        addresses = [
+            ip_network((ip_address(raw), prefix), strict=False)
+            for raw, prefix in zip(self.addresses, self.prefix_lengths)
+        ]
+        for tlv in self.tlv_block.tlvs:
+            if tlv.flags & 0x60 == 0x60 or tlv.flags & 0x18 == 0x08:
+                raise ValueError('invalid address TLV flags')
+            start, stop = 0, len(addresses) - 1
+            if tlv.flags & 0x60:
+                start = tlv.index_start
+                stop = tlv.index_stop if tlv.flags & 0x20 else start
+            if not 0 <= start <= stop < len(addresses):
+                raise ValueError('TLV index outside address block')
+            selected = addresses[start:stop + 1]
+            value = tlv.value if tlv.flags & 0x10 else b''
+            if tlv.flags & 0x04:
+                if tlv.flags & 0x50 != 0x10 or len(value) % len(selected):
+                    raise ValueError('invalid multivalue address TLV')
+                width = len(value) // len(selected)
+                for offset, address in enumerate(selected):
+                    yield address, tlv, tlv._decode_value(value[offset * width:(offset + 1) * width])
+            else:
+                decoded = tlv._decode_value(value)
+                for address in selected:
+                    yield address, tlv, decoded
 
     def post_dissect(self, data: bytes) -> bytes:
         if not self.num_addr or not self.tlv_block.original:

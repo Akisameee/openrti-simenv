@@ -32,24 +32,30 @@ from .common import (
 )
 from .message import (
     AddressBlock,
-    AddressTLV,
     AddressTLVBlock,
-    AddressTLVPacket,
+    ContentSequenceTLV,
+    GatewayTLV,
     HelloMessage,
+    IntervalTimeTLV,
+    LinkMetricTLV,
     LinkMetricValue,
+    LinkStatusTLV,
     LocalIf,
+    LocalIfTLV,
     ManetMessage,
-    MessageTLV,
     MessageTLVBlock,
-    MessageTLVPacket,
     MetricKind,
+    MPRTLV,
     MPRValue,
+    MPRWillingTLV,
     MPRWillingValue,
+    NeighborAddressTypeTLV,
     NeighborAddressTypeValue,
-    OLSRAddressTLV,
-    OLSRMessageTLV,
+    OtherNeighborTLV,
     TCMessage,
     TimeCodeField,
+    TLV,
+    ValidityTimeTLV,
 )
 
 
@@ -57,69 +63,36 @@ def _overlap(left, right):
     return any(a.overlaps(b) for a in left for b in right)
 
 
-def _metric_fields(value: int) -> tuple[int, int]:
-    if not isinstance(value, int) or not 1 <= value <= 16776960:
-        raise ValueError('invalid metric')
-    exponent = max(0, (value + 255).bit_length() - 9)
-    scale = 1 << exponent
-    return exponent, (value + 256 + scale - 1) // scale - 257
-
-
-def _metric_value(exponent: int, mantissa: int) -> int:
-    return ((257 + mantissa) << exponent) - 256
-
-
-def _metric(value):
-    return _metric_value(*_metric_fields(value))
-
-
-def _read_metric(value: LinkMetricValue | bytes) -> tuple[int, int]:
-    if isinstance(value, bytes):
-        value = LinkMetricValue(value[:2].ljust(2, b'\0'))
-    return value.kinds, _metric_value(value.exponent, value.mantissa)
-
-
-def _time_tlvs(validity: float, interval: float | None) -> list[MessageTLVPacket]:
-    tlvs = [MessageTLVPacket(type=MessageTLV.VALIDITY_TIME, flags=0x10, value=validity)]
+def _time_tlvs(validity: float, interval: float | None) -> list[TLV]:
+    tlvs = [ValidityTimeTLV(value=validity)]
     if interval is not None:
-        tlvs.append(MessageTLVPacket(type=MessageTLV.INTERVAL_TIME, flags=0x10, value=interval))
+        tlvs.append(IntervalTimeTLV(value=interval))
     return tlvs
 
 
-def _read_message_tlvs(message: HelloMessage | TCMessage) -> tuple[float, MessageTLVPacket | None]:
+def _read_message_tlvs(
+    message: HelloMessage | TCMessage,
+) -> tuple[float, ContentSequenceTLV | MPRWillingTLV | None]:
     is_tc = isinstance(message, TCMessage)
-    extra_type = OLSRMessageTLV.CONTENT_SEQUENCE if is_tc else OLSRMessageTLV.MPR_WILLING
+    extra_type = ContentSequenceTLV if is_tc else MPRWillingTLV
     times, extra = {}, None
     for tlv in message.tlv_block.tlvs:
         if tlv.flags & 0x64 or tlv.flags & 0x18 == 0x08:
             raise ValueError('invalid message TLV flags')
-        extension = tlv.type_ext or 0
-        if tlv.type in (MessageTLV.VALIDITY_TIME, MessageTLV.INTERVAL_TIME) and extension == 0:
-            if tlv.type in times:
+        if isinstance(tlv, (ValidityTimeTLV, IntervalTimeTLV)):
+            if type(tlv) in times:
                 raise ValueError('duplicate control message time TLV')
-            value = tlv.value
-            if isinstance(value, bytes):
-                if not value or len(value) % 2 == 0 or (len(value) > 1 and is_tc and message.hop_count is None):
-                    raise ValueError('invalid hop-dependent time TLV')
-                thresholds = value[1::2]
-                if 255 in thresholds or any(a >= b for a, b in zip(thresholds, thresholds[1:])):
-                    raise ValueError('invalid time TLV hop thresholds')
-                distance = 255 if message.hop_count is None else min(255, message.hop_count + 1)
-                index = next((i for i, limit in enumerate(thresholds) if distance <= limit), len(thresholds))
-                value = TimeCodeField.decode(value[2 * index])
-            if value is None:
-                raise ValueError('missing time TLV value')
-            times[tlv.type] = value
-        elif tlv.type == extra_type and (extension == 0 or (is_tc and extension == 1)):
+            times[type(tlv)] = tlv.seconds_at(message.hop_count, require_hop_count=is_tc)
+        elif isinstance(tlv, extra_type):
             if extra is not None:
                 raise ValueError('duplicate control message TLV')
             extra = tlv
-    if MessageTLV.VALIDITY_TIME not in times:
+    if ValidityTimeTLV not in times:
         raise ValueError('missing validity time')
-    return times[MessageTLV.VALIDITY_TIME], extra
+    return times[ValidityTimeTLV], extra
 
 
-def _address_block(addresses: list[NetworkAddress], tlvs: list[AddressTLVPacket]) -> AddressBlock:
+def _address_block(addresses: list[NetworkAddress], tlvs: list[TLV]) -> AddressBlock:
     packed = [address.network_address.packed for address in addresses]
     head = commonprefix(packed) if len(packed) > 1 else b''
     prefixes = [address.prefixlen for address in addresses]
@@ -140,44 +113,6 @@ def _address_block(addresses: list[NetworkAddress], tlvs: list[AddressTLVPacket]
         prefixes=prefixes,
         tlv_block=AddressTLVBlock(tlvs=tlvs),
     )
-
-
-def _address_block_tlvs(message: ManetMessage):
-    for block in message.address_blocks:
-        if block.flags & 0x60 == 0x60 or block.flags & 0x18 == 0x18:
-            raise ValueError('invalid address block flags')
-        addresses = [
-            ip_network((ip_address(raw), prefix), strict=False)
-            for raw, prefix in zip(block.addresses, block.prefix_lengths)
-        ]
-        for tlv in block.tlv_block.tlvs:
-            if tlv.flags & 0x60 == 0x60 or tlv.flags & 0x18 == 0x08:
-                raise ValueError('invalid address TLV flags')
-            start, stop = 0, len(addresses) - 1
-            if tlv.flags & 0x60:
-                start = tlv.index_start
-                stop = tlv.index_stop if tlv.flags & 0x20 else start
-            if not 0 <= start <= stop < len(addresses):
-                raise ValueError('TLV index outside address block')
-            value = tlv.value if tlv.flags & 0x10 else b''
-            extension = tlv.type_ext or 0
-            if tlv.flags & 0x04:
-                count = stop - start + 1
-                if tlv.flags & 0x50 != 0x10 or len(value) % count:
-                    raise ValueError('invalid multivalue address TLV')
-                width = len(value) // count
-                for offset, address in enumerate(addresses[start:stop + 1]):
-                    yield address, tlv.type, extension, value[offset * width:(offset + 1) * width]
-            else:
-                for address in addresses[start:stop + 1]:
-                    yield address, tlv.type, extension, value
-
-
-def _tlv_byte(value: int | bytes) -> int:
-    # RFC 7188 ignores excess octets and zero-extends short values.
-    if isinstance(value, bytes):
-        return value[0] if value else 0
-    return value
 
 
 def _willingness(value):
@@ -292,7 +227,7 @@ class Topology:
         if not isinstance(metric_type, int) or not 0 <= metric_type <= 255:
             raise ValueError('metric type must be in 0..255')
         self._metric_type = metric_type
-        self._default_in_metric = _metric(default_in_metric)
+        self._default_in_metric = LinkMetricValue.quantize(default_in_metric)
         self._will_flooding = _willingness(will_flooding)
         self._will_routing = _willingness(will_routing)
         self._flooding_inputs = {}
@@ -488,7 +423,7 @@ class Topology:
     def set_incoming_metric(self, interface_id, neighbor_address, value, *, now):
         self._manet_interface(interface_id)
         self._check_time(now)
-        value = _metric(value)
+        value = LinkMetricValue.quantize(value)
         address = self._address(neighbor_address)
         matches = [
             link
@@ -578,10 +513,7 @@ class Topology:
         params = interface.parameters
         message_tlvs = _time_tlvs(params.h_hold_time, params.hello_interval if periodic else None)
         message_tlvs.append(
-            MessageTLVPacket(
-                type=OLSRMessageTLV.MPR_WILLING, flags=0x10,
-                value=MPRWillingValue(flooding=self.will_flooding, routing=self.will_routing),
-            )
+            MPRWillingTLV(value=MPRWillingValue(flooding=self.will_flooding, routing=self.will_routing))
         )
         return HelloMessage(
             flags=0x08,
@@ -599,18 +531,18 @@ class Topology:
             tlvs = []
             for index, address in enumerate(group):
                 entry = entries[address]
-                for kind, value in (
-                    (AddressTLV.LOCAL_IF, entry.local_if),
-                    (AddressTLV.LINK_STATUS, entry.link_status),
-                    (AddressTLV.OTHER_NEIGHB, entry.neighbor_status),
+                for tlv_type, value in (
+                    (LocalIfTLV, entry.local_if),
+                    (LinkStatusTLV, entry.link_status),
+                    (OtherNeighborTLV, entry.neighbor_status),
                 ):
                     if value is not None:
-                        tlvs.append(AddressTLVPacket(type=kind, flags=0x50, index_start=index, value=value))
+                        tlvs.append(tlv_type(index_start=index, value=value))
                 if entry.mpr is not None:
                     flooding, routing = entry.mpr
                     tlvs.append(
-                        AddressTLVPacket(
-                            type=OLSRAddressTLV.MPR, flags=0x50, index_start=index,
+                        MPRTLV(
+                            index_start=index,
                             value=MPRValue(flooding=int(flooding), routing=int(routing)),
                         )
                     )
@@ -618,12 +550,10 @@ class Topology:
                 for kind, metric in entry.metrics.items():
                     combined[metric] = combined.get(metric, 0) | kind
                 for metric, kinds in sorted(combined.items()):
-                    exponent, mantissa = _metric_fields(metric)
                     tlvs.append(
-                        AddressTLVPacket(
-                            type=OLSRAddressTLV.LINK_METRIC, flags=0xd0,
+                        LinkMetricTLV(
                             type_ext=self.metric_type, index_start=index,
-                            value=LinkMetricValue(kinds=kinds, exponent=exponent, mantissa=mantissa),
+                            value=LinkMetricValue.from_metric(metric, kinds),
                         )
                     )
             blocks.append(_address_block(group, tlvs))
@@ -631,44 +561,41 @@ class Topology:
 
     def _read_hello_addresses(self, hello: HelloMessage) -> dict[NetworkAddress, _HelloAddress]:
         allowed = {
-            AddressTLV.LOCAL_IF: {LocalIf.THIS_IF, LocalIf.OTHER_IF},
-            AddressTLV.LINK_STATUS: {LinkStatus.LOST, LinkStatus.SYMMETRIC, LinkStatus.HEARD},
-            AddressTLV.OTHER_NEIGHB: {LinkStatus.LOST, LinkStatus.SYMMETRIC},
+            LocalIfTLV: {LocalIf.THIS_IF, LocalIf.OTHER_IF},
+            LinkStatusTLV: {LinkStatus.LOST, LinkStatus.SYMMETRIC, LinkStatus.HEARD},
+            OtherNeighborTLV: {LinkStatus.LOST, LinkStatus.SYMMETRIC},
         }
         attributes, metrics, mprs = {}, {}, {}
-        for address, kind, extension, value in _address_block_tlvs(hello):
-            if extension == 0 and kind in allowed:
-                status = _tlv_byte(value)
-                if status in allowed[kind]:
-                    values = attributes.setdefault(address, {})
-                    if values.setdefault(kind, status) != status:
-                        raise ValueError('conflicting HELLO address attributes')
-            elif kind == OLSRAddressTLV.LINK_METRIC and extension == self.metric_type:
+        for address, tlv, value in chain.from_iterable(block.iter_tlvs() for block in hello.address_blocks):
+            kind = type(tlv)
+            if kind in allowed and value in allowed[kind]:
+                values = attributes.setdefault(address, {})
+                if values.setdefault(kind, value) != value:
+                    raise ValueError('conflicting HELLO address attributes')
+            elif isinstance(tlv, LinkMetricTLV) and (tlv.type_ext or 0) == self.metric_type:
                 metrics.setdefault(address, []).append(value)
-            elif kind == OLSRAddressTLV.MPR and extension == 0:
-                if isinstance(value, bytes):
-                    value = MPRValue(value[:1].ljust(1, b'\0'))
+            elif isinstance(tlv, MPRTLV):
                 flooding, routing = mprs.get(address, (False, False))
                 mprs[address] = (flooding or bool(value.flooding), routing or bool(value.routing))
 
         # Status, metric and MPR TLVs can refer to the same address in different blocks.
         for address, mpr in mprs.items():
-            if any(mpr) and attributes.get(address, {}).get(AddressTLV.LINK_STATUS) != LinkStatus.SYMMETRIC:
+            if any(mpr) and attributes.get(address, {}).get(LinkStatusTLV) != LinkStatus.SYMMETRIC:
                 raise ValueError('MPR requires symmetric link association')
 
         entries = {}
         for address, values in attributes.items():
-            if AddressTLV.LOCAL_IF in values and len(values) != 1:
+            if LocalIfTLV in values and len(values) != 1:
                 raise ValueError('invalid remote local address')
             by_kind = {}
             for value in metrics.get(address, ()):
-                kinds, metric = _read_metric(value)
+                metric = value.metric
                 for kind in MetricKind:
-                    if kind & kinds and by_kind.setdefault(kind, metric) != metric:
+                    if kind & value.kinds and by_kind.setdefault(kind, metric) != metric:
                         raise ValueError('conflicting directional metrics')
             entries[address] = _HelloAddress(
-                values.get(AddressTLV.LOCAL_IF), values.get(AddressTLV.LINK_STATUS),
-                values.get(AddressTLV.OTHER_NEIGHB), by_kind, mprs.get(address),
+                values.get(LocalIfTLV), values.get(LinkStatusTLV),
+                values.get(OtherNeighborTLV), by_kind, mprs.get(address),
             )
         return entries
 
@@ -684,7 +611,7 @@ class Topology:
         """Apply a decoded HELLO after checking the local receiving context."""
         interface = self._manet_interface(interface_id)
         self._check_time(now)
-        metric = None if incoming_metric is None else _metric(incoming_metric)
+        metric = None if incoming_metric is None else LinkMetricValue.quantize(incoming_metric)
         try:
             originator = self._read_originator(hello)
             if hello.hop_limit not in (None, 1) or hello.hop_count not in (None, 0):
@@ -692,12 +619,7 @@ class Topology:
             validity, willing_tlv = _read_message_tlvs(hello)
             if not isfinite(now + validity):
                 raise ValueError('HELLO validity exceeds clock range')
-            willingness = None
-            if willing_tlv is not None:
-                value = willing_tlv.value
-                if value is None or isinstance(value, bytes):
-                    value = MPRWillingValue((value or b'')[:1].ljust(1, b'\0'))
-                willingness = (value.flooding, value.routing)
+            willingness = willing_tlv.willingness if willing_tlv is not None else None
             entries = self._read_hello_addresses(hello)
             sending, addresses, originator = self._resolve_hello(entries, originator, source_address, now)
             # RFC 7181 §15.3.1 includes different addresses on this receiving interface.
@@ -1264,7 +1186,7 @@ class Topology:
 
     def set_attached_network(self, address, *, metric, hops=1, now):
         address = self._address(address)
-        cost = _metric(metric)
+        cost = LinkMetricValue.quantize(metric)
         self._check_time(now)
         if not isinstance(hops, int) or not 0 <= hops <= 255:
             raise ValueError('gateway distance must be in 0..255')
@@ -1293,27 +1215,21 @@ class Topology:
         if not self.tc_required or now < self._last_tc + self.tc_parameters.min_interval:
             return None
         tlvs = _time_tlvs(self.tc_parameters.hold_time, self.tc_parameters.interval)
-        tlvs.append(MessageTLVPacket(type=OLSRMessageTLV.CONTENT_SEQUENCE, flags=0x10, value=self.ansn))
+        tlvs.append(ContentSequenceTLV(value=self.ansn))
         blocks = []
         for entry in self._advertised:
             address_tlvs = []
             if entry.roles:
                 address_tlvs.append(
-                    AddressTLVPacket(
-                        type=OLSRAddressTLV.NEIGHBOR_ADDRESS_TYPE, flags=0x10,
-                        value=NeighborAddressTypeValue(roles=entry.roles),
-                    )
+                    NeighborAddressTypeTLV(value=NeighborAddressTypeValue(roles=entry.roles))
                 )
             if entry.gateway_hops is not None:
-                address_tlvs.append(
-                    AddressTLVPacket(type=OLSRAddressTLV.GATEWAY, flags=0x10, value=entry.gateway_hops)
-                )
+                address_tlvs.append(GatewayTLV(value=entry.gateway_hops))
             if entry.metric is not None:
-                exponent, mantissa = _metric_fields(entry.metric)
                 address_tlvs.append(
-                    AddressTLVPacket(
-                        type=OLSRAddressTLV.LINK_METRIC, flags=0x90, type_ext=self.metric_type,
-                        value=LinkMetricValue(kinds=MetricKind.OUT_NEIGHBOR, exponent=exponent, mantissa=mantissa),
+                    LinkMetricTLV(
+                        type_ext=self.metric_type,
+                        value=LinkMetricValue.from_metric(entry.metric, MetricKind.OUT_NEIGHBOR),
                     )
                 )
             blocks.append(_address_block([entry.address], address_tlvs))
@@ -1337,16 +1253,17 @@ class Topology:
 
     def _read_tc_addresses(self, tc: TCMessage, originator: IPAddress, ansn: int | None) -> list[_TCAddress]:
         roles, metrics, gateways = {}, {}, {}
-        for address, kind, extension, value in _address_block_tlvs(tc):
-            if kind == OLSRAddressTLV.NEIGHBOR_ADDRESS_TYPE and extension == 0:
-                bits = _tlv_byte(value) & 0x03 if isinstance(value, bytes) else value.roles
-                roles[address] = roles.get(address, 0) | bits
-            elif kind == OLSRAddressTLV.GATEWAY and extension == 0:
-                gateways.setdefault(address, []).append(_tlv_byte(value))
-            elif kind == OLSRAddressTLV.LINK_METRIC and extension == self.metric_type:
-                kinds, metric = _read_metric(value)
-                if kinds & MetricKind.OUT_NEIGHBOR:
-                    metrics.setdefault(address, []).append(metric)
+        for address, tlv, value in chain.from_iterable(block.iter_tlvs() for block in tc.address_blocks):
+            if isinstance(tlv, NeighborAddressTypeTLV):
+                roles[address] = roles.get(address, 0) | value.roles
+            elif isinstance(tlv, GatewayTLV):
+                gateways.setdefault(address, []).append(value)
+            elif (
+                isinstance(tlv, LinkMetricTLV)
+                and (tlv.type_ext or 0) == self.metric_type
+                and value.kinds & MetricKind.OUT_NEIGHBOR
+            ):
+                metrics.setdefault(address, []).append(value.metric)
 
         entries = []
         originator_network = ip_network(originator)
@@ -1376,14 +1293,8 @@ class Topology:
             if originator is None or received.seq_num is None:
                 raise ValueError('TC requires originator and sequence number')
             validity, sequence = _read_message_tlvs(received)
-            ansn, complete = None, False
-            if sequence is not None:
-                ansn = sequence.value
-                if isinstance(ansn, bytes) and len(ansn) >= 2:
-                    ansn = int.from_bytes(ansn[:2], 'big')
-                if not isinstance(ansn, int):
-                    raise ValueError('invalid TC content sequence number')
-                complete = not sequence.type_ext
+            ansn = sequence.ansn if sequence is not None else None
+            complete = sequence is not None and sequence.complete
             entries = self._read_tc_addresses(received, originator, ansn)
         except ValueError:
             return TCReception()
