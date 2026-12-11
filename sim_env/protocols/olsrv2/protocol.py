@@ -1,5 +1,4 @@
 """Run the OLSRv2 control plane on the local scheduler and radios."""
-from collections import Counter
 from functools import cached_property
 from ipaddress import IPv4Address
 import logging
@@ -83,7 +82,6 @@ class OLSRv2Protocol(ProtocolComponent):
             for name in (*self.interfaces, None)
         }
         self.started = False
-        self.counters = Counter()
         self._tx_available: dict[int, float] = {}
         self._last_hello = dict.fromkeys(self.interfaces, -inf)
         self._last_hello_tx = dict.fromkeys(self.interfaces, -inf)
@@ -127,7 +125,7 @@ class OLSRv2Protocol(ProtocolComponent):
         self._hello_times.clear()
         self._tc_time = inf
         self._tc_state = False, self.topology.ansn
-        logger.info('[olsrv2] STOP owner=%d counters=%s', self.manager.owner, dict(self.counters))
+        logger.info('[olsrv2] STOP owner=%d', self.manager.owner)
 
     def encode(self, message: Message) -> bytes:
         raise NotImplementedError('OLSRv2 application traffic is not implemented')
@@ -148,15 +146,12 @@ class OLSRv2Protocol(ProtocolComponent):
             return
 
         now = self.now
-        self.counters['rx_frames'] += 1
         forwards: dict[str, list[ManetMessage]] = {}
         for message in control_frame[ManetPacket].messages:
             if isinstance(message, HelloMessage):
                 self.receive_hello(message, interface, source, now)
             elif isinstance(message, TCMessage):
                 self.receive_tc(message, interface, source, now, forwards)
-            else:
-                self.counters['unknown_message'] += 1
 
         if forwards:
             target_time = now + self._rng[None].uniform(0, self.config.forward_jitter)
@@ -171,13 +166,12 @@ class OLSRv2Protocol(ProtocolComponent):
         source: IPv4Address,
         now: float,
     ) -> None:
-        accepted = self.topology.receive_hello(
+        self.topology.receive_hello(
             message,
             interface_id=interface,
             source_address=source,
             now=now,
         )
-        self.counters['rx_hello' if accepted else 'invalid_hello'] += 1
 
     def receive_tc(
         self,
@@ -193,16 +187,12 @@ class OLSRv2Protocol(ProtocolComponent):
             source_address=source,
             now=now,
         )
-        self.counters['rx_tc' if result.accepted else 'rejected_tc'] += 1
-        if result.accepted and not result.processed:
-            self.counters['duplicate_tc'] += 1
         if result.interfaces:
             forwarded = message.copy()
             for field, value in result.forward_fields:
                 forwarded.setfieldval(field, value)
             for name in result.interfaces:
                 forwards.setdefault(name, []).append(forwarded)
-            self.counters['forward_tc'] += 1
 
     def _receive_source(self, frame: ControlFrame, interface: str) -> IPv4Address:
         ip, udp = frame[IP], frame[UDP]
@@ -370,10 +360,9 @@ class OLSRv2Protocol(ProtocolComponent):
         originator = self.topology.originator.packed
         for frame, payload in zip(frames, payloads):
             contained = frame[ManetPacket].messages
-            hello_count = sum(message.message_type == 0 for message in contained)
-            tc_count = sum(message.message_type == 1 for message in contained)
+            has_hello = any(message.message_type == 0 for message in contained)
             own_tc = any(message.message_type == 1 and message.originator == originator for message in contained)
-            if hello_count:
+            if has_hello:
                 start = max(start, self._last_hello_tx[name] + self.config.hello_parameters.hello_min_interval)
             if own_tc:
                 start = max(start, self._last_tc_tx[name] + self.config.tc_parameters.min_interval)
@@ -392,17 +381,13 @@ class OLSRv2Protocol(ProtocolComponent):
                     duration=duration,
                 )
             )
-            if hello_count:
+            if has_hello:
                 self._last_hello_tx[name] = start
             if own_tc:
                 self._last_tc_tx[name] = start
-            self.counters['tx_frames'] += 1
-            self.counters['tx_hello'] += hello_count
-            self.counters['tx_tc'] += tc_count
             start += duration
             self._tx_available[txid] = start
 
     def _drop(self, reason: str, detail: str | Exception = '') -> None:
-        self.counters[f'drop_{reason}'] += 1
         log = logger.error if reason == 'encode_control' else logger.debug
         log('[olsrv2] DROP owner=%d reason=%s detail=%s', self.manager.owner, reason, detail)

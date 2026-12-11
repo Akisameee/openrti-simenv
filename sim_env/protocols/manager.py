@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING, Callable, ClassVar, Iterable
 from simpy import Environment
 
 from ..common import ProtocolType
-from ..messages import Message, MessageType
+from ..messages import Message
 from ..radios import RadioReceiver, RadioTransmitter
 from .clock import ProtocolClock
 from .common import ProtocolComponent, ReceivedFrame, ScheduledFrame
@@ -15,9 +15,6 @@ from .olsrv2.protocol import OLSRv2Protocol
 if TYPE_CHECKING:
     from ..interactions import RadioSignal
     from ..units import BaseUnit
-
-
-MessageHandler = Callable[[Message, ReceivedFrame], None]
 
 
 class ProtocolManager:
@@ -41,8 +38,6 @@ class ProtocolManager:
         # 实际接收机 ID 到负责解码和分发的协议组件。
         self.rx_components: dict[int, ProtocolComponent] = {}
         self._transmitters: dict[int, RadioTransmitter] = {}
-        # 语义消息类型到 Unit 业务处理器。
-        self._message_handlers: dict[MessageType, MessageHandler] = {}
         self.components: dict[ProtocolType, ProtocolComponent] = {
             protocol_type: self._create_component(protocol_type)
             for protocol_type in unit.data.protocol_types
@@ -66,11 +61,6 @@ class ProtocolManager:
         if not isinstance(protocol_type, ProtocolType):
             raise TypeError(f'{implementation.__name__} must declare a class-level protocol_type')
         cls.component_factories[protocol_type] = implementation
-
-    def bind_message(self, message_type: MessageType, handler: MessageHandler) -> None:
-        if message_type in self._message_handlers:
-            raise ValueError(f"Duplicate message handler: {message_type.name}")
-        self._message_handlers[message_type] = handler
 
     def reset(self) -> None:
         for component in self.components.values():
@@ -183,17 +173,6 @@ class ProtocolManager:
         if frame.duration is not None and signal.duration != frame.duration:
             raise ValueError(f"transmitter {frame.txid} frame duration differs from the scheduled duration")
         self._send_signal(signal, frame.start_time)
-
-    def deliver_message(self, message: Message, frame: ReceivedFrame) -> None:
-        handler = self._message_handlers.get(message.message_type)
-        if handler is None:
-            logging.warning(
-                "%s 没有 %s 消息处理器",
-                self.unit.data.name,
-                message.message_type.name,
-            )
-            return
-        handler(message, frame)
 
     def _validate_device(
         self,

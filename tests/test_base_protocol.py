@@ -7,9 +7,8 @@ from typing import ClassVar
 from simpy import Environment
 
 from sim_env.common import ProtocolType, Team
-from sim_env.messages import PositionMessage, TopologyMessage
-from sim_env.protocols.common import ProtocolComponent, ReceivedFrame, ScheduledFrame
-from sim_env.protocols.base import BaseProtocolComponent
+from sim_env.messages import TopologyMessage
+from sim_env.protocols.common import ProtocolComponent, ScheduledFrame
 from sim_env.protocols.base.codec import decode_frame
 from sim_env.protocols.manager import ProtocolManager
 from sim_env.radios import FrequencyBand
@@ -18,10 +17,10 @@ from sim_env.units import UnitType
 
 class BaseProtocolTests(unittest.TestCase):
     def test_existing_wire_format_and_direct_scheduling_are_preserved(self):
-        frames, messages = [], []
+        frames = []
         unit = SimpleNamespace(
             data=SimpleNamespace(uid=1, name='unit1', team=Team.Red, type=UnitType.Comm,
-                                 txids=[10], rxids=[20]),
+                                 txids=[10], rxids=[20], protocol_types=[ProtocolType.Base]),
             alive=True,
             federate=SimpleNamespace(time=0.0),
             config=SimpleNamespace(max_comm_range=10000, update_interval=0.125, lookahead=0.001),
@@ -29,8 +28,7 @@ class BaseProtocolTests(unittest.TestCase):
         )
         manager = ProtocolManager(unit, Environment(), lambda signal, time: None)
         manager.schedule_frame = frames.append
-        manager.deliver_message = lambda message, frame: messages.append(message)
-        component = BaseProtocolComponent(manager)
+        component = manager.components[ProtocolType.Base]
         component.txids.add(10)
         component.rxids.add(20)
         component.start()
@@ -43,12 +41,6 @@ class BaseProtocolTests(unittest.TestCase):
             'message_type': 'Topology', 'payload': topology.model_dump(mode='json'),
         })
         self.assertEqual(decode_frame(frames[0].payload), topology)
-        position = PositionMessage(from_uid=1, lon=118.6, lat=25.5, alt=1000.0)
-        component.receive(ReceivedFrame(
-            receive_time=0.01, from_uid=1, from_txid=10,
-            receive_uid=2, receive_rxid=20, payload=component.encode(position),
-        ))
-        self.assertEqual(messages, [position])
 
     def test_manager_submits_future_frame_without_scheduler_event(self):
         manager = ProtocolManager.__new__(ProtocolManager)

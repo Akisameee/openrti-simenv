@@ -8,6 +8,10 @@ from ...messages import Message, MessageType
 from ...mobility import Position
 
 
+class UnknownMessageType(ValueError):
+    """报文类型没有对应的解码器。"""
+
+
 class DiscoveryFrame(BaseModel):
     """Base 发现帧的载荷，不注册为应用消息。"""
 
@@ -33,7 +37,11 @@ def encode_message(message: Message) -> bytes:
 
 def decode_frame(payload: bytes) -> Message | DiscoveryFrame:
     envelope = json.loads(payload.decode())
-    if envelope['message_type'] == 'Discovery':
+    name = envelope['message_type']
+    if name == 'Discovery':
         return DiscoveryFrame.model_validate(envelope['payload'])
-    message_type = MessageType[envelope["message_type"]]
-    return Message.resolve(message_type).model_validate(envelope["payload"])
+    try:
+        message_class = Message.resolve(MessageType[name])
+    except (KeyError, ValueError) as error:
+        raise UnknownMessageType(name) from error
+    return message_class.model_validate(envelope["payload"])

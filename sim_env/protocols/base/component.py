@@ -10,7 +10,7 @@ from ...messages import Message, MessageType, TopologyMessage
 from ...mobility import Position
 from ...units.common import UnitType
 from ..common import ProtocolComponent, ReceivedFrame
-from .codec import DiscoveryFrame, decode_frame, encode_discovery, encode_message
+from .codec import DiscoveryFrame, UnknownMessageType, decode_frame, encode_discovery, encode_message
 from .router import TopologyRouter
 from .topology import TopologyManager
 
@@ -111,7 +111,11 @@ class BaseProtocolComponent(ProtocolComponent):
             raise ValueError(f'receiver {frame.receive_rxid} is not assigned to {self.protocol_type.name}')
         if self.state is BaseState.STOPPED:
             return
-        message = decode_frame(frame.payload)
+        try:
+            message = decode_frame(frame.payload)
+        except UnknownMessageType as error:
+            logging.error("%s 收到未知的 Base 消息类型 %s", self.manager.unit.data.name, error)
+            return
         if isinstance(message, DiscoveryFrame):
             self.topology.record_position(
                 message.from_uid, Position.from_lla(message.lon, message.lat, message.alt),
@@ -126,7 +130,10 @@ class BaseProtocolComponent(ProtocolComponent):
             self._set_state(BaseState.ACTIVE)
             logging.debug('接收到拓扑: %s', frame)
         else:
-            self.manager.deliver_message(message, frame)
+            logging.error(
+                "%s 收到不支持的 Base 消息类型 %s",
+                self.manager.unit.data.name, message.message_type.name,
+            )
 
     def encode(self, message: Message) -> bytes:
         return encode_message(message)

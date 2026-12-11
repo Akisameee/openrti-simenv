@@ -4,7 +4,7 @@ from types import SimpleNamespace
 from simpy import Environment
 
 from sim_env.common import ProtocolType, Team
-from sim_env.messages import MessageType, PositionMessage, TopologyLink, TopologyMessage
+from sim_env.messages import PositionMessage, TopologyLink, TopologyMessage
 from sim_env.mobility import Pose
 from sim_env.protocols.base import BaseState
 from sim_env.protocols.base.topology import TopologyManager
@@ -131,15 +131,23 @@ class BaseNetworkingTests(unittest.TestCase):
     def test_control_messages_are_consumed_by_base(self):
         harness = BaseNetworkHarness(command=True)
         harness.component.start()
-        delivered = []
-        harness.manager.bind_message(MessageType.Topology, lambda *args: delivered.append(args))
         harness.receive(encode_discovery(2, Pose.from_lla(118.7, 25.6, 2000)))
         self.assertIn(2, harness.component.topology.discovered_positions)
-        self.assertEqual(delivered, [])
+        harness.receive(TopologyMessage())
+        self.assertIs(harness.manager.get_state(ProtocolType.Base), BaseState.ACTIVE)
+
+    def test_unhandled_message_types_are_logged_and_dropped(self):
+        harness = BaseNetworkHarness()
+        harness.component.start()
         position = PositionMessage(from_uid=2, lon=118.7, lat=25.6, alt=2000)
-        harness.manager.bind_message(MessageType.AlleyPosition, lambda message, frame: delivered.append(message))
-        harness.receive(position)
-        self.assertEqual(delivered, [position])
+        with self.assertLogs(level='ERROR') as logs:
+            harness.receive(position)
+            harness.receive(b'{"message_type":"EnemyPosition","payload":{}}')
+            harness.receive(b'{"message_type":"Unknown","payload":{}}')
+        self.assertEqual(len(logs.output), 3)
+        self.assertIn('AlleyPosition', logs.output[0])
+        self.assertIn('EnemyPosition', logs.output[1])
+        self.assertIn('Unknown', logs.output[2])
         self.assertIs(harness.manager.get_state(ProtocolType.Base), BaseState.DISCOVERING)
 
     def test_other_team_topology_does_not_activate_base(self):
