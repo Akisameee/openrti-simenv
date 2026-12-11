@@ -3,7 +3,7 @@ from dataclasses import dataclass, fields
 from ipaddress import IPv4Address, IPv6Address, IPv4Network, IPv6Network, collapse_addresses
 from math import isfinite
 
-from .message import LinkStatus, TimeCodeField, is_routable
+from .message import LinkStatus, TimeCodeField
 
 
 type NetworkAddress = IPv4Network | IPv6Network
@@ -52,9 +52,9 @@ class LinkTuple:
     pending: bool = False
     lost: bool = False
 
-    def status(self, now: float) -> LinkStatus:
+    def status(self, now: float) -> LinkStatus | None:
         if self.pending:
-            return LinkStatus.PENDING
+            return None
         if self.lost:
             return LinkStatus.LOST
         if now < self.symmetric_until:
@@ -139,6 +139,15 @@ class Route:
     local_address: IPAddress
     metric: int
     hops: int
+
+
+def is_routable(network: NetworkAddress) -> bool:
+    return not (
+        network.is_multicast
+        or network.is_loopback
+        or network.is_link_local
+        or network.is_unspecified
+    )
 
 
 def route_rank(route):

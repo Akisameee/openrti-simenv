@@ -225,6 +225,130 @@
         <objectClass>
             <name>HLAobjectRoot</name>
             <objectClass>
+                <name>UnitData</name>
+                <attribute>
+                    <name>uid</name>
+                    <dataType>HLAinteger32BE</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>DivestAcquire</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>节点ID</semantics>
+                </attribute>
+                <attribute>
+                    <name>name</name>
+                    <dataType>HLAunicodeString</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>DivestAcquire</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>节点名称</semantics>
+                </attribute>
+                <attribute>
+                    <name>team</name>
+                    <dataType>Team</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>DivestAcquire</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>节点所属队伍</semantics>
+                </attribute>
+                <attribute>
+                    <name>type</name>
+                    <dataType>UnitType</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>DivestAcquire</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>节点类型</semantics>
+                </attribute>
+                <attribute>
+                    <name>state</name>
+                    <dataType>UnitState</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>DivestAcquire</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>节点状态</semantics>
+                </attribute>
+                <attribute>
+                    <name>protocol_types</name>
+                    <dataType>ProtocolTypeArray</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>DivestAcquire</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>节点启用的协议类型</semantics>
+                </attribute>
+                <attribute>
+                    <name>pose</name>
+                    <dataType>Pose</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>DivestAcquire</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>节点位置姿态</semantics>
+                </attribute>
+                <attribute>
+                    <name>target</name>
+                    <dataType>Pose</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>DivestAcquire</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>节点目标</semantics>
+                </attribute>
+                <attribute>
+                    <name>txids</name>
+                    <dataType>HLAinteger32BEArray</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>DivestAcquire</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>节点发射机 ID</semantics>
+                </attribute>
+                <attribute>
+                    <name>rxids</name>
+                    <dataType>HLAinteger32BEArray</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>DivestAcquire</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>节点接收机 ID</semantics>
+                </attribute>
+                <attribute>
+                    <name>network_interfaces</name>
+                    <dataType>NetworkInterfaceArray</dataType>
+                    <updateType>Static</updateType>
+                    <ownership>DivestAcquire</ownership>
+                    <sharing>PublishSubscribe</sharing>
+                    <dimensions>NA</dimensions>
+                    <transportation>HLAreliable</transportation>
+                    <order>Receive</order>
+                    <semantics>本机静态 IPv4 网络接口</semantics>
+                </attribute>
+            </objectClass>
+            <objectClass>
                 <name>EmbeddedSystem</name>
                 <attribute>
                     <name>host_uid</name>
@@ -413,130 +537,6 @@
                     <transportation>HLAreliable</transportation>
                     <order>Receive</order>
                     <semantics>路损</semantics>
-                </attribute>
-            </objectClass>
-            <objectClass>
-                <name>UnitData</name>
-                <attribute>
-                    <name>uid</name>
-                    <dataType>HLAinteger32BE</dataType>
-                    <updateType>Static</updateType>
-                    <ownership>DivestAcquire</ownership>
-                    <sharing>PublishSubscribe</sharing>
-                    <dimensions>NA</dimensions>
-                    <transportation>HLAreliable</transportation>
-                    <order>Receive</order>
-                    <semantics>节点ID</semantics>
-                </attribute>
-                <attribute>
-                    <name>name</name>
-                    <dataType>HLAunicodeString</dataType>
-                    <updateType>Static</updateType>
-                    <ownership>DivestAcquire</ownership>
-                    <sharing>PublishSubscribe</sharing>
-                    <dimensions>NA</dimensions>
-                    <transportation>HLAreliable</transportation>
-                    <order>Receive</order>
-                    <semantics>节点名称</semantics>
-                </attribute>
-                <attribute>
-                    <name>team</name>
-                    <dataType>Team</dataType>
-                    <updateType>Static</updateType>
-                    <ownership>DivestAcquire</ownership>
-                    <sharing>PublishSubscribe</sharing>
-                    <dimensions>NA</dimensions>
-                    <transportation>HLAreliable</transportation>
-                    <order>Receive</order>
-                    <semantics>节点所属队伍</semantics>
-                </attribute>
-                <attribute>
-                    <name>type</name>
-                    <dataType>UnitType</dataType>
-                    <updateType>Static</updateType>
-                    <ownership>DivestAcquire</ownership>
-                    <sharing>PublishSubscribe</sharing>
-                    <dimensions>NA</dimensions>
-                    <transportation>HLAreliable</transportation>
-                    <order>Receive</order>
-                    <semantics>节点类型</semantics>
-                </attribute>
-                <attribute>
-                    <name>state</name>
-                    <dataType>UnitState</dataType>
-                    <updateType>Static</updateType>
-                    <ownership>DivestAcquire</ownership>
-                    <sharing>PublishSubscribe</sharing>
-                    <dimensions>NA</dimensions>
-                    <transportation>HLAreliable</transportation>
-                    <order>Receive</order>
-                    <semantics>节点状态</semantics>
-                </attribute>
-                <attribute>
-                    <name>protocol_types</name>
-                    <dataType>ProtocolTypeArray</dataType>
-                    <updateType>Static</updateType>
-                    <ownership>DivestAcquire</ownership>
-                    <sharing>PublishSubscribe</sharing>
-                    <dimensions>NA</dimensions>
-                    <transportation>HLAreliable</transportation>
-                    <order>Receive</order>
-                    <semantics>节点启用的协议类型</semantics>
-                </attribute>
-                <attribute>
-                    <name>pose</name>
-                    <dataType>Pose</dataType>
-                    <updateType>Static</updateType>
-                    <ownership>DivestAcquire</ownership>
-                    <sharing>PublishSubscribe</sharing>
-                    <dimensions>NA</dimensions>
-                    <transportation>HLAreliable</transportation>
-                    <order>Receive</order>
-                    <semantics>节点位置姿态</semantics>
-                </attribute>
-                <attribute>
-                    <name>target</name>
-                    <dataType>Pose</dataType>
-                    <updateType>Static</updateType>
-                    <ownership>DivestAcquire</ownership>
-                    <sharing>PublishSubscribe</sharing>
-                    <dimensions>NA</dimensions>
-                    <transportation>HLAreliable</transportation>
-                    <order>Receive</order>
-                    <semantics>节点目标</semantics>
-                </attribute>
-                <attribute>
-                    <name>txids</name>
-                    <dataType>HLAinteger32BEArray</dataType>
-                    <updateType>Static</updateType>
-                    <ownership>DivestAcquire</ownership>
-                    <sharing>PublishSubscribe</sharing>
-                    <dimensions>NA</dimensions>
-                    <transportation>HLAreliable</transportation>
-                    <order>Receive</order>
-                    <semantics>节点发射机 ID</semantics>
-                </attribute>
-                <attribute>
-                    <name>rxids</name>
-                    <dataType>HLAinteger32BEArray</dataType>
-                    <updateType>Static</updateType>
-                    <ownership>DivestAcquire</ownership>
-                    <sharing>PublishSubscribe</sharing>
-                    <dimensions>NA</dimensions>
-                    <transportation>HLAreliable</transportation>
-                    <order>Receive</order>
-                    <semantics>节点接收机 ID</semantics>
-                </attribute>
-                <attribute>
-                    <name>network_interfaces</name>
-                    <dataType>NetworkInterfaceArray</dataType>
-                    <updateType>Static</updateType>
-                    <ownership>DivestAcquire</ownership>
-                    <sharing>PublishSubscribe</sharing>
-                    <dimensions>NA</dimensions>
-                    <transportation>HLAreliable</transportation>
-                    <order>Receive</order>
-                    <semantics>本机静态 IPv4 网络接口</semantics>
                 </attribute>
             </objectClass>
         </objectClass>
@@ -871,12 +871,6 @@
                 <encoding>HLAvariableArray</encoding>
             </arrayData>
             <arrayData>
-                <name>HLAfloat32BEArray</name>
-                <dataType>HLAfloat32BE</dataType>
-                <cardinality>Dynamic</cardinality>
-                <encoding>HLAvariableArray</encoding>
-            </arrayData>
-            <arrayData>
                 <name>HLAinteger32BEArray</name>
                 <dataType>HLAinteger32BE</dataType>
                 <cardinality>Dynamic</cardinality>
@@ -885,6 +879,12 @@
             <arrayData>
                 <name>ProtocolTypeArray</name>
                 <dataType>ProtocolType</dataType>
+                <cardinality>Dynamic</cardinality>
+                <encoding>HLAvariableArray</encoding>
+            </arrayData>
+            <arrayData>
+                <name>HLAfloat32BEArray</name>
+                <dataType>HLAfloat32BE</dataType>
                 <cardinality>Dynamic</cardinality>
                 <encoding>HLAvariableArray</encoding>
             </arrayData>

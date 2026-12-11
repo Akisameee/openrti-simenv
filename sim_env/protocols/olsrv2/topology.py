@@ -3,8 +3,9 @@ from dataclasses import dataclass, replace
 from ipaddress import ip_address, ip_network
 from itertools import chain
 from math import inf, isfinite
+from os.path import commonprefix
 from types import MappingProxyType
-from typing import Iterable
+from typing import Iterable, Mapping
 
 import networkx as nx
 
@@ -30,15 +31,25 @@ from .common import (
     seq_newer,
 )
 from .message import (
-    HelloAddress,
+    AddressBlock,
+    AddressTLV,
+    AddressTLVBlock,
+    AddressTLVPacket,
     HelloMessage,
+    LinkMetricValue,
     LocalIf,
+    ManetMessage,
+    MessageTLV,
+    MessageTLVBlock,
+    MessageTLVPacket,
     MetricKind,
-    TCAddress,
+    MPRValue,
+    MPRWillingValue,
+    NeighborAddressTypeValue,
+    OLSRAddressTLV,
+    OLSRMessageTLV,
     TCMessage,
     TimeCodeField,
-    decode_metric,
-    encode_metric,
 )
 
 
@@ -46,8 +57,127 @@ def _overlap(left, right):
     return any(a.overlaps(b) for a in left for b in right)
 
 
+def _metric_fields(value: int) -> tuple[int, int]:
+    if not isinstance(value, int) or not 1 <= value <= 16776960:
+        raise ValueError('invalid metric')
+    exponent = max(0, (value + 255).bit_length() - 9)
+    scale = 1 << exponent
+    return exponent, (value + 256 + scale - 1) // scale - 257
+
+
+def _metric_value(exponent: int, mantissa: int) -> int:
+    return ((257 + mantissa) << exponent) - 256
+
+
 def _metric(value):
-    return decode_metric(encode_metric(value))
+    return _metric_value(*_metric_fields(value))
+
+
+def _read_metric(value: LinkMetricValue | bytes) -> tuple[int, int]:
+    if isinstance(value, bytes):
+        value = LinkMetricValue(value[:2].ljust(2, b'\0'))
+    return value.kinds, _metric_value(value.exponent, value.mantissa)
+
+
+def _time_tlvs(validity: float, interval: float | None) -> list[MessageTLVPacket]:
+    tlvs = [MessageTLVPacket(type=MessageTLV.VALIDITY_TIME, flags=0x10, value=validity)]
+    if interval is not None:
+        tlvs.append(MessageTLVPacket(type=MessageTLV.INTERVAL_TIME, flags=0x10, value=interval))
+    return tlvs
+
+
+def _read_message_tlvs(message: HelloMessage | TCMessage) -> tuple[float, MessageTLVPacket | None]:
+    is_tc = isinstance(message, TCMessage)
+    extra_type = OLSRMessageTLV.CONTENT_SEQUENCE if is_tc else OLSRMessageTLV.MPR_WILLING
+    times, extra = {}, None
+    for tlv in message.tlv_block.tlvs:
+        if tlv.flags & 0x64 or tlv.flags & 0x18 == 0x08:
+            raise ValueError('invalid message TLV flags')
+        extension = tlv.type_ext or 0
+        if tlv.type in (MessageTLV.VALIDITY_TIME, MessageTLV.INTERVAL_TIME) and extension == 0:
+            if tlv.type in times:
+                raise ValueError('duplicate control message time TLV')
+            value = tlv.value
+            if isinstance(value, bytes):
+                if not value or len(value) % 2 == 0 or (len(value) > 1 and is_tc and message.hop_count is None):
+                    raise ValueError('invalid hop-dependent time TLV')
+                thresholds = value[1::2]
+                if 255 in thresholds or any(a >= b for a, b in zip(thresholds, thresholds[1:])):
+                    raise ValueError('invalid time TLV hop thresholds')
+                distance = 255 if message.hop_count is None else min(255, message.hop_count + 1)
+                index = next((i for i, limit in enumerate(thresholds) if distance <= limit), len(thresholds))
+                value = TimeCodeField.decode(value[2 * index])
+            if value is None:
+                raise ValueError('missing time TLV value')
+            times[tlv.type] = value
+        elif tlv.type == extra_type and (extension == 0 or (is_tc and extension == 1)):
+            if extra is not None:
+                raise ValueError('duplicate control message TLV')
+            extra = tlv
+    if MessageTLV.VALIDITY_TIME not in times:
+        raise ValueError('missing validity time')
+    return times[MessageTLV.VALIDITY_TIME], extra
+
+
+def _address_block(addresses: list[NetworkAddress], tlvs: list[AddressTLVPacket]) -> AddressBlock:
+    packed = [address.network_address.packed for address in addresses]
+    head = commonprefix(packed) if len(packed) > 1 else b''
+    prefixes = [address.prefixlen for address in addresses]
+    flags = 0x80 if head else 0
+    if all(prefix == addresses[0].max_prefixlen for prefix in prefixes):
+        prefixes = []
+    elif min(prefixes) == max(prefixes):
+        flags |= 0x10
+        prefixes = prefixes[:1]
+    else:
+        flags |= 0x08
+    return AddressBlock(
+        num_addr=len(addresses),
+        flags=flags,
+        head_length=len(head),
+        head=head,
+        mids=b''.join(raw[len(head):] for raw in packed),
+        prefixes=prefixes,
+        tlv_block=AddressTLVBlock(tlvs=tlvs),
+    )
+
+
+def _address_block_tlvs(message: ManetMessage):
+    for block in message.address_blocks:
+        if block.flags & 0x60 == 0x60 or block.flags & 0x18 == 0x18:
+            raise ValueError('invalid address block flags')
+        addresses = [
+            ip_network((ip_address(raw), prefix), strict=False)
+            for raw, prefix in zip(block.addresses, block.prefix_lengths)
+        ]
+        for tlv in block.tlv_block.tlvs:
+            if tlv.flags & 0x60 == 0x60 or tlv.flags & 0x18 == 0x08:
+                raise ValueError('invalid address TLV flags')
+            start, stop = 0, len(addresses) - 1
+            if tlv.flags & 0x60:
+                start = tlv.index_start
+                stop = tlv.index_stop if tlv.flags & 0x20 else start
+            if not 0 <= start <= stop < len(addresses):
+                raise ValueError('TLV index outside address block')
+            value = tlv.value if tlv.flags & 0x10 else b''
+            extension = tlv.type_ext or 0
+            if tlv.flags & 0x04:
+                count = stop - start + 1
+                if tlv.flags & 0x50 != 0x10 or len(value) % count:
+                    raise ValueError('invalid multivalue address TLV')
+                width = len(value) // count
+                for offset, address in enumerate(addresses[start:stop + 1]):
+                    yield address, tlv.type, extension, value[offset * width:(offset + 1) * width]
+            else:
+                for address in addresses[start:stop + 1]:
+                    yield address, tlv.type, extension, value
+
+
+def _tlv_byte(value: int | bytes) -> int:
+    # RFC 7188 ignores excess octets and zero-extends short values.
+    if isinstance(value, bytes):
+        return value[0] if value else 0
+    return value
 
 
 def _willingness(value):
@@ -88,6 +218,23 @@ class TCParameters:
             raise ValueError('TC hop limit must be in 1..255')
         if not all(TimeCodeField.is_representable(t) for t in (self.interval, self.hold_time)):
             raise ValueError('advertised TC times must be representable')
+
+
+@dataclass(frozen=True, slots=True)
+class _HelloAddress:
+    local_if: int | None
+    link_status: int | None
+    neighbor_status: int | None
+    metrics: Mapping[MetricKind, int]
+    mpr: tuple[bool, bool] | None
+
+
+@dataclass(frozen=True, slots=True)
+class _TCAddress:
+    address: NetworkAddress
+    roles: int = 0
+    metric: int | None = None
+    gateway_hops: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -388,9 +535,9 @@ class Topology:
         link_statuses, link_metrics = {}, {}
         symmetric_links = set()
         for link in self._links[interface_id]:
-            status = link.status(now)
-            if status == LinkStatus.PENDING:
+            if link.pending:
                 continue
+            status = link.status(now)
             for address in link.neighbor_addresses:
                 link_statuses[address] = status
                 if status in (LinkStatus.HEARD, LinkStatus.SYMMETRIC) and link.in_metric is not None:
@@ -426,17 +573,104 @@ class Topology:
                     mpr = (neighbor.flooding_mpr, neighbor.routing_mpr)
             elif local_if is None and link_status is None:
                 neighbor_status = LinkStatus.LOST
-            entries[address] = HelloAddress(local_if, link_status, neighbor_status, MappingProxyType(metrics), mpr)
+            entries[address] = _HelloAddress(local_if, link_status, neighbor_status, metrics, mpr)
 
         params = interface.parameters
-        return HelloMessage(
-            originator=self.originator,
-            validity=params.h_hold_time,
-            interval=params.hello_interval if periodic else None,
-            willingness=(self.will_flooding, self.will_routing),
-            metric_type=self.metric_type,
-            addresses=MappingProxyType(entries),
+        message_tlvs = _time_tlvs(params.h_hold_time, params.hello_interval if periodic else None)
+        message_tlvs.append(
+            MessageTLVPacket(
+                type=OLSRMessageTLV.MPR_WILLING, flags=0x10,
+                value=MPRWillingValue(flooding=self.will_flooding, routing=self.will_routing),
+            )
         )
+        return HelloMessage(
+            flags=0x08,
+            address_length=len(self.originator.packed) - 1,
+            originator=self.originator.packed,
+            tlv_block=MessageTLVBlock(tlvs=message_tlvs),
+            address_blocks=self._hello_address_blocks(entries),
+        )
+
+    def _hello_address_blocks(self, entries: dict[NetworkAddress, _HelloAddress]) -> list[AddressBlock]:
+        addresses = list(entries)
+        blocks = []
+        for offset in range(0, len(addresses), 255):
+            group = addresses[offset:offset + 255]
+            tlvs = []
+            for index, address in enumerate(group):
+                entry = entries[address]
+                for kind, value in (
+                    (AddressTLV.LOCAL_IF, entry.local_if),
+                    (AddressTLV.LINK_STATUS, entry.link_status),
+                    (AddressTLV.OTHER_NEIGHB, entry.neighbor_status),
+                ):
+                    if value is not None:
+                        tlvs.append(AddressTLVPacket(type=kind, flags=0x50, index_start=index, value=value))
+                if entry.mpr is not None:
+                    flooding, routing = entry.mpr
+                    tlvs.append(
+                        AddressTLVPacket(
+                            type=OLSRAddressTLV.MPR, flags=0x50, index_start=index,
+                            value=MPRValue(flooding=int(flooding), routing=int(routing)),
+                        )
+                    )
+                combined = {}
+                for kind, metric in entry.metrics.items():
+                    combined[metric] = combined.get(metric, 0) | kind
+                for metric, kinds in sorted(combined.items()):
+                    exponent, mantissa = _metric_fields(metric)
+                    tlvs.append(
+                        AddressTLVPacket(
+                            type=OLSRAddressTLV.LINK_METRIC, flags=0xd0,
+                            type_ext=self.metric_type, index_start=index,
+                            value=LinkMetricValue(kinds=kinds, exponent=exponent, mantissa=mantissa),
+                        )
+                    )
+            blocks.append(_address_block(group, tlvs))
+        return blocks
+
+    def _read_hello_addresses(self, hello: HelloMessage) -> dict[NetworkAddress, _HelloAddress]:
+        allowed = {
+            AddressTLV.LOCAL_IF: {LocalIf.THIS_IF, LocalIf.OTHER_IF},
+            AddressTLV.LINK_STATUS: {LinkStatus.LOST, LinkStatus.SYMMETRIC, LinkStatus.HEARD},
+            AddressTLV.OTHER_NEIGHB: {LinkStatus.LOST, LinkStatus.SYMMETRIC},
+        }
+        attributes, metrics, mprs = {}, {}, {}
+        for address, kind, extension, value in _address_block_tlvs(hello):
+            if extension == 0 and kind in allowed:
+                status = _tlv_byte(value)
+                if status in allowed[kind]:
+                    values = attributes.setdefault(address, {})
+                    if values.setdefault(kind, status) != status:
+                        raise ValueError('conflicting HELLO address attributes')
+            elif kind == OLSRAddressTLV.LINK_METRIC and extension == self.metric_type:
+                metrics.setdefault(address, []).append(value)
+            elif kind == OLSRAddressTLV.MPR and extension == 0:
+                if isinstance(value, bytes):
+                    value = MPRValue(value[:1].ljust(1, b'\0'))
+                flooding, routing = mprs.get(address, (False, False))
+                mprs[address] = (flooding or bool(value.flooding), routing or bool(value.routing))
+
+        # Status, metric and MPR TLVs can refer to the same address in different blocks.
+        for address, mpr in mprs.items():
+            if any(mpr) and attributes.get(address, {}).get(AddressTLV.LINK_STATUS) != LinkStatus.SYMMETRIC:
+                raise ValueError('MPR requires symmetric link association')
+
+        entries = {}
+        for address, values in attributes.items():
+            if AddressTLV.LOCAL_IF in values and len(values) != 1:
+                raise ValueError('invalid remote local address')
+            by_kind = {}
+            for value in metrics.get(address, ()):
+                kinds, metric = _read_metric(value)
+                for kind in MetricKind:
+                    if kind & kinds and by_kind.setdefault(kind, metric) != metric:
+                        raise ValueError('conflicting directional metrics')
+            entries[address] = _HelloAddress(
+                values.get(AddressTLV.LOCAL_IF), values.get(AddressTLV.LINK_STATUS),
+                values.get(AddressTLV.OTHER_NEIGHB), by_kind, mprs.get(address),
+            )
+        return entries
 
     def receive_hello(
         self,
@@ -452,37 +686,59 @@ class Topology:
         self._check_time(now)
         metric = None if incoming_metric is None else _metric(incoming_metric)
         try:
-            sending, addresses, originator = self._resolve_hello(hello, source_address, now)
+            originator = self._read_originator(hello)
+            if hello.hop_limit not in (None, 1) or hello.hop_count not in (None, 0):
+                raise ValueError('HELLO must not be forwarded')
+            validity, willing_tlv = _read_message_tlvs(hello)
+            if not isfinite(now + validity):
+                raise ValueError('HELLO validity exceeds clock range')
+            willingness = None
+            if willing_tlv is not None:
+                value = willing_tlv.value
+                if value is None or isinstance(value, bytes):
+                    value = MPRWillingValue((value or b'')[:1].ljust(1, b'\0'))
+                willingness = (value.flooding, value.routing)
+            entries = self._read_hello_addresses(hello)
+            sending, addresses, originator = self._resolve_hello(entries, originator, source_address, now)
             # RFC 7181 §15.3.1 includes different addresses on this receiving interface.
             for kind in MetricKind:
                 values = {
                     entry.metrics[kind]
                     for address in interface.addresses
-                    if (entry := hello.addresses.get(address)) is not None and kind in entry.metrics
+                    if (entry := entries.get(address)) is not None and kind in entry.metrics
                 }
                 if len(values) > 1:
                     return False
         except ValueError:
             return False
         self.expire(now)
-        lost_links = self._apply_hello(hello, sending, addresses, originator, interface_id, now, incoming_metric=metric)
+        lost_links = self._apply_hello(
+            entries, sending, addresses, originator, interface_id, now,
+            validity=validity, willingness=willingness, incoming_metric=metric,
+        )
         self._reconcile_state(now, lost_links=lost_links)
         return True
 
+    def _read_originator(self, message: ManetMessage) -> IPAddress | None:
+        if message.address_size != (4 if self.address_family == 4 else 16):
+            raise ValueError('control message address family differs from receiver')
+        if message.originator is None:
+            return None
+        return ip_address(message.originator)
+
     def _resolve_hello(
         self,
-        hello: HelloMessage,
+        entries: dict[NetworkAddress, _HelloAddress],
+        originator: IPAddress | None,
         source_address,
         now: float,
     ) -> tuple[frozenset[NetworkAddress], frozenset[NetworkAddress], IPAddress | None]:
         source = ip_address(source_address)
         if source.version != self.address_family:
             raise ValueError('incorrect source address family')
-        if not isfinite(now + hello.validity):
-            raise ValueError('HELLO validity exceeds clock range')
 
         addresses, sending = set(), set()
-        for address, entry in hello.addresses.items():
+        for address, entry in entries.items():
             if entry.local_if is not None:
                 addresses.add(address)
                 if entry.local_if == LocalIf.THIS_IF:
@@ -491,7 +747,6 @@ class Topology:
         if _overlap(addresses, owned):
             raise ValueError('remote interface overlaps a local address')
 
-        originator = hello.originator
         if originator is None:
             if not addresses:
                 originator = source
@@ -513,7 +768,7 @@ class Topology:
                 raise ValueError('remote originator overlaps local ownership')
             if any(
                 originator in address and (entry.link_status is not None or entry.neighbor_status is not None)
-                for address, entry in hello.addresses.items()
+                for address, entry in entries.items()
             ):
                 raise ValueError('neighbor status overlaps message originator')
             identities = identities | {identity}
@@ -521,9 +776,21 @@ class Topology:
             raise ValueError('HELLO identity contains a locally attached network')
         return frozenset(sending), frozenset(addresses), originator
 
-    def _apply_hello(self, hello, sending, addresses, originator, interface_id, now, *, incoming_metric):
+    def _apply_hello(
+        self,
+        entries,
+        sending,
+        addresses,
+        originator,
+        interface_id,
+        now,
+        *,
+        validity,
+        willingness,
+        incoming_metric,
+    ):
         # RFC 7181 §15.3.2: retire a stale, disjoint identity using this originator.
-        if hello.willingness is not None and originator is not None:
+        if willingness is not None and originator is not None:
             stale = [
                 n
                 for n in self._neighbors
@@ -537,7 +804,6 @@ class Topology:
                 self._reconcile_neighbors(now, self._neighbor_links())
                 self._prune_two_hop(now)
         interface = self._interfaces[interface_id]
-        validity = hello.validity
         # Sections 12.3–12.4: reconcile identity using advertised address overlap.
         matches = [n for n in self._neighbors if _overlap(n.addresses, addresses)]
         removed = frozenset(addr for n in matches for addr in n.addresses) - addresses
@@ -593,7 +859,7 @@ class Topology:
         reported = {
             entry.link_status
             for address in interface.addresses
-            if (entry := hello.addresses.get(address)) is not None and entry.link_status is not None
+            if (entry := entries.get(address)) is not None and entry.link_status is not None
         }
         sym_until, expires = link.symmetric_until, link.expires
         if reported & {LinkStatus.HEARD, LinkStatus.SYMMETRIC}:
@@ -610,18 +876,13 @@ class Topology:
             symmetric_until=sym_until,
             expires=expires
         )
-        if link.status(now) == LinkStatus.PENDING:
+        if link.pending:
             link = replace(link, expires=max(expires, heard_until))
         elif link.status(now) in (LinkStatus.HEARD, LinkStatus.SYMMETRIC):
             link = replace(link, expires=max(expires, heard_until + interface.parameters.l_hold_time))
         link, updated_neighbor = self._update_hello_link(
-            link,
-            neighbor,
-            hello,
-            originator,
-            interface_id,
-            now,
-            incoming_metric=incoming_metric,
+            link, neighbor, entries, originator, interface_id, now,
+            willingness=willingness, incoming_metric=incoming_metric,
         )
         self._neighbors = [updated_neighbor if item is neighbor else item for item in self._neighbors]
         self._links[interface_id].append(link)
@@ -636,7 +897,7 @@ class Topology:
         if link.status(now) == LinkStatus.SYMMETRIC:
             local = self._owned_addresses(now)
             tuples = self._two_hop[interface_id]
-            for address, entry in hello.addresses.items():
+            for address, entry in entries.items():
                 if address in addresses or _overlap([address], local):
                     continue
                 link_status, other_status = entry.link_status, entry.neighbor_status
@@ -664,7 +925,7 @@ class Topology:
                             replace(previous, neighbor_addresses=sending, expires=now + validity)
                             if previous is not None else OLSRv2TwoHopTuple(sending, address, now + validity)
                         )
-                        if hello.willingness is not None and originator is not None:
+                        if willingness is not None and originator is not None:
                             item = replace(
                                 item,
                                 in_metric=entry.metrics.get(MetricKind.IN_NEIGHBOR),
@@ -673,7 +934,18 @@ class Topology:
                         tuples.append(item)
         return lost_links
 
-    def _update_hello_link(self, link, neighbor, hello, originator, interface_id, now, *, incoming_metric):
+    def _update_hello_link(
+        self,
+        link,
+        neighbor,
+        entries,
+        originator,
+        interface_id,
+        now,
+        *,
+        willingness,
+        incoming_metric,
+    ):
         link = replace(
             link,
             in_metric=(
@@ -682,11 +954,11 @@ class Topology:
                 else self._default_in_metric
             )
         )
-        if hello.willingness is not None and originator is not None:
+        if willingness is not None and originator is not None:
             if link.status(now) == LinkStatus.SYMMETRIC:
                 out_metric = link.out_metric
                 for address in self._interfaces[interface_id].addresses:
-                    entry = hello.addresses.get(address)
+                    entry = entries.get(address)
                     if entry is None:
                         continue
                     out_metric = (
@@ -699,7 +971,7 @@ class Topology:
                     link = replace(link, out_metric=out_metric)
             flooding_selected = routing_selected = advertised = False
             for address in self._local_addresses_for_mpr():
-                entry = hello.addresses.get(address)
+                entry = entries.get(address)
                 if entry is not None:
                     advertised |= entry.link_status == LinkStatus.SYMMETRIC
                     if entry.mpr is not None:
@@ -715,8 +987,8 @@ class Topology:
             neighbor = replace(
                 neighbor,
                 originator=originator,
-                will_flooding=hello.willingness[0],
-                will_routing=hello.willingness[1],
+                will_flooding=willingness[0],
+                will_routing=willingness[1],
                 routing_mpr_selector=(
                     True if routing_selected else
                     False if advertised else neighbor.routing_mpr_selector
@@ -1004,7 +1276,7 @@ class Topology:
         if any(ip_network(n.originator) == address for n in self._neighbors if n.originator is not None):
             raise ValueError('attached network equals a neighbor originator')
         self.expire(now)
-        self._local_attached[address] = TCAddress(address, metric=cost, gateway_hops=hops)
+        self._local_attached[address] = _TCAddress(address, metric=cost, gateway_hops=hops)
         self._reconcile_state(now)
 
     def remove_attached_network(self, address, *, now):
@@ -1020,23 +1292,77 @@ class Topology:
         self.expire(now)
         if not self.tc_required or now < self._last_tc + self.tc_parameters.min_interval:
             return None
+        tlvs = _time_tlvs(self.tc_parameters.hold_time, self.tc_parameters.interval)
+        tlvs.append(MessageTLVPacket(type=OLSRMessageTLV.CONTENT_SEQUENCE, flags=0x10, value=self.ansn))
+        blocks = []
+        for entry in self._advertised:
+            address_tlvs = []
+            if entry.roles:
+                address_tlvs.append(
+                    AddressTLVPacket(
+                        type=OLSRAddressTLV.NEIGHBOR_ADDRESS_TYPE, flags=0x10,
+                        value=NeighborAddressTypeValue(roles=entry.roles),
+                    )
+                )
+            if entry.gateway_hops is not None:
+                address_tlvs.append(
+                    AddressTLVPacket(type=OLSRAddressTLV.GATEWAY, flags=0x10, value=entry.gateway_hops)
+                )
+            if entry.metric is not None:
+                exponent, mantissa = _metric_fields(entry.metric)
+                address_tlvs.append(
+                    AddressTLVPacket(
+                        type=OLSRAddressTLV.LINK_METRIC, flags=0x90, type_ext=self.metric_type,
+                        value=LinkMetricValue(kinds=MetricKind.OUT_NEIGHBOR, exponent=exponent, mantissa=mantissa),
+                    )
+                )
+            blocks.append(_address_block([entry.address], address_tlvs))
         return TCMessage(
-            originator=self.originator,
+            flags=0x0f,
+            address_length=len(self.originator.packed) - 1,
+            originator=self.originator.packed,
             seq_num=self._message_sequence,
-            ansn=self.ansn,
-            addresses=self._advertised,
-            validity=self.tc_parameters.hold_time,
-            interval=self.tc_parameters.interval,
             hop_limit=self.tc_parameters.hop_limit,
-            metric_type=self.metric_type,
+            hop_count=0,
+            tlv_block=MessageTLVBlock(tlvs=tlvs),
+            address_blocks=blocks,
         )
 
     def record_tc_generated(self, tc: TCMessage, *, now: float):
         """Advance TC generation state after message validation."""
         self._message_sequence = (tc.seq_num + 1) & 0xffff
         self._last_tc = now
-        if tc.addresses:
+        if tc.address_blocks:
             self._last_nonempty_tc = now
+
+    def _read_tc_addresses(self, tc: TCMessage, originator: IPAddress, ansn: int | None) -> list[_TCAddress]:
+        roles, metrics, gateways = {}, {}, {}
+        for address, kind, extension, value in _address_block_tlvs(tc):
+            if kind == OLSRAddressTLV.NEIGHBOR_ADDRESS_TYPE and extension == 0:
+                bits = _tlv_byte(value) & 0x03 if isinstance(value, bytes) else value.roles
+                roles[address] = roles.get(address, 0) | bits
+            elif kind == OLSRAddressTLV.GATEWAY and extension == 0:
+                gateways.setdefault(address, []).append(_tlv_byte(value))
+            elif kind == OLSRAddressTLV.LINK_METRIC and extension == self.metric_type:
+                kinds, metric = _read_metric(value)
+                if kinds & MetricKind.OUT_NEIGHBOR:
+                    metrics.setdefault(address, []).append(metric)
+
+        entries = []
+        originator_network = ip_network(originator)
+        for address in dict.fromkeys(chain(roles, gateways)):
+            role, costs, hops = roles.get(address, 0), metrics.get(address, ()), gateways.get(address, ())
+            if ansn is None or len(costs) > 1 or len(hops) > 1 or (address in roles and hops):
+                raise ValueError('inconsistent advertised TC address')
+            if (
+                (role & 1 and address.prefixlen != address.max_prefixlen)
+                or (role & 2 and not is_routable(address))
+                or address == originator_network
+                or (role and originator in address)
+            ):
+                raise ValueError('invalid advertised TC address')
+            entries.append(_TCAddress(address, role, costs[0] if costs else None, hops[0] if hops else None))
+        return entries
 
     def receive_tc(self, received: TCMessage, *, interface_id, source_address, now: float) -> TCReception:
         """Validate before mutation; process once and independently consider flooding."""
@@ -1045,9 +1371,25 @@ class Topology:
         source = ip_address(source_address)
         if source.version != self.address_family:
             raise ValueError('source address family differs from instance')
+        try:
+            originator = self._read_originator(received)
+            if originator is None or received.seq_num is None:
+                raise ValueError('TC requires originator and sequence number')
+            validity, sequence = _read_message_tlvs(received)
+            ansn, complete = None, False
+            if sequence is not None:
+                ansn = sequence.value
+                if isinstance(ansn, bytes) and len(ansn) >= 2:
+                    ansn = int.from_bytes(ansn[:2], 'big')
+                if not isinstance(ansn, int):
+                    raise ValueError('invalid TC content sequence number')
+                complete = not sequence.type_ext
+            entries = self._read_tc_addresses(received, originator, ansn)
+        except ValueError:
+            return TCReception()
         if (
-            _overlaps(ip_network(received.originator), self._owned_addresses(now), self._local_attached)
-            or not isfinite(now + received.validity)
+            _overlaps(ip_network(originator), self._owned_addresses(now), self._local_attached)
+            or not isfinite(now + validity)
         ):
             return TCReception()
         self.expire(now)
@@ -1059,15 +1401,16 @@ class Topology:
         ]
         if not links:
             return TCReception()
-        signature = (1, received.originator, received.seq_num)
+        signature = (1, originator, received.seq_num)
         processed = signature not in self._processed
         if processed:
             self._processed[signature] = now + self.tc_parameters.processed_hold_time
             self._apply_tc(
-                received,
+                originator, ansn, entries,
+                validity=validity, complete=complete,
                 now=now,
                 owned=self._owned_addresses(now),
-                local_attached=self._local_attached
+                local_attached=self._local_attached,
             )
             self._refresh_routing(now)
         if (
@@ -1097,11 +1440,11 @@ class Topology:
             ):
                 continue
             originator = ip_network(neighbor.originator)
-            addresses[originator] = TCAddress(originator, roles=1, metric=neighbor.out_metric)
+            addresses[originator] = _TCAddress(originator, roles=1, metric=neighbor.out_metric)
             for address in neighbor.addresses:
                 if is_routable(address):
                     roles = 3 if address == originator else 2
-                    addresses[address] = TCAddress(address, roles=roles, metric=neighbor.out_metric)
+                    addresses[address] = _TCAddress(address, roles=roles, metric=neighbor.out_metric)
         addresses.update(self._local_attached)
         advertised = tuple(sorted(addresses.values(), key=lambda item: (int(item.address.network_address), item.address.prefixlen)))
         if advertised != self._advertised:
@@ -1276,25 +1619,35 @@ class Topology:
             default=None
         )
 
-    def _apply_tc(self, parsed: TCMessage, *, now, owned, local_attached=()):
-        originator = parsed.originator
-        if parsed.ansn is None or originator == self._originator:
+    def _apply_tc(
+        self,
+        originator: IPAddress,
+        ansn: int | None,
+        entries: list[_TCAddress],
+        *,
+        validity: float,
+        complete: bool,
+        now: float,
+        owned,
+        local_attached,
+    ) -> bool:
+        if ansn is None or originator == self._originator:
             return False
         previous = self._advertising.get(originator)
-        if previous and parsed.ansn != previous.seq_num and not seq_newer(parsed.ansn, previous.seq_num):
+        if previous and ansn != previous.seq_num and not seq_newer(ansn, previous.seq_num):
             return False
-        end = now + parsed.validity
-        self._advertising[originator] = AdvertisingRouter(originator, parsed.ansn, end)
+        end = now + validity
+        self._advertising[originator] = AdvertisingRouter(originator, ansn, end)
         owned = tuple(owned)
         local_attached = tuple(local_attached)
-        for item in parsed.addresses:
+        for item in entries:
             neighbor_address = item.roles and not _overlaps(item.address, owned, local_attached)
             if neighbor_address and item.roles & 1:
                 edge = (originator, item.address.network_address)
                 if item.metric is None:
                     self._graph.remove_edges_from([edge])
                 else:
-                    self._graph.add_edge(*edge, metric=item.metric, seq_num=parsed.ansn, expires=end)
+                    self._graph.add_edge(*edge, metric=item.metric, seq_num=ansn, expires=end)
             for group, enabled in (
                 (self._routable, neighbor_address and item.roles & 2),
                 (self._remote_attached, item.gateway_hops is not None and not _fully_owned(item.address, owned, local_attached)),
@@ -1305,22 +1658,22 @@ class Topology:
                 if item.metric is None:
                     group.pop(key, None)
                 else:
-                    args = (originator, item.address, item.metric, parsed.ansn, end)
+                    args = (originator, item.address, item.metric, ansn, end)
                     group[key] = (
                         AttachedNetworkTuple(*args, item.gateway_hops) if group is self._remote_attached
                         else TopologyTuple(*args)
                     )
-        if parsed.complete:
+        if complete:
             self._graph.remove_edges_from(
                 [
                     (originator, target)
                     for target, data in self._graph.succ.get(originator, {}).items()
-                    if seq_newer(parsed.ansn, data['seq_num'])
+                    if seq_newer(ansn, data['seq_num'])
                 ]
             )
             for group in (self._routable, self._remote_attached):
                 for key, item in tuple(group.items()):
-                    if item.originator == originator and seq_newer(parsed.ansn, item.seq_num):
+                    if item.originator == originator and seq_newer(ansn, item.seq_num):
                         del group[key]
         return True
 
