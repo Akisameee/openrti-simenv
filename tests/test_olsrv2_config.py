@@ -23,7 +23,7 @@ def interface_config(**changes):
 
 def unit_data(**changes):
     return UnitData(**(dict(uid=1, team=Team.Red, pose=dict(lon=0, lat=0, alt=0),
-        protocol_type=ProtocolType.OLSRv2, txids=[10], rxids=[20],
+        protocol_types=[ProtocolType.OLSRv2], txids=[10], rxids=[20],
         network_interfaces=[interface_config()]) | changes))
 
 
@@ -143,10 +143,6 @@ class OLSRv2ConfigTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             SimulationConfig.validate_protocol_resources(scene)
 
-    def test_tdma_rejected(self):
-        with self.assertRaises(ValidationError):
-            TeamConfig(tdma={ProtocolType.OLSRv2: dict(epoch=1, slot_duration=.125, slots=[1])})
-
     def test_cross_node_addresses_and_macs(self):
         second = unit_data(uid=2, txids=[30], rxids=[40],
             network_interfaces=[interface_config(txid=30, rxid=40,
@@ -212,7 +208,7 @@ class OLSRv2ConfigTests(unittest.TestCase):
         self.assertEqual(len(scene.unit_datas), 82)
         self.assertEqual(sum(u.team == Team.Red for u in scene.unit_datas), 41)
         self.assertEqual(sum(u.team == Team.Blue for u in scene.unit_datas), 41)
-        self.assertTrue(all(u.protocol_type == ProtocolType.OLSRv2
+        self.assertTrue(all(u.protocol_types == [ProtocolType.OLSRv2]
                             and len(u.network_interfaces) == 1 for u in scene.unit_datas))
         raw = json.loads(path.read_text())
         self.assertTrue(all('olsrv2_config' in team for team in raw['team_configs'].values()))

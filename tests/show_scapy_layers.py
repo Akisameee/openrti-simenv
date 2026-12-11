@@ -15,7 +15,6 @@ PROTOCOL_TYPES = {
     0: "Base",
     1: "Unknown",
     2: "Link11",
-    3: "Link16",
     4: "Converter",
 }
 
@@ -23,7 +22,7 @@ PROTOCOL_TYPES = {
 class SimEnvHeader(Packet):
     name = "SimEnvHeader"
     fields_desc = [
-        ByteEnumField("protocol_type", 3, PROTOCOL_TYPES),
+        ByteEnumField("protocol_type", 0, PROTOCOL_TYPES),
         ByteEnumField("message_type", 4, MESSAGE_TYPES),
         IntField("from_uid", 1001),
         IntField("to_uid", 1002),
@@ -74,7 +73,7 @@ def main() -> None:
 
     simenv_packet = (
         SimEnvHeader(
-            protocol_type=3,
+            protocol_type=0,
             message_type=4,
             from_uid=1001,
             to_uid=1002,

@@ -7,6 +7,15 @@ from sim_env.runtime import SimulationFederate
 
 
 class SimulationFederateTests(unittest.TestCase):
+    def test_final_advance_is_clipped_without_skipping_pending_event(self):
+        federate = SimulationFederate.__new__(SimulationFederate)
+        federate.config = SimpleNamespace(update_interval=0.125, max_run_time=5.0)
+        federate.time = 4.88
+        federate.env = Environment(initial_time=federate.time)
+        self.assertEqual(federate._next_rti_advance_time(), 5.0)
+        federate.env.timeout(4.94 - federate.env.now)
+        self.assertEqual(federate._next_rti_advance_time(), 4.94)
+
     def test_batch_window_sets_the_request_target(self):
         federate = SimulationFederate.__new__(SimulationFederate)
         federate.time = 1.0

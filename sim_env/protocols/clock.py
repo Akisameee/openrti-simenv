@@ -13,7 +13,7 @@ class ProtocolClock:
 
     @property
     def time(self) -> float:
-        """网络时刻，单位秒，用于 TDMA 和报文时间声明。"""
+        """网络时刻，单位秒，可按时钟偏移校准。"""
         return self.to_local(self._time_provider())
 
     @property

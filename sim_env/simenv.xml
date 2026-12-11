@@ -696,10 +696,6 @@
                     <value>2</value>
                 </enumerator>
                 <enumerator>
-                    <name>Link16</name>
-                    <value>3</value>
-                </enumerator>
-                <enumerator>
                     <name>Converter</name>
                     <value>4</value>
                 </enumerator>

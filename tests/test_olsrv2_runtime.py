@@ -30,11 +30,11 @@ class ByteNetwork:
         self.edges = {frozenset(edge) for edge in edges}
         self.sent = []
         self.managers = {}
-        team_config = SimpleNamespace(tdma={}, olsrv2_config=OLSRv2Config(**(node_options or {})))
+        team_config = SimpleNamespace(olsrv2_config=OLSRv2Config(**(node_options or {})))
         for uid in range(1, count + 1):
             local = config(uid)
             unit = SimpleNamespace(alive=True, data=SimpleNamespace(uid=uid, name=f'node{uid}',
-                txids=[uid], rxids=[uid],
+                txids=[uid], rxids=[uid], protocol_types=[ProtocolType.OLSRv2],
                 network_interfaces=[NetworkInterface(**i) for i in local['network_interfaces']]),
                 federate=SimpleNamespace(time=0.0), config=SimpleNamespace(lookahead=.01),
                 team_config=team_config)
@@ -64,8 +64,8 @@ class ByteNetwork:
                     receive_uid=peer, receive_rxid=peer, payload=payload))
 
     def start(self):
-        for manager in self.managers.values():
-            manager.start()
+        for uid in self.managers:
+            self.component(uid).start()
 
     def advance(self, until):
         iterations = 0

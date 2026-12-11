@@ -10,9 +10,7 @@ from ..radios import RadioReceiver, RadioTransmitter
 from .clock import ProtocolClock
 from .common import ProtocolComponent, ReceivedFrame, ScheduledFrame
 from .base import BaseProtocolComponent
-from .link16 import Link16ProtocolComponent
 from .olsrv2.protocol import OLSRv2Protocol
-from .tdma import FixedTDMAProtocolComponent
 
 if TYPE_CHECKING:
     from ..interactions import RadioSignal
@@ -25,7 +23,7 @@ MessageHandler = Callable[[Message, ReceivedFrame], None]
 class ProtocolManager:
     component_factories: ClassVar[dict[ProtocolType, type[ProtocolComponent]]] = {
         implementation.protocol_type: implementation
-        for implementation in (BaseProtocolComponent, Link16ProtocolComponent, OLSRv2Protocol)
+        for implementation in (BaseProtocolComponent, OLSRv2Protocol)
     }
 
     def __init__(
@@ -93,15 +91,7 @@ class ProtocolManager:
             factory = self.component_factories[protocol_type]
         except KeyError as exc:
             raise ValueError(f"Unsupported protocol type: {protocol_type.name}") from exc
-        schedule = self.unit.team_config.tdma.get(protocol_type)
-        if protocol_type == ProtocolType.Link16 and schedule is not None:
-            raise ValueError('Link16 uses link16.resources instead of a generic TDMA schedule')
-        if protocol_type == ProtocolType.OLSRv2 and schedule is not None:
-            raise ValueError('OLSRv2 control timing does not support generic TDMA')
-        component = factory(self)
-        if schedule is not None:
-            component = FixedTDMAProtocolComponent(component, schedule)
-        return component
+        return factory(self)
 
     def add_transmitter(self, transmitter: RadioTransmitter) -> None:
         self._validate_device(transmitter, self.unit.data.txids, "transmitter")
@@ -140,13 +130,12 @@ class ProtocolManager:
         message: Message,
         txid: int,
         start_time: float,
-        slot_end_time: float | None = None,
     ) -> None:
         component = self.tx_components.get(txid)
         if component is None:
             self._warn_unavailable_transmitter(txid)
             return
-        component.schedule_message(message, txid, start_time, slot_end_time)
+        component.schedule_message(message, txid, start_time)
 
     def send_bytes(self, payload: bytes, txid: int, start_time: float) -> None:
         """协议内部已编码帧，经过设备的发送调度。"""
@@ -192,21 +181,8 @@ class ProtocolManager:
             return
         signal = transmitter.get_signal(frame.payload)
         if frame.duration is not None and signal.duration != frame.duration:
-            raise ValueError(f"transmitter {frame.txid} frame duration changed after TDMA reservation")
-        if (
-            frame.slot_end_time is not None
-            and frame.start_time + signal.duration > frame.slot_end_time
-        ):
-            raise ValueError(
-                f"frame on transmitter {frame.txid} exceeds slot end {frame.slot_end_time}"
-            )
+            raise ValueError(f"transmitter {frame.txid} frame duration differs from the scheduled duration")
         self._send_signal(signal, frame.start_time)
-        if frame.slot_end_time is not None:
-            logging.debug(
-                "[tdma] TX owner=%d txid=%d now=%.9f start=%.9f end=%.9f slot_end=%.9f bytes=%d",
-                self.owner, frame.txid, self.time, frame.start_time,
-                frame.start_time + signal.duration, frame.slot_end_time, len(frame.payload),
-            )
 
     def deliver_message(self, message: Message, frame: ReceivedFrame) -> None:
         handler = self._message_handlers.get(message.message_type)

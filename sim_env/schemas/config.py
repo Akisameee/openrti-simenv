@@ -13,8 +13,6 @@ from sim_env.units import *
 from sim_env.mobility import *
 from sim_env.radios import *
 from sim_env.radios import FrequencyBand, FrequencyRange
-from sim_env.protocols.tdma import FixedTDMASchedule
-from sim_env.protocols.link16.config import Link16NetworkConfig
 from sim_env.protocols.olsrv2.config import OLSRv2Config
 
 FREQ_RANGES = [
@@ -38,11 +36,7 @@ NETWORKING_FREQ_BANDS = {
 }
 
 class TeamConfig(BaseModel):
-    link16: Link16NetworkConfig | None = Field(None, description="Link16 固定网络资源计划")
     olsrv2_config: OLSRv2Config | None = Field(None, description="本队 OLSRv2 协议参数")
-    tdma: Dict[ProtocolType, FixedTDMASchedule] = Field(
-        default_factory=dict, description="各协议的固定 TDMA 时间表，未配置时不启用"
-    )
     link_update_interval: float = Field(10.0, description="链路更新间隔")
     heartbeat_interval: float = Field(5.0, gt=0, allow_inf_nan=False, description="心跳间隔")
     networking_freq_band: FrequencyBand = Field(
@@ -66,12 +60,6 @@ class TeamConfig(BaseModel):
     task_assign_interval: float = Field(20.0, description="任务分配间隔")
 
     model_config: ConfigDict = ConfigDict(arbitrary_types_allowed=True)
-
-    @model_validator(mode="after")
-    def validate_olsrv2_tdma(self) -> "TeamConfig":
-        if ProtocolType.OLSRv2 in self.tdma:
-            raise ValueError('OLSRv2 does not support a generic TDMA schedule')
-        return self
 
     @model_validator(mode="before")
     @classmethod
@@ -197,21 +185,16 @@ class SimulationConfig(BaseModel):
             if len(set(protocols)) != len(protocols):
                 raise ValueError(f'Unit {uid} declares duplicate protocol types')
             team_config = self.team_configs.get(unit.team)
-            networking_pairs = [(ProtocolType.Base, 0)]
-            if team_config is not None and team_config.link16 is not None:
-                networking_pairs.append((ProtocolType.Link16, team_config.link16.radio_index))
-            for protocol, index in networking_pairs:
-                if protocol not in protocols:
-                    continue
-                if index >= min(len(unit.txids), len(unit.rxids)):
-                    raise ValueError(f'Unit {uid} must declare a {protocol.name} networking TX/RX pair')
-                tx = transmitters.get(unit.txids[index])
-                rx = receivers.get(unit.rxids[index])
+            if ProtocolType.Base in protocols:
+                if not unit.txids or not unit.rxids:
+                    raise ValueError(f'Unit {uid} must declare a Base networking TX/RX pair')
+                tx = transmitters.get(unit.txids[0])
+                rx = receivers.get(unit.rxids[0])
                 if any(
-                    radio is not None and (radio.host_uid != uid or radio.protocol_type != protocol)
+                    radio is not None and (radio.host_uid != uid or radio.protocol_type != ProtocolType.Base)
                     for radio in (tx, rx)
                 ):
-                    raise ValueError(f'Unit {uid} networking TX/RX pair must use {protocol.name}')
+                    raise ValueError(f'Unit {uid} networking TX/RX pair must use Base')
             interfaces = unit.network_interfaces
             olsrv2_enabled = ProtocolType.OLSRv2 in protocols
             if olsrv2_enabled:
@@ -245,41 +228,6 @@ class SimulationConfig(BaseModel):
                         raise ValueError('OLSRv2 radio bindings must be unique')
                     bound_txids.add(interface.txid)
                     bound_rxids.add(interface.rxid)
-        for team, team_config in self.team_configs.items():
-            if ProtocolType.OLSRv2 in team_config.tdma:
-                raise ValueError('OLSRv2 does not support a generic TDMA schedule')
-            if ProtocolType.Link16 in team_config.tdma:
-                raise ValueError('Link16 uses link16.resources instead of a generic TDMA schedule')
-            for protocol, schedule in team_config.tdma.items():
-                owners = {owner for owner in schedule.slots if owner is not None}
-                tx_owners = {
-                    radio.host_uid for radio in self.radio_transmitters
-                    if radio.host_uid in units
-                    and units[radio.host_uid].team == team
-                    and radio.protocol_type == protocol
-                }
-                if owners != tx_owners:
-                    raise ValueError(
-                        f"TDMA {team.name}/{protocol.name}: slot owners {sorted(owners)} "
-                        f"must match transmitter owners {sorted(tx_owners)}"
-                    )
-            link16_owners = {
-                radio.host_uid for radio in self.radio_transmitters
-                if radio.host_uid in units
-                and units[radio.host_uid].team == team
-                and radio.protocol_type == ProtocolType.Link16
-            }
-            plan = team_config.link16
-            if plan is None:
-                if link16_owners:
-                    raise ValueError(f'Link16 team {team.name} requires a network plan')
-                continue
-            planned_owners = {resource.tx_uid for resource in plan.resources}
-            if planned_owners != link16_owners:
-                raise ValueError(
-                    f'Link16 {team.name}: resource owners {sorted(planned_owners)} '
-                    f'must match transmitter owners {sorted(link16_owners)}'
-                )
         if bound_txids != olsrv2_txids or bound_rxids != olsrv2_rxids:
             raise ValueError('OLSRv2 configuration must cover every OLSRv2 transmitter and receiver')
         return self

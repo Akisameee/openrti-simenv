@@ -17,12 +17,11 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True, slots=True)
 class ScheduledFrame:
-    """已编码帧；start_time 与 slot_end_time 使用 RTI 时间。"""
+    """已编码帧，start_time 使用 RTI 时间。"""
 
     start_time: float
     txid: int
     payload: bytes
-    slot_end_time: float | None = None
     duration: float | None = None
 
 
@@ -93,24 +92,20 @@ class ProtocolComponent(ABC):
         message: Message,
         txid: int,
         start_time: float,
-        slot_end_time: float | None = None,
     ) -> None:
         self.validate_send(message, txid)
         payload = self.encode(message)
         if payload is None:
             return
-        self._schedule_bytes(payload, txid, start_time, slot_end_time)
+        self._schedule_bytes(payload, txid, start_time)
 
-    def _schedule_bytes(
-        self, payload: bytes, txid: int, start_time: float, slot_end_time: float | None = None,
-    ) -> None:
+    def _schedule_bytes(self, payload: bytes, txid: int, start_time: float) -> None:
         if txid not in self.txids:
             raise ValueError(f'transmitter {txid} is not assigned to {self.protocol_type.name}')
         self.manager.schedule_frame(ScheduledFrame(
             start_time=start_time,
             txid=txid,
             payload=payload,
-            slot_end_time=slot_end_time,
         ))
 
     @abstractmethod

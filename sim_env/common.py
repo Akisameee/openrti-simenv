@@ -123,7 +123,6 @@ class ProtocolType(NamedEnumMixin, HLAIntEnumDataType):
     Base = 0
     Unknown = 1
     Link11 = 2
-    Link16 = 3
     Converter = 4
     OLSRv2 = 5
 
