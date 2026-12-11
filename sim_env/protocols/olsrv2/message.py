@@ -1,4 +1,5 @@
 """RFC 5444 packet and OLSRv2 control message formats."""
+from bisect import bisect_left
 from enum import IntEnum, IntFlag
 from ipaddress import IPv4Address
 from struct import pack
@@ -7,10 +8,12 @@ from scapy.fields import (
     BitField,
     ByteField,
     ConditionalField,
+    Field,
     FieldLenField,
     FieldListField,
     MultipleTypeField,
     PacketField,
+    PacketLenField,
     PacketListField,
     ShortField,
     StrLenField,
@@ -18,6 +21,46 @@ from scapy.fields import (
 from scapy.layers.inet import IP, UDP
 from scapy.layers.l2 import Ether
 from scapy.packet import Packet, Raw, bind_layers
+
+
+class TimeCodeField(Field[float, int]):
+    """One RFC 5497 time code using the OLSRv2 scale of 1/1024 s."""
+
+    _seconds_by_code = tuple(
+        (1 + mantissa / 8) * (1 << exponent) / 1024
+        for exponent in range(32)
+        for mantissa in range(8)
+    )
+
+    def __init__(self, name: str, default: float | None) -> None:
+        super().__init__(name, default, '!B')
+
+    @classmethod
+    def encode(cls, seconds: int | float) -> int:
+        """Return the smallest time code representing at least this duration."""
+        if type(seconds) not in (int, float):
+            raise TypeError('time value must be an int or float in seconds')
+        if not 0 <= seconds <= cls._seconds_by_code[-1]:
+            raise ValueError('time value outside RFC 5497 range')
+        return bisect_left(cls._seconds_by_code, seconds)
+
+    @classmethod
+    def decode(cls, code: int) -> float:
+        if not isinstance(code, int) or not 0 <= code <= 255:
+            raise ValueError('time code must fit in one byte')
+        return cls._seconds_by_code[code]
+
+    @classmethod
+    def is_representable(cls, seconds: int | float) -> bool:
+        return type(seconds) in (int, float) and seconds in cls._seconds_by_code
+
+    def i2m(self, pkt: Packet | None, value: int | float | None) -> int:
+        if value is None:
+            raise TypeError('time value in seconds is required')
+        return self.encode(value)
+
+    def m2i(self, pkt: Packet | None, value: int) -> float:
+        return self.decode(value)
 
 
 class MessageTLV(IntEnum):
@@ -101,8 +144,16 @@ class _CheckedBytesField(StrLenField):
         return super().getfield(pkt, data)
 
 
-class TLV(Packet):
-    """RFC 5444 TLV. The flags select the optional fields and length width."""
+class _CheckedPacketLenField(PacketLenField):
+    def getfield(self, pkt: Packet, data: bytes) -> tuple[bytes, Packet | None]:
+        if self.length_from(pkt) > len(data):
+            raise ValueError(f'truncated {self.name} TLV')
+        return super().getfield(pkt, data)
+
+
+class TLVHeader(Packet):
+    """Shared RFC 5444 TLV header."""
+
     fields_desc = [
         ByteField('type', 0),
         ByteField('flags', 0),
@@ -112,28 +163,103 @@ class TLV(Packet):
         ConditionalField(
             MultipleTypeField(
                 [
-                    (
-                        FieldLenField('length', None, length_of='value', fmt='!H'),
-                        lambda p: p.flags & 0x08
-                    ),
+                    (FieldLenField('length', None, length_of='value', fmt='!H'), lambda p: p.flags & 0x08),
                 ],
                 FieldLenField('length', None, length_of='value', fmt='!B'),
             ),
             lambda p: p.flags & 0x10,
         ),
-        ConditionalField(
-            _CheckedBytesField('value', b'', length_from=lambda p: p.length),
-            lambda p: p.flags & 0x10,
-        ),
     ]
+
+    def _has_single_value(self, size: int, extensions: tuple[int, ...] | None = (0,)) -> bool:
+        return (
+            bool(self.flags & 0x10)
+            and not self.flags & 0x04
+            and self.length in (None, size)
+            and (extensions is None or (self.type_ext or 0) in extensions)
+        )
 
     def extract_padding(self, data: bytes) -> tuple[bytes, bytes]:
         return b'', data
 
 
+class TLV(TLVHeader):
+    fields_desc = [
+        TLVHeader,
+        ConditionalField(_CheckedBytesField('value', b'', length_from=lambda p: p.length), lambda p: p.flags & 0x10),
+    ]
+
+
+class MessageTLVPacket(TLV):
+    fields_desc = [
+        TLVHeader,
+        ConditionalField(
+            MultipleTypeField(
+                [
+                    (
+                        TimeCodeField('value', None),
+                        lambda p: p.type in (MessageTLV.INTERVAL_TIME, MessageTLV.VALIDITY_TIME) and p._has_single_value(1),
+                    ),
+                    (
+                        _CheckedPacketLenField('value', MPRWillingValue(), MPRWillingValue, length_from=lambda p: p.length),
+                        lambda p: p.type == OLSRMessageTLV.MPR_WILLING and p._has_single_value(1),
+                    ),
+                    (
+                        ShortField('value', 0),
+                        lambda p: p.type == OLSRMessageTLV.CONTENT_SEQUENCE and p._has_single_value(2, (0, 1)),
+                    ),
+                ],
+                _CheckedBytesField('value', b'', length_from=lambda p: p.length),
+            ),
+            lambda p: p.flags & 0x10,
+        ),
+    ]
+
+
+class AddressTLVPacket(TLV):
+    fields_desc = [
+        TLVHeader,
+        ConditionalField(
+            MultipleTypeField(
+                [
+                    (
+                        ByteField('value', 0),
+                        lambda p: (
+                            p.type in (
+                                AddressTLV.LOCAL_IF, AddressTLV.LINK_STATUS,
+                                AddressTLV.OTHER_NEIGHB, OLSRAddressTLV.GATEWAY,
+                            )
+                            and p._has_single_value(1)
+                        ),
+                    ),
+                    (
+                        _CheckedPacketLenField('value', LinkMetricValue(), LinkMetricValue, length_from=lambda p: p.length),
+                        lambda p: p.type == OLSRAddressTLV.LINK_METRIC and p._has_single_value(2, None),
+                    ),
+                    (
+                        _CheckedPacketLenField('value', MPRValue(), MPRValue, length_from=lambda p: p.length),
+                        lambda p: p.type == OLSRAddressTLV.MPR and p._has_single_value(1),
+                    ),
+                    (
+                        _CheckedPacketLenField(
+                            'value', NeighborAddressTypeValue(), NeighborAddressTypeValue, length_from=lambda p: p.length,
+                        ),
+                        lambda p: p.type == OLSRAddressTLV.NEIGHBOR_ADDRESS_TYPE and p._has_single_value(1),
+                    ),
+                ],
+                _CheckedBytesField('value', b'', length_from=lambda p: p.length),
+            ),
+            lambda p: p.flags & 0x10,
+        ),
+    ]
+
+
+_TLV_BLOCK_LENGTH = FieldLenField('length', None, length_of='tlvs', fmt='!H')
+
+
 class TLVBlock(Packet):
     fields_desc = [
-        FieldLenField('length', None, length_of='tlvs', fmt='!H'),
+        _TLV_BLOCK_LENGTH,
         PacketListField('tlvs', [], TLV, length_from=lambda p: p.length, max_count=0xffff // 2),
     ]
 
@@ -144,6 +270,20 @@ class TLVBlock(Packet):
 
     def extract_padding(self, data: bytes) -> tuple[bytes, bytes]:
         return b'', data
+
+
+class MessageTLVBlock(TLVBlock):
+    fields_desc = [
+        _TLV_BLOCK_LENGTH,
+        PacketListField('tlvs', [], MessageTLVPacket, length_from=lambda p: p.length, max_count=0xffff // 2),
+    ]
+
+
+class AddressTLVBlock(TLVBlock):
+    fields_desc = [
+        _TLV_BLOCK_LENGTH,
+        PacketListField('tlvs', [], AddressTLVPacket, length_from=lambda p: p.length, max_count=0xffff // 2),
+    ]
 
 
 class AddressBlock(Packet):
@@ -168,7 +308,7 @@ class AddressBlock(Packet):
             ByteField('prefix', 0),
             count_from=lambda p: 1 if p.flags & 0x10 else p.num_addr if p.flags & 0x08 else 0,
         ),
-        PacketField('tlv_block', TLVBlock(), TLVBlock),
+        PacketField('tlv_block', AddressTLVBlock(), AddressTLVBlock),
     ]
 
     @property
@@ -220,7 +360,7 @@ class ManetMessage(Packet):
         ConditionalField(ByteField('hop_limit', 0), lambda p: p.flags & 0x04),
         ConditionalField(ByteField('hop_count', 0), lambda p: p.flags & 0x02),
         ConditionalField(ShortField('seq_num', 0), lambda p: p.flags & 0x01),
-        PacketField('tlv_block', TLVBlock(), TLVBlock),
+        PacketField('tlv_block', MessageTLVBlock(), MessageTLVBlock),
         PacketListField('address_blocks', [], AddressBlock, max_count=0xffff // 4),
     ]
 

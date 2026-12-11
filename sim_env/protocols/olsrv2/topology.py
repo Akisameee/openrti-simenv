@@ -36,10 +36,9 @@ from .message import (
     MetricKind,
     TCAddress,
     TCMessage,
+    TimeCodeField,
     decode_metric,
-    decode_time,
     encode_metric,
-    encode_time,
 )
 
 
@@ -87,7 +86,7 @@ class TCParameters:
             raise ValueError('A_HOLD_TIME must be finite and nonnegative')
         if not isinstance(self.hop_limit, int) or not 1 <= self.hop_limit <= 255:
             raise ValueError('TC hop limit must be in 1..255')
-        if any(decode_time(encode_time(t)) != t for t in (self.interval, self.hold_time)):
+        if not all(TimeCodeField.is_representable(t) for t in (self.interval, self.hold_time)):
             raise ValueError('advertised TC times must be representable')
 
 

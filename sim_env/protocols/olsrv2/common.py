@@ -3,7 +3,7 @@ from dataclasses import dataclass, fields
 from ipaddress import IPv4Address, IPv6Address, IPv4Network, IPv6Network, collapse_addresses
 from math import isfinite
 
-from .message import LinkStatus, decode_time, encode_time, is_routable
+from .message import LinkStatus, TimeCodeField, is_routable
 
 
 type NetworkAddress = IPv4Network | IPv6Network
@@ -31,7 +31,7 @@ class InterfaceParameters:
         if self.hello_min_interval > self.hello_interval:
             raise ValueError('HELLO_MIN_INTERVAL exceeds HELLO_INTERVAL')
         for value in (self.hello_interval, self.h_hold_time):
-            if decode_time(encode_time(value)) != value:
+            if not TimeCodeField.is_representable(value):
                 raise ValueError('advertised NHDP times must be representable under RFC 5497')
 
 

@@ -5,8 +5,8 @@ from unittest.mock import patch
 from scapy.packet import Packet
 
 from sim_env.protocols.olsrv2.message import (
-    AddressBlock, ManetMessage, ManetPacket, TLV, TLVBlock,
-    decode_time, encode_time, decode_time_value,
+    AddressBlock, ManetMessage, ManetPacket, TLV, TLVBlock, TimeCodeField,
+    decode_time_value,
 )
 
 
@@ -225,13 +225,15 @@ class WireTests(unittest.TestCase):
 
 class TimeTests(unittest.TestCase):
     def test_rfc5497_mantissa_exponent_and_round_up(self):
-        self.assertEqual(decode_time(0), 1 / 1024)
-        self.assertEqual(decode_time(8), 2 / 1024)
-        self.assertEqual(decode_time(80), 1)
-        self.assertEqual(encode_time(1), 80)
-        self.assertEqual(encode_time(1.01), 81)
+        self.assertEqual(TimeCodeField.decode(0), 1 / 1024)
+        self.assertEqual(TimeCodeField.decode(8), 2 / 1024)
+        self.assertEqual(TimeCodeField.decode(80), 1)
+        self.assertEqual(TimeCodeField.encode(1), 80)
+        self.assertEqual(TimeCodeField.encode(1.01), 81)
+        self.assertTrue(TimeCodeField.is_representable(6.0))
+        self.assertFalse(TimeCodeField.is_representable(6.1))
         for code in range(256):
-            self.assertEqual(encode_time(decode_time(code)), code)
+            self.assertEqual(TimeCodeField.encode(TimeCodeField.decode(code)), code)
 
     def test_hop_dependent_time_and_bad_values(self):
         value = bytes([80, 2, 88, 4, 96])
@@ -241,6 +243,6 @@ class TimeTests(unittest.TestCase):
         for bad in (b'', b'\x01\x02', bytes([80, 255, 96]), bytes([80, 3, 88, 2, 96])):
             with self.assertRaises(ValueError):
                 decode_time_value(bad)
-        for bad in (-1, float('nan'), float('inf'), decode_time(255) * 2):
+        for bad in (-1, float('nan'), float('inf'), TimeCodeField.decode(255) * 2):
             with self.assertRaises(ValueError):
-                encode_time(bad)
+                TimeCodeField.encode(bad)

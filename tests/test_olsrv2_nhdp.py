@@ -2,7 +2,7 @@ import unittest
 from ipaddress import ip_network
 
 from sim_env.protocols.olsrv2.common import InterfaceParameters, LinkStatus
-from sim_env.protocols.olsrv2.message import AddressBlock, HelloMessage, ManetMessage, ManetPacket, TLV, TLVBlock, encode_time
+from sim_env.protocols.olsrv2.message import AddressBlock, HelloMessage, ManetMessage, ManetPacket, TLV, TLVBlock, TimeCodeField
 from sim_env.protocols.olsrv2.topology import Topology
 
 
@@ -35,7 +35,7 @@ def hello(local=('10.0.0.2',), *, other=(), links=(), neighbors=(), validity=6):
     size = blocks[0].address_size if blocks else 4
     return ManetMessage(
         address_length=size - 1, originator=originator,
-        tlv_block=TLVBlock(tlvs=[TLV(type=1, value=bytes([encode_time(validity)])),
+        tlv_block=TLVBlock(tlvs=[TLV(type=1, value=bytes([TimeCodeField.encode(validity)])),
                                  TLV(type=7, value=b'\x77')]),
         address_blocks=blocks,
     )
