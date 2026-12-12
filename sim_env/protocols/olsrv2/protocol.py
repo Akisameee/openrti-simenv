@@ -182,9 +182,7 @@ class OLSRv2Protocol(ProtocolComponent):
             now=now,
         )
         if result.interfaces:
-            forwarded = message.copy()
-            for field, value in result.forward_fields:
-                forwarded.setfieldval(field, value)
+            forwarded = message.forwarded()
             for name in result.interfaces:
                 forwards.setdefault(name, []).append(forwarded)
 
@@ -344,11 +342,13 @@ class OLSRv2Protocol(ProtocolComponent):
         earliest = max(target_time, self.manager.time + self.manager.lookahead)
         start = max(earliest, self._tx_available.get(txid, -inf))
         latest = earliest + self.config.max_send_delay
-        originator = self.topology.originator.packed
         for frame, payload in zip(frames, payloads):
             contained = frame[ManetPacket].messages
-            has_hello = any(message.message_type == 0 for message in contained)
-            own_tc = any(message.message_type == 1 and message.originator == originator for message in contained)
+            has_hello = any(isinstance(message, HelloMessage) for message in contained)
+            own_tc = any(
+                isinstance(message, TCMessage) and message.originator == self.topology.originator
+                for message in contained
+            )
             if has_hello:
                 start = max(start, self._last_hello_tx[name] + self.config.hello_parameters.hello_min_interval)
             if own_tc:

@@ -4,13 +4,14 @@
 
 ## 结构与接口
 
-- `message.py` 定义 `ControlFrame`、Packet、Message、HELLO、TC、地址块、TLV 和各字段的取值规则。`ControlFrame.from_packet()` 把 `ManetPacket` 叠到 Ethernet/IPv4/UDP 下。
+- `message/` 统一导出 Scapy 报文和地址条目。`tlv.py` 解释 TLV，`address.py` 处理地址压缩、前缀和索引，`packet.py` 定义通用消息头、MANET 包和控制帧。
+- `message/hello.py` 和 `message/tc.py` 分别定义 HELLO 和 TC 的报文语义。`HelloMessage.from_entries()` 接收按网络地址组织的 `HelloAddress` 映射，`TCMessage.from_entries()` 接收一组 `TCAddress`。两者均可通过 `read_addresses(metric_type)` 读取指定度量类型的条目。
 - `common.py` 提供共享类型、邻域和远端拓扑记录，以及 TC 接收动作。
 - `topology.py` 持有本机接口、邻域、MPR、TC 通告和有向图，决定通告内容，处理收到的控制报文和状态过期。
 - `router.py` 从 Topology 读取图和可达前缀，计算并缓存路由表，按目的 IP 查询下一跳。
 - `config.py`：本机地址、接口到 TX/RX 的绑定及控制面参数；配置不提供邻居或路由。
 - `codec.py` 的 `OLSRv2Codec` 提供 `encode_frame()`、`decode_frame()`、`encode_message()`、`decode_message()`，并负责帧完整性校验和缓存。
-- `component.py` 在 Topology 和 Codec 之间传递 `HelloMessage`、`TCMessage`，并负责 MTU 分帧、控制通道验收、发送调度和本机发射预约。
+- `protocol.py` 在 Topology 和 Codec 之间传递 `HelloMessage`、`TCMessage`，并负责 MTU 分帧、控制通道验收、发送调度和本机发射预约。
 
 ```python
 from sim_env.protocols.olsrv2 import HelloMessage, Topology
@@ -21,7 +22,7 @@ a.add_interface('radio', ['10.0.0.1'], now=0)
 b.add_interface('radio', ['10.0.0.2'], now=0)
 
 hello = a.prepare_hello('radio', now=0)
-received = HelloMessage(bytes(hello), address_family=b.address_family, metric_type=b.metric_type)
+received = HelloMessage(bytes(hello))
 b.receive_hello(received, interface_id='radio', source_address='10.0.0.1', now=0)
 
 links = b.links('radio')
@@ -33,9 +34,9 @@ if deadline is not None:
 
 `now` 是调用方提供的单调秒数；各节点的时钟起点无需相同。处理接收消息和生成 HELLO 前会推进有效状态。非法 HELLO 返回 `False`，不会更新信息库，甚至不会推进过期处理；传入不存在的接口或倒退的时间属于调用方错误，会抛出异常。
 
-`decode_frame()` 接收整帧字节，返回 `ControlFrame`。调用方可以直接读取 `frame.ip`、`frame.udp`、`frame.manet` 和 `frame.messages`。`validate_frame()` 用该帧的原始字节校验长度和校验和，Component 再校验控制通道和接收接口 MTU。
+`decode_frame()` 按整帧字节缓存 `ControlFrame`。通过 `frame[ManetPacket].messages` 读取消息，`ManetMessage` 根据消息类型分派到 `HelloMessage` 或 `TCMessage`，未知类型保留为通用消息。`validate_frame()` 校验原始帧的长度和校验和，协议组件再检查控制通道和接收接口 MTU。
 
-`ManetPacket.from_bytes()` 对损坏的 Packet 头或无法确定边界的 Message 抛出 `ValueError`。若 Message 边界有效而结构非法，仅丢弃该条 Message。`decode_frame()` 用 UDP 载荷字节查缓存，未命中时按接收配置解出 `HelloMessage` 和 `TCMessage`。通用 `ManetMessage` 用于保留未知类型及结构有效但协议内容有误的消息，Component 据此分派和计数。
+`originator` 支持直接读写 IPv4 或 IPv6 地址对象。构造消息时根据可选头字段推导 `flags`，根据 `originator` 推导地址长度。接收节点在更新状态前检查地址族和报文内容。共享帧中不保存接收节点的度量配置。
 
 `source_address` 必须来自实际接收的 IP 数据报，接口 ID 来自本机接收上下文。HELLO 中没有 THIS_IF 时，按规范使用源 IP；不使用 Unit UID 或全局位置补全邻居身份。
 
@@ -51,7 +52,7 @@ node.add_interface('radio', ['10.0.0.1'], now=0)
 hello = node.prepare_hello('radio', now=0)
 
 # 实际接收时使用对端 HELLO、IP 源地址和本机接收接口：
-# received = HelloMessage(data, address_family=node.address_family, metric_type=node.metric_type)
+# received = HelloMessage(data)
 # node.receive_hello(received, interface_id='radio',
 #                    source_address='10.0.0.2', incoming_metric=3, now=1)
 
@@ -77,24 +78,21 @@ RFC 7181 §18.5 的二跳公式使用了 `N2_out_metric`；这里明确使用 `N
 
 ```python
 from sim_env.protocols.olsrv2 import OLSRv2Router, TCMessage, Topology
-from sim_env.protocols.olsrv2.codec import OLSRv2Codec
 
 node = Topology(originator='10.0.0.1')
 node.add_interface('radio', ['10.0.0.1'], now=0)
-codec = OLSRv2Codec()
 
 # 由调用方安排发送。没有通告需求或未到最小间隔时返回 None。
 tc = node.prepare_tc(now=0)
 if tc is not None:
-    tc.validate()
     node.record_tc_generated(tc, now=0)
 
 # 收到 TC 时：
-# received = TCMessage(data, address_family=node.address_family, metric_type=node.metric_type)
+# received = TCMessage(data)
 # result = node.receive_tc(received, interface_id='radio',
 #                          source_address='10.0.0.2', now=1)
 # if result.interfaces:
-#     forwarded = codec.update_message(received, **dict(result.forward_fields))
+#     forwarded = received.forwarded()
 #     for interface_id in result.interfaces:
 #         ...  # 在该接口发送 forwarded，使用本机接口的 IP 源地址
 
@@ -103,9 +101,9 @@ route = router.lookup_route('10.0.0.9')
 deadline = node.next_expiry
 ```
 
-本机默认只通告选择本机为 routing MPR 的对称邻居；额外拓扑冗余策略尚未加入。发送完整 TC，接收完整和不完整 TC。内容改变时更新 ANSN，每条生成的 TC 独立递增消息序号；内容未变化的周期消息只刷新远端有效期。最后一条非空通告之后，在 `advertisement_hold_time` 内继续允许空 TC，用新 ANSN 加快撤销旧拓扑。运行组件负责周期、触发事件和抖动的调度。`prepare_tc()` 检查最小发送间隔，报文通过校验后由 `record_tc_generated()` 更新消息序号和时间。
+本机默认只通告选择本机为 routing MPR 的对称邻居；额外拓扑冗余策略尚未加入。发送完整 TC，接收完整和不完整 TC。内容改变时更新 ANSN，每条生成的 TC 独立递增消息序号；内容未变化的周期消息只刷新远端有效期。最后一条非空通告之后，在 `advertisement_hold_time` 内继续允许空 TC，用新 ANSN 加快撤销旧拓扑。运行组件负责周期、触发事件和抖动的调度。`prepare_tc()` 检查最小发送间隔，`record_tc_generated()` 记录本次生成时间并推进消息序号。
 
-`receive_tc()` 返回 `TCReception`。`accepted` 表示通过校验并来自当前接口的对称邻居，`processed` 表示此次未命中处理重复缓存。收到旧 ANSN 时，仍需独立判断是否转发。`interfaces` 给出转发接口，包含接收接口在内的所有 OLSRv2 接口。Topology 在返回转发决定时记入 Forwarded Set，并用 `forward_fields` 返回新的跳数字段值。Codec 把这些值写入报文副本，保留其余字段和未知 TLV。调用方负责安排发送。
+`receive_tc()` 返回 `TCReception`。`accepted` 表示通过校验并来自当前接口的对称邻居，`processed` 表示此次未命中处理重复缓存。收到旧 ANSN 时，仍需独立判断是否转发。`interfaces` 给出转发接口，包含接收接口在内的所有 OLSRv2 接口。Topology 在返回转发决定时记入 Forwarded Set。调用方通过 `received.forwarded()` 生成更新跳数字段的副本，并在指定接口安排发送。
 
 重复状态按 RFC 7181 §14 分为节点级 Processed/Forwarded Set 和逐接口 Received Set。非 selector 的副本可被处理而不转发；随后同接口的重复副本不再转发，但另一个接口的首次副本仍可满足转发条件。非法 TC 在过期处理和信息修改之前丢弃。
 
@@ -125,8 +123,8 @@ deadline = node.next_expiry
 - 链路质量固定为 1，初始 pending 为 false（RFC 6130 §14.1）。没有额外 SINR 筛选，也没有全节点 ACTIVE 状态。
 - 不允许不同 MANET 接口共享地址。RFC 6130 §6 允许在特定无线隔离条件下共享，本模块尚无表达或验证该条件的接口。
 - HELLO 生成器通告全部本地及邻居信息，每个地址块最多 255 项。接收端接受部分邻居通告；发送支持多个消息按 MTU 分包，不支持将单条超长 HELLO/TC 拆成分批通告。超长消息记录 ERROR 并丢弃，不静默截断。
-- HELLO 和 TC 继承 RFC 5444 的 `tlv_block`、`address_blocks` 字段，由 Scapy 按字段读写。`validity`、`ansn` 等属性解释对应的 TLV，供 Topology 使用。共享 LRU 同时保留报文和由字段计算的属性值。
-- `encode_frame()` 和 `encode_message()` 清零 MANET 保留位后序列化。`update_message()` 在报文副本上修改定长头字段，保持正文的 TLV 顺序、地址块压缩形式和未知内容。
+- HELLO 和 TC 继承 RFC 5444 的 `tlv_block`、`address_blocks` 字段，由 Scapy 按字段读写。`validity`、`ansn` 等属性解释对应的 TLV，供 Topology 使用。属性从当前报文字段读取。
+- `TCMessage.forwarded()` 在报文副本上修改定长头字段，保持正文的 TLV 顺序、地址块压缩形式和未知内容。
 - RFC 5444 §5.4.1 对多值 TLV 索引的文字与附录 C/D 示例存在矛盾。本实现接受附录示例和勘误 3497 中省略索引、作用于整个地址块的多值 TLV，并检查值是否能按地址数均分；生成器使用显式索引。
 
 ## 验证

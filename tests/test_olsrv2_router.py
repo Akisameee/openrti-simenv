@@ -5,20 +5,15 @@ from ipaddress import ip_address, ip_network
 
 import networkx as nx
 
-from sim_env.protocols.olsrv2.codec import OLSRv2Codec
 from sim_env.protocols.olsrv2.message import HelloMessage, ManetMessage, ManetPacket, TCAddress, TCMessage, TLV
 from sim_env.protocols.olsrv2.router import OLSRv2Router
 from sim_env.protocols.olsrv2.common import TCReception
 from sim_env.protocols.olsrv2.topology import Topology
 
 
-codec = OLSRv2Codec()
-
-
 def receive_hello(topology, message, **context):
     try:
-        hello = HelloMessage(bytes(message), address_family=topology.address_family,
-                                 metric_type=topology.metric_type)
+        hello = HelloMessage(bytes(message))
     except ValueError:
         return False
     return topology.receive_hello(hello, **context)
@@ -26,8 +21,7 @@ def receive_hello(topology, message, **context):
 
 def receive_tc(topology, message, **context):
     try:
-        tc = TCMessage(bytes(message), address_family=topology.address_family,
-                           metric_type=topology.metric_type)
+        tc = TCMessage(bytes(message))
     except ValueError:
         return TCReception()
     return topology.receive_tc(tc, **context)
@@ -40,7 +34,7 @@ def topology(last, **kwargs):
 
 
 def wire(message):
-    return ManetPacket.from_bytes(bytes(ManetPacket(messages=[message]).for_transmission())).messages[0]
+    return ManetPacket(bytes(ManetPacket(messages=[message]))).messages[0]
 
 
 def connect(a, b, now=0, interface='radio'):
@@ -62,8 +56,14 @@ def build_tc(topology, *, now):
 def remote_tc(originator='10.0.0.8', seq_num=1, ansn=1, hop_limit=255, addresses=None):
     if addresses is None:
         addresses = [TCAddress(ip_network('10.0.0.9'), roles=3, metric=2)]
-    return TCMessage(originator=ip_address(originator), seq_num=seq_num, ansn=ansn,
-                    addresses=tuple(addresses), hop_limit=hop_limit)
+    return TCMessage.from_entries(
+        originator=ip_address(originator),
+        seq_num=seq_num,
+        ansn=ansn,
+        validity=15,
+        entries=addresses,
+        hop_limit=hop_limit,
+    )
 
 
 class RouterTests(unittest.TestCase):
@@ -110,13 +110,13 @@ class RouterTests(unittest.TestCase):
         message.size = None
         message.tlv_block.length = None
         message.tlv_block.tlvs.append(TLV(type=249, value=b'opaque'))
-        message = TCMessage(bytes(wire(message)))
+        message = wire(message)
+        self.assertIsInstance(message, TCMessage)
         before = bytes(message)
         result = receive_tc(b, message, interface_id='radio', source_address=a.originator, now=0)
         self.assertTrue(result.processed)
         self.assertEqual(result.interfaces, ('radio',))
-        self.assertEqual(dict(result.forward_fields), {'hop_limit': 254, 'hop_count': 1})
-        forward = codec.update_message(message, **dict(result.forward_fields))
+        forward = message.forwarded()
         self.assertEqual((forward.hop_limit, forward.hop_count), (254, 1))
         self.assertEqual(bytes(message), before)
         wire_copy = ManetMessage(bytes(forward))
@@ -124,7 +124,6 @@ class RouterTests(unittest.TestCase):
         duplicate = receive_tc(b, wire(message), interface_id='radio', source_address=a.originator, now=1)
         self.assertFalse(duplicate.processed)
         self.assertFalse(duplicate.interfaces)
-        self.assertFalse(duplicate.forward_fields)
 
     def test_processing_and_forwarding_decisions_are_independent(self):
         a, b, c = topology(1), topology(2, will_flooding=15), topology(3)
@@ -200,7 +199,7 @@ class RouterTests(unittest.TestCase):
         self.assertIsNotNone(tc)
         forwarded = receive_tc(b, wire(tc), interface_id='radio', source_address=c.originator, now=0)
         self.assertTrue(forwarded.interfaces)
-        message = codec.update_message(tc, **dict(forwarded.forward_fields))
+        message = tc.forwarded()
         receive_tc(a, wire(message), interface_id='radio', source_address=b.originator, now=0)
         # B's TC supplies A's backbone connection to C.
         tc_b = build_tc(b, now=0)
@@ -216,8 +215,15 @@ class RouterTests(unittest.TestCase):
     def test_tc_and_duplicate_expiry_are_independent_of_neighbor_lifetime(self):
         a, b = topology(1), topology(2, will_flooding=15)
         connect(a, b)
-        message = TCMessage(originator=a.originator, seq_num=1, ansn=1, validity=2, interval=1,
-                           addresses=(TCAddress(ip_network('10.0.0.9'), roles=3, metric=2),))
+        message = TCMessage.from_entries(
+            originator=a.originator,
+            seq_num=1,
+            ansn=1,
+            hop_limit=255,
+            validity=2,
+            interval=1,
+            entries=(TCAddress(ip_network('10.0.0.9'), roles=3, metric=2),),
+        )
         receive_tc(b, wire(message), interface_id='radio', source_address=a.originator, now=0)
         router = OLSRv2Router(b)
         self.assertIsNotNone(router.lookup_route('10.0.0.9'))

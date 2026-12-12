@@ -1,9 +1,7 @@
-"""RFC 5444 packet and OLSRv2 control message formats."""
+"""RFC 5444 TLVs and OLSRv2 value fields."""
 from bisect import bisect_left
 from collections.abc import Iterator
 from enum import IntEnum, IntFlag
-from ipaddress import IPv4Address, IPv4Network, IPv6Network, ip_address, ip_network
-from struct import pack
 from typing import ClassVar
 
 from scapy.fields import (
@@ -12,17 +10,13 @@ from scapy.fields import (
     ConditionalField,
     Field,
     FieldLenField,
-    FieldListField,
     MultipleTypeField,
-    PacketField,
     PacketLenField,
     PacketListField,
     ShortField,
     StrLenField,
 )
-from scapy.layers.inet import IP, UDP
-from scapy.layers.l2 import Ether
-from scapy.packet import Packet, Raw, bind_layers
+from scapy.packet import Packet, Raw
 
 
 class TimeCodeField(Field[float, int]):
@@ -402,6 +396,52 @@ class MessageTLVBlock(TLVBlock):
         (OLSRMessageTLV.CONTENT_SEQUENCE, 1): ContentSequenceTLV,
     }
 
+    @classmethod
+    def from_times(
+        cls,
+        validity: float,
+        interval: float | None,
+        extra: TLV | None = None,
+    ) -> 'MessageTLVBlock':
+        tlvs: list[TLV] = [ValidityTimeTLV(value=validity)]
+        if interval is not None:
+            tlvs.append(IntervalTimeTLV(value=interval))
+        if extra is not None:
+            tlvs.append(extra)
+        return cls(tlvs=tlvs)
+
+    def times_at(
+        self,
+        hop_count: int | None,
+        *,
+        require_hop_count: bool,
+    ) -> tuple[float, float | None]:
+        # Validate both time TLVs even when the receiver only needs the validity.
+        times = {}
+        for tlv in self.iter_tlvs():
+            if isinstance(tlv, (ValidityTimeTLV, IntervalTimeTLV)):
+                if type(tlv) in times:
+                    raise ValueError('duplicate control message time TLV')
+                times[type(tlv)] = tlv.seconds_at(hop_count, require_hop_count=require_hop_count)
+        if ValidityTimeTLV not in times:
+            raise ValueError('missing validity time')
+        return times[ValidityTimeTLV], times.get(IntervalTimeTLV)
+
+    def get_unique[T: TLV](self, kind: type[T]) -> T | None:
+        found = None
+        for tlv in self.tlvs:
+            if isinstance(tlv, kind):
+                if found is not None:
+                    raise ValueError(f'duplicate {kind.__name__}')
+                found = tlv
+        return found
+
+    def iter_tlvs(self) -> Iterator[TLV]:
+        for tlv in self.tlvs:
+            if tlv.flags & 0x64 or tlv.flags & 0x18 == 0x08:
+                raise ValueError('invalid message TLV flags')
+            yield tlv
+
 
 class AddressTLVBlock(TLVBlock):
     tlv_types = {
@@ -413,190 +453,3 @@ class AddressTLVBlock(TLVBlock):
         (OLSRAddressTLV.NEIGHBOR_ADDRESS_TYPE, 0): NeighborAddressTypeTLV,
         (OLSRAddressTLV.GATEWAY, 0): GatewayTLV,
     }
-
-
-class AddressBlock(Packet):
-    """An address list with shared head, tail and address TLVs."""
-    fields_desc = [
-        ByteField('num_addr', 0),
-        ByteField('flags', 0),
-        ConditionalField(ByteField('head_length', 0), lambda p: p.flags & 0x80),
-        ConditionalField(
-            _CheckedBytesField('head', b'', length_from=lambda p: p.head_length),
-            lambda p: p.flags & 0x80,
-        ),
-        ConditionalField(ByteField('tail_length', 0), lambda p: p.flags & 0x60),
-        ConditionalField(
-            _CheckedBytesField('tail', b'', length_from=lambda p: p.tail_length),
-            lambda p: p.flags & 0x40,
-        ),
-        _CheckedBytesField('mids', b'', length_from=lambda p: p.num_addr * p.mid_size),
-        FieldListField(
-            'prefixes',
-            [],
-            ByteField('prefix', 0),
-            count_from=lambda p: 1 if p.flags & 0x10 else p.num_addr if p.flags & 0x08 else 0,
-        ),
-        PacketField('tlv_block', AddressTLVBlock(), AddressTLVBlock),
-    ]
-
-    @property
-    def address_size(self) -> int:
-        return self.parent.address_size if self.parent is not None else 4
-
-    @property
-    def mid_size(self) -> int:
-        return self.address_size - (self.head_length or 0) - (self.tail_length or 0)
-
-    @property
-    def addresses(self) -> tuple[bytes, ...]:
-        head = self.head or b''
-        tail = b'\0' * self.tail_length if self.flags & 0x20 else self.tail or b''
-        width = self.mid_size
-        return tuple(
-            head + self.mids[index * width:(index + 1) * width] + tail
-            for index in range(self.num_addr)
-        )
-
-    @property
-    def prefix_lengths(self) -> tuple[int, ...]:
-        if self.flags & 0x10:
-            return (self.prefixes[0],) * self.num_addr
-        if self.flags & 0x08:
-            return tuple(self.prefixes)
-        return (8 * self.address_size,) * self.num_addr
-
-    def iter_tlvs(self) -> Iterator[tuple[IPv4Network | IPv6Network, TLV, int | Packet | bytes]]:
-        """Yield each addressed network, its TLV and the value for that address."""
-        if self.flags & 0x60 == 0x60 or self.flags & 0x18 == 0x18:
-            raise ValueError('invalid address block flags')
-        addresses = [
-            ip_network((ip_address(raw), prefix), strict=False)
-            for raw, prefix in zip(self.addresses, self.prefix_lengths)
-        ]
-        for tlv in self.tlv_block.tlvs:
-            if tlv.flags & 0x60 == 0x60 or tlv.flags & 0x18 == 0x08:
-                raise ValueError('invalid address TLV flags')
-            start, stop = 0, len(addresses) - 1
-            if tlv.flags & 0x60:
-                start = tlv.index_start
-                stop = tlv.index_stop if tlv.flags & 0x20 else start
-            if not 0 <= start <= stop < len(addresses):
-                raise ValueError('TLV index outside address block')
-            selected = addresses[start:stop + 1]
-            value = tlv.value if tlv.flags & 0x10 else b''
-            if tlv.flags & 0x04:
-                if tlv.flags & 0x50 != 0x10 or len(value) % len(selected):
-                    raise ValueError('invalid multivalue address TLV')
-                width = len(value) // len(selected)
-                for offset, address in enumerate(selected):
-                    yield address, tlv, tlv._decode_value(value[offset * width:(offset + 1) * width])
-            else:
-                decoded = tlv._decode_value(value)
-                for address in selected:
-                    yield address, tlv, decoded
-
-    def post_dissect(self, data: bytes) -> bytes:
-        if not self.num_addr or not self.tlv_block.original:
-            raise ValueError('incomplete address block')
-        return data
-
-    def extract_padding(self, data: bytes) -> tuple[bytes, bytes]:
-        return b'', data
-
-
-class ManetMessage(Packet):
-    """Shared RFC 5444 header and body used by each message type."""
-    fields_desc = [
-        ByteField('message_type', 0),
-        BitField('flags', 0, 4),
-        BitField('address_length', 3, 4),
-        ShortField('size', None),
-        ConditionalField(
-            _CheckedBytesField('originator', b'', length_from=lambda p: p.address_size),
-            lambda p: p.flags & 0x08,
-        ),
-        ConditionalField(ByteField('hop_limit', 0), lambda p: p.flags & 0x04),
-        ConditionalField(ByteField('hop_count', 0), lambda p: p.flags & 0x02),
-        ConditionalField(ShortField('seq_num', 0), lambda p: p.flags & 0x01),
-        PacketField('tlv_block', MessageTLVBlock(), MessageTLVBlock),
-        PacketListField('address_blocks', [], AddressBlock, max_count=0xffff // 4),
-    ]
-
-    @classmethod
-    def dispatch_hook(cls, _pkt: bytes = b'', **kwargs) -> type['ManetMessage']:
-        return _MESSAGE_TYPES.get(_pkt[0], cls) if _pkt else cls
-
-    @property
-    def address_size(self) -> int:
-        return self.address_length + 1
-
-    def do_dissect(self, data: bytes) -> bytes:
-        # Keep the following messages outside the bounds of the nested fields.
-        size = int.from_bytes(data[2:4], 'big')
-        if not 6 <= size <= len(data):
-            raise ValueError('invalid MANET message size')
-        remainder = super().do_dissect(data[:size])
-        if (
-            remainder
-            or not self.tlv_block.original
-            or any(isinstance(block, Raw) for block in self.address_blocks)
-        ):
-            raise ValueError('invalid MANET message body')
-        return data[size:]
-
-    def extract_padding(self, data: bytes) -> tuple[bytes, bytes]:
-        return b'', data
-
-    def post_build(self, data: bytes, payload: bytes) -> bytes:
-        if self.size is None:
-            data = data[:2] + pack('!H', len(data)) + data[4:]
-        return data + payload
-
-
-class HelloMessage(ManetMessage):
-    name = 'NHDP HELLO'
-    message_type = 0
-
-
-class TCMessage(ManetMessage):
-    name = 'OLSRv2 TC'
-    message_type = 1
-
-
-_MESSAGE_TYPES = {0: HelloMessage, 1: TCMessage}
-
-
-class ManetPacket(Packet):
-    fields_desc = [
-        BitField('version', 0, 4),
-        BitField('flags', 0, 4),
-        ConditionalField(ShortField('seq_num', 0), lambda p: p.flags & 0x08),
-        ConditionalField(PacketField('tlv_block', TLVBlock(), TLVBlock), lambda p: p.flags & 0x04),
-        PacketListField('messages', [], ManetMessage, max_count=0xffff // 6),
-    ]
-
-
-class ControlFrame(Ether):
-    """Ethernet / IPv4 / UDP / ManetPacket."""
-
-    @classmethod
-    def from_packet(
-        cls,
-        packet: ManetPacket,
-        *,
-        source_mac: str,
-        source_ip: str | IPv4Address,
-        destination_mac: str,
-        destination_ip: IPv4Address,
-        control_port: int,
-    ) -> 'ControlFrame':
-        return (
-            cls(src=source_mac, dst=destination_mac, type=0x0800) /
-            IP(src=str(source_ip), dst=str(destination_ip), ttl=1, flags='DF') /
-            UDP(sport=control_port, dport=control_port) /
-            packet
-        )
-
-
-bind_layers(UDP, ManetPacket, dport=269)

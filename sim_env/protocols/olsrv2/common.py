@@ -1,13 +1,11 @@
 """Shared types and protocol records for NHDP and OLSRv2."""
 from dataclasses import dataclass, fields
-from ipaddress import IPv4Address, IPv6Address, IPv4Network, IPv6Network, collapse_addresses
+from ipaddress import collapse_addresses
 from math import isfinite
 
-from .message import LinkStatus, TimeCodeField
+from .message import IPAddress, LinkStatus, NetworkAddress, TimeCodeField
 
 
-type NetworkAddress = IPv4Network | IPv6Network
-type IPAddress = IPv4Address | IPv6Address
 type InterfaceId = str | int
 
 
@@ -107,7 +105,6 @@ class TCReception:
     accepted: bool = False
     processed: bool = False
     interfaces: tuple[InterfaceId, ...] = ()
-    forward_fields: tuple[tuple[str, int], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
