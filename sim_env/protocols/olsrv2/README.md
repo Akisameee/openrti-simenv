@@ -7,9 +7,12 @@
 - `message/` 统一导出 Scapy 报文和地址条目。`tlv.py` 解释 TLV，`address.py` 处理地址压缩、前缀和索引，`packet.py` 定义通用消息头、MANET 包和控制帧。
 - `message/hello.py` 和 `message/tc.py` 分别定义 HELLO 和 TC 的报文语义。`HelloMessage.from_entries()` 接收按网络地址组织的 `HelloAddress` 映射，`TCMessage.from_entries()` 接收一组 `TCAddress`。两者均可通过 `read_addresses(metric_type)` 读取指定度量类型的条目。
 - `common.py` 仅依赖 Python 标准库，提供地址类型、共享枚举、RFC 5497 时间编码和协议记录。配置中通告的时间必须能精确表示，单独编码时向上取到最近的可表示值。
-- `topology.py` 提供控制报文收发和本机配置入口，按时间顺序处理过期事件，维护 TC 通告和有向路由图。
-- `neighborhood.py` 中的 `Neighborhood` 管理接口、链路、邻居、二跳记录、地址索引及 MPR 选择结果。
-- `mpr.py` 根据链路和邻居构建两类候选图并计算 MPR。
+- `topology/` 只导出 `Topology`。外部通过它收发控制报文、管理本机配置和查询路由信息。
+  - `core.py` 协调邻域与远端 TC 更新，按时间顺序处理过期事件，维护本机 TC 通告和有向路由图。
+  - `neighborhood.py` 中的 `Neighborhood` 管理接口、链路、邻居、二跳记录、地址索引及 MPR 选择结果。
+  - `mpr.py` 根据链路和邻居构建两类候选图并计算 MPR。
+  - `tc.py` 中的 `DuplicateRecords` 管理三类去重窗口，`TCInformation` 按 originator 管理远端通告，直接更新同一张路由图的远端边。
+  - `expiry.py` 用 `HoldTimes` 维护固定保持时间的有序记录，用 `Deadlines` 按截止时刻索引链路和远端通告者。
 - `router.py` 从 Topology 读取图和可达前缀，计算并缓存路由表，按目的 IP 查询下一跳。
 - `config.py` 定义 `InterfaceParameters`、`TCParameters` 和队伍共享的 `OLSRv2Config`。控制组播 MAC 由配置中的组播 IP 派生。
 - `codec.py` 的 `encode_frames()` 按出接口 MTU 分组和编码消息，`decode_frame()` 负责整帧解码、完整性校验和缓存。
@@ -117,7 +120,9 @@ deadline = node.next_expiry
 
 重复状态按 RFC 7181 §14 分为节点级 Processed/Forwarded Set 和逐接口 Received Set。非 selector 的副本可被处理而不转发；随后同接口的重复副本不再转发，但另一个接口的首次副本仍可满足转发条件。非法 TC 在过期处理和信息修改之前丢弃。
 
-拓扑分别保存 Advertising Router、Router Topology、Routable Address Topology、Attached Network 信息。完整 TC 仅清理更旧 ANSN 的记录，同 ANSN 分批通告不互相撤销；缺少所选度量的通告撤销对应边。通告者记录过期会连带删除其全部拓扑。`next_expiry` 包含邻域、拓扑和重复缓存截止时间。
+拓扑分别保存 Advertising Router、Router Topology、Routable Address Topology、Attached Network 信息。完整 TC 仅清理更旧 ANSN 的记录，同 ANSN 分批通告不互相撤销；缺少所选度量的通告撤销对应边。通告者记录过期会连带删除其全部拓扑。`next_expiry` 汇总邻域、远端通告、去重窗口和本机空通告保持期的最近截止时间。
+
+同一去重表按写入顺序到期，重复副本不会续期。每条链路和每个远端通告者分别登记一项最近截止时间，部分通告未提及的记录保留各自原期限。续期时移除旧登记，最早时间失效后再从现存截止时刻中取最小值。跳时推进按先后处理到期的链路和通告者，去重记录可以批量清理。只有远端边、可达地址或附加网络的路由信息实际变化时，远端 TC 才使路由缓存失效。
 
 路由按 RFC 7181 §19 先计算有向骨干最短路径，再添加接口地址和附加网络作为终点；这些终点不变成中转节点。可选二跳路由最后补充，不能替换已有骨干或 TC 路由。下一跳使用实际邻居接口 IP，保留本机出接口及本机地址，不能把远端 originator 当成无线电标识。相同代价优先较少跳数，再按地址确定平局。仅路由输入改变时重新计算；单纯续期不重算最短路径。
 

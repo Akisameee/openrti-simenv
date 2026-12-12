@@ -1,14 +1,12 @@
 """One OLSRv2 node's HELLO, MPR, TC and topology state."""
 from dataclasses import replace
 from ipaddress import ip_address, ip_network
-from itertools import chain
 from math import inf, isfinite
-from types import MappingProxyType
 from typing import Iterable
 
 import networkx as nx
 
-from .common import (
+from ..common import (
     IPAddress,
     InterfaceId,
     LinkStatus,
@@ -18,19 +16,14 @@ from .common import (
     OLSRv2LinkTuple,
     OLSRv2NeighborTuple,
     OLSRv2TwoHopTuple,
-    AdvertisingRouter,
-    AttachedNetworkTuple,
     Route,
     TCReception,
-    TopologyTuple,
     _address_key,
-    _fully_owned,
     _overlaps,
     is_routable,
-    seq_newer,
 )
-from .config import InterfaceParameters, TCParameters
-from .message import (
+from ..config import InterfaceParameters, TCParameters
+from ..message import (
     HelloAddress,
     HelloMessage,
     LinkMetricValue,
@@ -38,6 +31,7 @@ from .message import (
     TCMessage,
 )
 from .neighborhood import LocalInterface, Neighborhood
+from .tc import DuplicateRecords, TCInformation
 
 
 def _willingness(value):
@@ -87,12 +81,8 @@ class Topology:
             raise ValueError('expected TCParameters')
         self.graph = nx.DiGraph()
         self.graph.add_node(self.originator)
-        self._advertising = {}
-        self._routable = {}
-        self._remote_attached = {}
-        self._received = {}
-        self._processed = {}
-        self._forwarded = {}
+        self._tc = TCInformation(self.graph)
+        self._duplicates = DuplicateRecords(self.tc_parameters)
         self._local_attached = {}
         self._advertised = ()
         self._ansn = 0
@@ -171,7 +161,7 @@ class Topology:
     def remove_interface(self, interface_id: InterfaceId, *, now: float):
         self.expire(now)
         self.neighborhood.remove_interface(interface_id, now)
-        self._received.pop(interface_id, None)
+        self._duplicates.remove_interface(interface_id)
         self._local_changed(now)
 
     def add_address(self, interface_id: InterfaceId, address, *, now: float):
@@ -378,43 +368,44 @@ class Topology:
 
     @property
     def next_expiry(self) -> float | None:
-        times = chain(
-            self.neighborhood.deadlines(),
-            self._processed.values(),
-            self._forwarded.values(),
-            *(values.values() for values in self._received.values()),
-            (self._next_tc_expiry(), self._last_nonempty_tc + self.tc_parameters.advertisement_hold_time),
-        )
-        return min((t for t in times if t is not None and t > self._now), default=None)
+        deadline = min(self.neighborhood.next_expiry, self._tc.next_expiry, self._duplicates.next_expiry)
+        hold = self._last_nonempty_tc + self.tc_parameters.advertisement_hold_time
+        if hold > self._now:
+            deadline = min(deadline, hold)
+        return None if deadline == inf else deadline
 
     def expire(self, now: float):
-        """Apply deadlines in chronological order, even if the caller jumps ahead."""
+        """Apply topology deadlines in order. Duplicate windows can drain in one batch."""
         self._check_time(now)
         if now == self._now:
             return
-        while (deadline := self.next_expiry) is not None and deadline <= now:
+        if self._duplicates.next_expiry <= now:
+            self._duplicates.expire(now)
+        while (deadline := min(self.neighborhood.next_expiry, self._tc.next_expiry)) <= now:
             self._now = deadline
-            changed = self.neighborhood.expire(deadline)
-            self._expire_tc(deadline)
-            for records in (self._processed, self._forwarded, *self._received.values()):
-                for key, end in tuple(records.items()):
-                    if end <= deadline:
-                        del records[key]
-            if changed:
-                self._neighborhood_changed(deadline)
-            else:
-                self._refresh_routing(deadline)
+            remote_changed = self._tc.next_expiry == deadline and self._tc.expire(deadline)
+            links_changed = ownership_changed = False
+            if self.neighborhood.next_expiry == deadline:
+                links_changed, ownership_changed = self.neighborhood.expire(deadline)
+                if not links_changed:
+                    self.neighborhood.refresh_hellos(deadline)
+            if links_changed:
+                self._neighborhood_changed(deadline, remote_changed=remote_changed)
+            elif ownership_changed:
+                self._refresh_routing(deadline, remote_changed=remote_changed)
+            elif remote_changed:
+                self._routing_revision += 1
         self._now = now
 
     def _local_changed(self, now):
-        self._purge_owned_tc(self.owned_addresses, local_attached=self._local_attached)
+        self._tc.purge_owned(self.owned_addresses, self._local_attached)
         self._neighborhood_changed(now)
 
-    def _neighborhood_changed(self, now):
+    def _neighborhood_changed(self, now, *, remote_changed=False):
         self.neighborhood.refresh_mprs(now)
         self.neighborhood.refresh_hellos(now)
         self._sync_advertised()
-        self._refresh_routing(now)
+        self._refresh_routing(now, remote_changed=remote_changed)
 
     # TC generation and reception
 
@@ -428,15 +419,15 @@ class Topology:
 
     @property
     def processed_messages(self):
-        return MappingProxyType(self._processed)
+        return self._duplicates.processed
 
     @property
     def forwarded_messages(self):
-        return MappingProxyType(self._forwarded)
+        return self._duplicates.forwarded
 
     @property
     def received_messages(self):
-        return MappingProxyType({key: MappingProxyType(value) for key, value in self._received.items()})
+        return self._duplicates.received
 
     @property
     def tc_required(self):
@@ -460,7 +451,7 @@ class Topology:
         if any(ip_network(n.originator) == address for n in self.neighborhood.neighbors if n.originator is not None):
             raise ValueError('attached network equals a neighbor originator')
         self._local_attached[address] = TCAddress(address, metric=cost, gateway_hops=hops)
-        self.neighborhood.purge_owned((), (address,))
+        self.neighborhood.purge_owned((), (address,), now=now)
         self._local_changed(now)
 
     def remove_attached_network(self, address, *, now):
@@ -516,8 +507,9 @@ class Topology:
             entries = received.read_addresses(self.metric_type)
         except ValueError:
             return TCReception()
+        owned = self._owned_addresses(now)
         if (
-            _overlaps(ip_network(originator), self._owned_addresses(now), self._local_attached)
+            _overlaps(ip_network(originator), owned, self._local_attached)
             or not isfinite(now + validity)
             or any(entry.roles & 2 and not is_routable(entry.address) for entry in entries)
         ):
@@ -527,24 +519,17 @@ class Topology:
         if not links:
             return TCReception()
         signature = (received.message_type, originator, received.seq_num)
-        processed = signature not in self._processed
-        if processed:
-            self._processed[signature] = now + self.tc_parameters.processed_hold_time
-            self._apply_tc(
-                originator, ansn, entries,
-                validity=validity, complete=complete,
-                now=now,
-                owned=self._owned_addresses(now),
-                local_attached=self._local_attached,
-            )
-            self._refresh_routing(now)
-        if received.can_forward:
-            seen = self._received.setdefault(interface_id, {})
-            if signature not in seen:
-                seen[signature] = now + self.tc_parameters.received_hold_time
-                if signature not in self._forwarded and any(l.flooding_mpr_selector for l in links):
-                    self._forwarded[signature] = now + self.tc_parameters.forwarded_hold_time
-                    return TCReception(True, processed, self.neighborhood.manet_interfaces)
+        processed = self._duplicates.process(signature, now)
+        if processed and self._tc.apply(
+            originator, ansn, entries,
+            expires=now + validity, complete=complete,
+            owned=owned, local_attached=self._local_attached,
+        ):
+            self._routing_revision += 1
+        if received.can_forward and self._duplicates.forward(
+            signature, interface_id, any(link.flooding_mpr_selector for link in links), now
+        ):
+            return TCReception(True, processed, self.neighborhood.manet_interfaces)
         return TCReception(True, processed)
 
     def _sync_advertised(self):
@@ -608,7 +593,7 @@ class Topology:
                     if item.out_metric is not None and is_routable(item.address):
                         yield neighbor.originator, item.address, item.out_metric
 
-    def _refresh_routing(self, now):
+    def _refresh_routing(self, now, *, remote_changed=False):
         owned = self._owned_addresses(now)
         local_inputs = (
             frozenset(
@@ -626,13 +611,11 @@ class Topology:
             owned,
             frozenset(self._local_attached),
         )
-        inputs = (local_inputs, self._tc_route_input)
-        if inputs == self._route_input:
-            return
-        if self._route_input is None or local_inputs != self._route_input[0]:
+        if local_inputs != self._route_input:
             self._sync_first_hops(now, owned)
-        self.graph.remove_nodes_from(set(nx.isolates(self.graph)) - {self.originator})
-        self._route_input = inputs
+            self._route_input = local_inputs
+        elif not remote_changed:
+            return
         self._routing_revision += 1
 
     def _sync_first_hops(self, now, owned):
@@ -664,13 +647,10 @@ class Topology:
             direct.extend(replace(first, destination=address) for address in neighbor.addresses)
 
         originator = self.originator
-        self.graph.remove_edges_from(
-            [
-                (originator, target)
-                for target in self.graph[originator]
-                if target not in first_hops
-            ]
-        )
+        for target in self.graph[originator].keys() - first_hops.keys():
+            self.graph.remove_edge(originator, target)
+            if not self.graph.degree[target]:
+                self.graph.remove_node(target)
         for target, route in first_hops.items():
             self.graph.add_edge(
                 originator,
@@ -686,137 +666,12 @@ class Topology:
 
     @property
     def advertising(self):
-        return tuple(self._advertising.values())
+        return self._tc.advertising
 
     @property
     def routable(self):
-        return tuple(self._routable.values())
+        return self._tc.routable
 
     @property
     def remote_attached(self):
-        return tuple(self._remote_attached.values())
-
-    def _remote_edges(self):
-        return (
-            (source, target, data)
-            for source, target, data in self.graph.edges(data=True)
-            if source != self._originator
-        )
-
-    @property
-    def _tc_route_input(self):
-        return (
-            frozenset((source, target, data['metric']) for source, target, data in self._remote_edges()),
-            frozenset((item.originator, item.destination, item.metric) for item in self._routable.values()),
-            frozenset(
-                (item.originator, item.destination, item.metric, item.hops)
-                for item in self._remote_attached.values()
-            ),
-        )
-
-    def _next_tc_expiry(self):
-        records = chain(self._advertising.values(), self._routable.values(), self._remote_attached.values())
-        return min(
-            chain(
-                (item.expires for item in records),
-                (data['expires'] for _, _, data in self._remote_edges())
-            ),
-            default=None
-        )
-
-    def _apply_tc(
-        self,
-        originator: IPAddress,
-        ansn: int | None,
-        entries: list[TCAddress],
-        *,
-        validity: float,
-        complete: bool,
-        now: float,
-        owned,
-        local_attached,
-    ) -> bool:
-        if ansn is None or originator == self._originator:
-            return False
-        previous = self._advertising.get(originator)
-        if previous and ansn != previous.seq_num and not seq_newer(ansn, previous.seq_num):
-            return False
-        end = now + validity
-        self._advertising[originator] = AdvertisingRouter(originator, ansn, end)
-        owned = tuple(owned)
-        local_attached = tuple(local_attached)
-        for item in entries:
-            neighbor_address = item.roles and not _overlaps(item.address, owned, local_attached)
-            if neighbor_address and item.roles & 1:
-                edge = (originator, item.address.network_address)
-                if item.metric is None:
-                    self.graph.remove_edges_from([edge])
-                else:
-                    self.graph.add_edge(*edge, metric=item.metric, seq_num=ansn, expires=end)
-            for group, enabled in (
-                (self._routable, neighbor_address and item.roles & 2),
-                (self._remote_attached, item.gateway_hops is not None and not _fully_owned(item.address, owned, local_attached)),
-            ):
-                if not enabled:
-                    continue
-                key = originator, item.address
-                if item.metric is None:
-                    group.pop(key, None)
-                else:
-                    args = (originator, item.address, item.metric, ansn, end)
-                    group[key] = (
-                        AttachedNetworkTuple(*args, item.gateway_hops) if group is self._remote_attached
-                        else TopologyTuple(*args)
-                    )
-        if complete:
-            self.graph.remove_edges_from(
-                [
-                    (originator, target)
-                    for target, data in self.graph.succ.get(originator, {}).items()
-                    if seq_newer(ansn, data['seq_num'])
-                ]
-            )
-            for group in (self._routable, self._remote_attached):
-                for key, item in tuple(group.items()):
-                    if item.originator == originator and seq_newer(ansn, item.seq_num):
-                        del group[key]
-        return True
-
-    def _expire_tc(self, now):
-        for key, item in tuple(self._advertising.items()):
-            if item.expires <= now:
-                del self._advertising[key]
-        self.graph.remove_edges_from(
-            [
-                (source, target)
-                for source, target, data in self._remote_edges()
-                if data['expires'] <= now or source not in self._advertising
-            ]
-        )
-        for group in (self._routable, self._remote_attached):
-            for key, item in tuple(group.items()):
-                if item.expires <= now or item.originator not in self._advertising:
-                    del group[key]
-
-    def _purge_owned_tc(self, owned, *, local_attached=()):
-        owned = tuple(owned)
-        local_attached = tuple(local_attached)
-        for key in tuple(self._advertising):
-            if _overlaps(ip_network(key), owned, local_attached):
-                del self._advertising[key]
-        self.graph.remove_edges_from(
-            [
-                (source, target)
-                for source, target, _ in self._remote_edges()
-                if source not in self._advertising or _overlaps(ip_network(target), owned, local_attached)
-            ]
-        )
-        for group in (self._routable, self._remote_attached):
-            for key, item in tuple(group.items()):
-                network = ip_network(item.destination)
-                local = (
-                    _fully_owned(network, owned, local_attached) if group is self._remote_attached
-                    else _overlaps(network, owned, local_attached)
-                )
-                if local or item.originator not in self._advertising:
-                    del group[key]
+        return self._tc.attached

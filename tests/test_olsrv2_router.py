@@ -2,9 +2,11 @@
 import json
 import unittest
 from ipaddress import ip_address, ip_network
+from unittest.mock import patch
 
 import networkx as nx
 
+from sim_env.protocols.olsrv2.config import TCParameters
 from sim_env.protocols.olsrv2.message import HelloMessage, ManetMessage, ManetPacket, TCAddress, TCMessage, TLV
 from sim_env.protocols.olsrv2.router import OLSRv2Router
 from sim_env.protocols.olsrv2.common import TCReception
@@ -239,6 +241,72 @@ class RouterTests(unittest.TestCase):
         again = receive_tc(b, wire(message), interface_id='radio', source_address=a.originator, now=31)
         self.assertTrue(again.processed)
         self.assertTrue(again.interfaces)
+
+    def test_duplicate_deadlines_are_independent_and_do_not_reconcile_topology(self):
+        parameters = TCParameters(processed_hold_time=1, received_hold_time=2, forwarded_hold_time=3)
+        a, b = topology(1), topology(2, will_flooding=15, tc_parameters=parameters)
+        connect(a, b)
+        first = remote_tc(seq_num=1)
+        second = remote_tc(seq_num=2)
+        context = dict(interface_id='radio', source_address=a.originator)
+        self.assertTrue(receive_tc(b, first, now=0, **context).interfaces)
+        self.assertTrue(receive_tc(b, second, now=.25, **context).interfaces)
+        duplicate = receive_tc(b, first, now=.5, **context)
+        self.assertFalse(duplicate.processed)
+        self.assertFalse(duplicate.interfaces)
+        self.assertEqual(b.next_expiry, 1)
+        revision = b.routing_revision
+        with (
+            patch.object(b.neighborhood, 'expire', side_effect=AssertionError('unexpected neighborhood expiry')),
+            patch.object(b._tc, 'expire', side_effect=AssertionError('unexpected TC expiry')),
+            patch.object(b, '_refresh_routing', side_effect=AssertionError('unexpected route comparison')),
+        ):
+            b.expire(1)
+            self.assertEqual(list(b.processed_messages.values()), [1.25])
+            self.assertEqual(b.next_expiry, 1.25)
+            b.expire(2)
+            self.assertFalse(b.processed_messages)
+            self.assertEqual(list(b.received_messages['radio'].values()), [2.25])
+            self.assertEqual(len(b.forwarded_messages), 2)
+            b.expire(3.25)
+            self.assertFalse(b.forwarded_messages)
+            self.assertEqual(b.next_expiry, 6)
+        self.assertEqual(b.routing_revision, revision)
+
+    def test_removed_interface_drops_only_its_received_window(self):
+        parameters = TCParameters(received_hold_time=1)
+        a, b = topology(1), topology(2, will_flooding=15, tc_parameters=parameters)
+        connect(a, b)
+        result = receive_tc(b, remote_tc(), interface_id='radio', source_address=a.originator, now=0)
+        self.assertTrue(result.interfaces)
+        self.assertEqual(b.next_expiry, 1)
+        b.remove_interface('radio', now=.5)
+        self.assertNotIn('radio', b.received_messages)
+        self.assertTrue(b.processed_messages)
+        self.assertTrue(b.forwarded_messages)
+        self.assertEqual(b.next_expiry, 6.5)
+        b.expire(30)
+        self.assertIsNone(b.next_expiry)
+
+    def test_tc_and_link_expire_together_after_renewal(self):
+        a, b = topology(1), topology(2)
+        connect(a, b)
+        for seq_num, validity in ((1, 2), (2, 6)):
+            message = TCMessage.from_entries(
+                originator=a.originator, seq_num=seq_num, ansn=1, hop_limit=255, validity=validity,
+                entries=[TCAddress(ip_network('10.0.0.9'), roles=3, metric=2)],
+            )
+            result = receive_tc(b, message, interface_id='radio', source_address=a.originator, now=0)
+            self.assertTrue(result.processed)
+            self.assertEqual(b.next_expiry, validity)
+        revision = b.routing_revision
+        b.expire(6)
+        self.assertEqual(b.routing_revision, revision + 1)
+        self.assertFalse(b.advertising)
+        self.assertFalse(b.routable)
+        self.assertFalse(b.graph.edges)
+        self.assertEqual(set(b.graph), {b.originator})
+        self.assertEqual(b.next_expiry, 12)
 
     def test_last_advertisement_is_withdrawn_by_empty_tc(self):
         a, b = topology(1), topology(2, will_routing=15)

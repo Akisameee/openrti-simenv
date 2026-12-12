@@ -6,10 +6,10 @@ from sim_env.protocols.olsrv2.common import (
     OLSRv2LinkTuple, OLSRv2NeighborTuple, OLSRv2TwoHopTuple,
 )
 from sim_env.protocols.olsrv2.config import InterfaceParameters
-from sim_env.protocols.olsrv2.mpr import (
+from sim_env.protocols.olsrv2.topology.mpr import (
     _MPRCandidate, _MPRGraph, _flooding_graph, _routing_graph, _select_mprs,
 )
-from sim_env.protocols.olsrv2.neighborhood import LocalInterface
+from sim_env.protocols.olsrv2.topology.neighborhood import LocalInterface
 
 
 def addr(last):

@@ -8,7 +8,7 @@
 
 ### 1.1 合并链路时会误删同一条 HELLO 刚建立的二跳记录
 
-[合并与写入](topology.py#L538) · [第二次清理](topology.py#L871) · [清理条件](topology.py#L933)
+[合并与写入](https://github.com/Akisameee/openrti-simenv/blob/1a3903e39cb87d27b694df733be4031e98b2f6b0/sim_env/protocols/olsrv2/topology.py#L538) · [第二次清理](https://github.com/Akisameee/openrti-simenv/blob/1a3903e39cb87d27b694df733be4031e98b2f6b0/sim_env/protocols/olsrv2/topology.py#L871) · [清理条件](https://github.com/Akisameee/openrti-simenv/blob/1a3903e39cb87d27b694df733be4031e98b2f6b0/sim_env/protocols/olsrv2/topology.py#L933)
 
 1. 同一个本地接口上有两条对称链路，发送地址分别为 B、C，分别通向旧目标 X、Y。
 2. 新 HELLO 将 B 和 C 都标为 THIS_IF，携带足以维持对称状态的本机地址、入方向链路度量，同时通告新对称二跳目标 D。
@@ -21,7 +21,7 @@
 
 ### 1.2 TC 周期事件提前到达时会漏掉一轮
 
-[配置](config.py#L39) · [生成资格](topology.py#L1009) · [周期回调](protocol.py#L252)
+[配置](config.py#L39) · [生成资格](https://github.com/Akisameee/openrti-simenv/blob/1a3903e39cb87d27b694df733be4031e98b2f6b0/sim_env/protocols/olsrv2/topology.py#L1009) · [周期回调](protocol.py#L252)
 
 当前允许 `interval=5, min_interval=5, tp_jitter=0.5`。假设一直有内容要通告，时刻 0 生成 TC，第一次抖动为 0.3 秒。事件在 4.7 秒触发，`prepare_tc()` 因早于 5 秒返回空。回调仍从 4.7 秒起再等一个周期，若 ANSN 不变，下次机会在 9.2–9.7 秒。
 
@@ -29,7 +29,7 @@
 
 ### 1.3 带时间参数的本地变更存在时序差异
 
-[附加网络校验](topology.py#L983) 在 `expire(now)` 之前使用当前 `_neighbors`。例如邻居 B 的最后一条链路已超过 heard 截止，期间没有事件。直接在新时刻添加 B 原地址对应的主机前缀，会因旧邻居仍在表中而拒绝。先调用 `expire(now)` 再添加则可能成功。
+[附加网络校验](https://github.com/Akisameee/openrti-simenv/blob/1a3903e39cb87d27b694df733be4031e98b2f6b0/sim_env/protocols/olsrv2/topology.py#L983) 在 `expire(now)` 之前使用当前 `_neighbors`。例如邻居 B 的最后一条链路已超过 heard 截止，期间没有事件。直接在新时刻添加 B 原地址对应的主机前缀，会因旧邻居仍在表中而拒绝。先调用 `expire(now)` 再添加则可能成功。
 
 本地管理操作先做输入格式检查，再按当前时刻的有效状态判断冲突。明确本地操作失败时是否允许正常过期。报文接收另有已约定的语义，非法消息不得推进时间或写入信息库，须单独保留。增加“直接跳到未来”和“按截止时间逐次推进”的结果对照。
 
@@ -43,7 +43,7 @@
 
 ## 2. 把 HELLO 内容变化交还给 Topology
 
-当前 [`_hello_signature()`](protocol.py#L187) 每次重建全节点集合，启动时还会连续计算两次。它和 [`prepare_hello()`](topology.py#L346) 有两套对“通告内容”的定义，存在以下差异。
+当前 [`_hello_signature()`](protocol.py#L187) 每次重建全节点集合，启动时还会连续计算两次。它和 [`prepare_hello()`](https://github.com/Akisameee/openrti-simenv/blob/1a3903e39cb87d27b694df733be4031e98b2f6b0/sim_env/protocols/olsrv2/topology.py#L346) 有两套对“通告内容”的定义，存在以下差异。
 
 - 本地接口地址不在签名里。孤立节点增加第二个本地地址后，HELLO 的 LOCAL_IF 内容改变，旧签名仍相同。
 - 仅听到的邻居在接口 A 发生变化，当前会给所有接口安排响应式 HELLO。接口 B 若没有相关邻居通告，发送内容可能未变。
@@ -71,17 +71,17 @@
 
 | 路径 | 当前工作 | 建议 |
 | --- | --- | --- |
-| [HELLO 身份处理](topology.py#L525) | 即使 `removed` 为空，也会遍历所有接口，对每条链路和二跳记录做集合差与 `replace` | 地址集合未变时直接更新当前来源。只有身份合并、拆分或地址移除才走跨接口处理 |
-| [二跳更新](topology.py#L614) | 每个被通告的地址都查找一次、过滤一次整个接口二跳列表。若有 A 个地址、T 条现有记录，主要扫描约为 A×T，另有新增记录的扫描 | 先按来源链路分组，组内按二跳目标索引，仅对本次明确通告的目标增删改。部分 HELLO 未提及的目标保持原有效期 |
-| [MPR 构图](topology.py#L725) | 洪泛候选逐链路扫描接口二跳表，路由候选逐邻居扫描所有二跳表。即使最终跳过选择器也已完成构图和排序 | 复用二跳分组。先判定候选集合、对称性、意愿、方向性度量是否变更，再构建对应图。洪泛按接口复核，路由按节点复核 |
-| [MPR 选择](topology.py#L1402) | 同一目标的每个候选都重复求一次最小代价 | 每个目标只求一次最小值，保留所有并列候选、WILL_ALWAYS 和确定性平局规则 |
-| [过期与协调](topology.py#L820) | `next_expiry` 扫描邻域、远端图和三种重复表。任意截止点都触发整套 `_reconcile_state()` | 首先分离邻域、远端 TC、重复表和空 TC 保持期。各自维护最近截止，处理到期集合。测量后再决定是否对长表使用堆 |
-| [路由输入比较](topology.py#L1160) | 一条有效 HELLO 通常先由 `expire()` 再由 `_reconcile_state()` 各构造一次输入，包含所有远端边和前缀 | 无到期项时只推进时间。首跳与远端路由输入分别维护，新增、删除或代价变化才更新版本。保留 Router 的惰性 Dijkstra |
-| [TC 接收](topology.py#L1036) | 读取 `ansn`、`complete` 和 [地址](message/tc.py#L105) 时重复查找内容序列号，重复副本也做完整语义解析 | 先在消息层一次读取相关语义。若实测仍占主要成本，再按消息内容和 `metric_type` 复用不可变结果，跳数相关有效期需随消息头变化 |
+| [HELLO 身份处理](https://github.com/Akisameee/openrti-simenv/blob/1a3903e39cb87d27b694df733be4031e98b2f6b0/sim_env/protocols/olsrv2/topology.py#L525) | 即使 `removed` 为空，也会遍历所有接口，对每条链路和二跳记录做集合差与 `replace` | 地址集合未变时直接更新当前来源。只有身份合并、拆分或地址移除才走跨接口处理 |
+| [二跳更新](https://github.com/Akisameee/openrti-simenv/blob/1a3903e39cb87d27b694df733be4031e98b2f6b0/sim_env/protocols/olsrv2/topology.py#L614) | 每个被通告的地址都查找一次、过滤一次整个接口二跳列表。若有 A 个地址、T 条现有记录，主要扫描约为 A×T，另有新增记录的扫描 | 先按来源链路分组，组内按二跳目标索引，仅对本次明确通告的目标增删改。部分 HELLO 未提及的目标保持原有效期 |
+| [MPR 构图](https://github.com/Akisameee/openrti-simenv/blob/1a3903e39cb87d27b694df733be4031e98b2f6b0/sim_env/protocols/olsrv2/topology.py#L725) | 洪泛候选逐链路扫描接口二跳表，路由候选逐邻居扫描所有二跳表。即使最终跳过选择器也已完成构图和排序 | 复用二跳分组。先判定候选集合、对称性、意愿、方向性度量是否变更，再构建对应图。洪泛按接口复核，路由按节点复核 |
+| [MPR 选择](https://github.com/Akisameee/openrti-simenv/blob/1a3903e39cb87d27b694df733be4031e98b2f6b0/sim_env/protocols/olsrv2/topology.py#L1402) | 同一目标的每个候选都重复求一次最小代价 | 每个目标只求一次最小值，保留所有并列候选、WILL_ALWAYS 和确定性平局规则 |
+| [过期与协调](https://github.com/Akisameee/openrti-simenv/blob/1a3903e39cb87d27b694df733be4031e98b2f6b0/sim_env/protocols/olsrv2/topology.py#L820) | `next_expiry` 扫描邻域、远端图和三种重复表。任意截止点都触发整套 `_reconcile_state()` | 首先分离邻域、远端 TC、重复表和空 TC 保持期。各自维护最近截止，处理到期集合。测量后再决定是否对长表使用堆 |
+| [路由输入比较](https://github.com/Akisameee/openrti-simenv/blob/1a3903e39cb87d27b694df733be4031e98b2f6b0/sim_env/protocols/olsrv2/topology.py#L1160) | 一条有效 HELLO 通常先由 `expire()` 再由 `_reconcile_state()` 各构造一次输入，包含所有远端边和前缀 | 无到期项时只推进时间。首跳与远端路由输入分别维护，新增、删除或代价变化才更新版本。保留 Router 的惰性 Dijkstra |
+| [TC 接收](https://github.com/Akisameee/openrti-simenv/blob/1a3903e39cb87d27b694df733be4031e98b2f6b0/sim_env/protocols/olsrv2/topology.py#L1036) | 读取 `ansn`、`complete` 和 [地址](message/tc.py#L105) 时重复查找内容序列号，重复副本也做完整语义解析 | 先在消息层一次读取相关语义。若实测仍占主要成本，再按消息内容和 `metric_type` 复用不可变结果，跳数相关有效期需随消息头变化 |
 
 **优先处理最常见的续期。** 重复收到等价 HELLO 时允许更新链路和本次提及目标的期限，保留对状态跨越截止点的判断。收到新消息序号、相同 ANSN 的 TC 时仍须按条目刷新有效期，不能只比较 ANSN 就返回。对重复记录到期，只删除到期键。对远端通告者到期，同步撤销其边、可达地址及附加网络。
 
-**时间推进要保留因果顺序。** 从 0 跳到 20，若邻居在 6 秒失去对称且丢失记录保留 6 秒，截止点是 12 秒。不能在 20 秒才创建一条保留到 26 秒的记录。相同截止时间可批量处理，不同截止时间应按先后处理。变更后要考虑新增的更早截止、最早项续期、相同时间重复调用和接口移除。现有 [`_refresh_routing()`](topology.py#L1160) 还承担过期地址重新可用的处理，拆分时需显式保留该事件。
+**时间推进要保留因果顺序。** 从 0 跳到 20，若邻居在 6 秒失去对称且丢失记录保留 6 秒，截止点是 12 秒。不能在 20 秒才创建一条保留到 26 秒的记录。相同截止时间可批量处理，不同截止时间应按先后处理。变更后要考虑新增的更早截止、最早项续期、相同时间重复调用和接口移除。现有 [`_refresh_routing()`](https://github.com/Akisameee/openrti-simenv/blob/1a3903e39cb87d27b694df733be4031e98b2f6b0/sim_env/protocols/olsrv2/topology.py#L1160) 还承担过期地址重新可用的处理，拆分时需显式保留该事件。
 
 ## 4. 模块边界
 
@@ -89,7 +89,7 @@
 | --- | --- | --- |
 | [message](message/) | 报文结构、TLV 含义、方向度量解码、转发副本 | 不读取邻居表或本机配置。将与接收节点无关的语义解析集中一次，不能缓存本机是否接受、是否转发 |
 | [codec](codec.py) | 整帧编码、完整性检查、已成形消息的 MTU 合包、整帧解码缓存 | 保持按整帧字节共享。需要内容分批时提供字节预算和编码结果，不能自行改变 TC 完整性或序号 |
-| [Topology](topology.py) | 本地地址、邻接、两类 MPR、本地通告、远端 TC、重复抑制、图和各类期限 | 明确变更影响范围。继续返回 `TCReception`，不持有 Manager、无线设备、SimPy 事件或全局节点表 |
+| [Topology](https://github.com/Akisameee/openrti-simenv/blob/1a3903e39cb87d27b694df733be4031e98b2f6b0/sim_env/protocols/olsrv2/topology.py) | 本地地址、邻接、两类 MPR、本地通告、远端 TC、重复抑制、图和各类期限 | 明确变更影响范围。继续返回 `TCReception`，不持有 Manager、无线设备、SimPy 事件或全局节点表 |
 | [Protocol](protocol.py) | 绑定网口、判定本机接收条件、抖动、周期与触发、发射预约 | 根据版本和截止时间调度。用同一入口处理本机配置变更。生成时间、发射预约时间和接收时间分别记录 |
 | [Router](router.py) | 最短路径、终端路由优选、最长前缀匹配 | 保留公开 `graph` 和 `routing_revision`。Topology 是图的唯一写入方。提供统一的远端终点迭代接口，消除 `getattr(item, 'hops', 1)`，二跳候选继续单独作为补充 |
 | [Manager](../manager.py) | 设备映射、lookahead、提交信号 | 返回的 `RadioSignal` 确认本次预约，不能代表对端已收到。后续同一发射机的业务流量和控制流量必须共用时序约束 |
@@ -97,9 +97,9 @@
 ### 接口与状态所有权
 
 - 保留 `prepare_hello()`、`receive_hello()`、`prepare_tc()`、`receive_tc()`、`expire()` 和 `next_expiry`。保持现有调用者按需查询，不为一次状态变更新增一整套事件总线。
-- [`record_tc_generated()`](topology.py#L1029) 现在接受任意 TC 对象，重复提交旧对象可以回写旧序号。当前单线程调用路径按顺序执行，暂未发现真实重复提交。将来需要批量生成时应由 Topology 分配序号，每条逻辑消息只推进一次，同一消息发往多个接口复用该序号。保留预览不消耗序号的语义。
+- [`record_tc_generated()`](https://github.com/Akisameee/openrti-simenv/blob/1a3903e39cb87d27b694df733be4031e98b2f6b0/sim_env/protocols/olsrv2/topology.py#L1029) 现在接受任意 TC 对象，重复提交旧对象可以回写旧序号。当前单线程调用路径按顺序执行，暂未发现真实重复提交。将来需要批量生成时应由 Topology 分配序号，每条逻辑消息只推进一次，同一消息发往多个接口复用该序号。保留预览不消耗序号的语义。
 - [生成与发送](protocol.py#L252) 分开计数。当前生成 TC 后，即使超 MTU 或所有接口都忙，生成状态也会推进。明确记录已生成、已预约、丢弃原因和接口。若后续要重试，由发送策略维护待发内容。不要因一次发射失败回滚序号或清除重复记录。
-- [TC 收包](topology.py#L1066) 继续区分节点级 Processed、逐接口 Received、节点级 Forwarded。旧 ANSN 不更新远端图，仍可能需要转发。转发决定先于实际发送，见 [RFC 7181 §14](https://www.rfc-editor.org/rfc/rfc7181.html#section-14)。`processed` 不代表图已变化。
+- [TC 收包](https://github.com/Akisameee/openrti-simenv/blob/1a3903e39cb87d27b694df733be4031e98b2f6b0/sim_env/protocols/olsrv2/topology.py#L1066) 继续区分节点级 Processed、逐接口 Received、节点级 Forwarded。旧 ANSN 不更新远端图，仍可能需要转发。转发决定先于实际发送，见 [RFC 7181 §14](https://www.rfc-editor.org/rfc/rfc7181.html#section-14)。`processed` 不代表图已变化。
 - `graph` 已公开，保留读接口。当前远端 TC 边直接存在这张图中，本地首跳也写入这张图。继续用同一份边数据，明确只有首跳同步和远端 TC 维护能修改各自的边。避免同时维护另一份可写的完整拓扑副本。路由变更条件参见 [RFC 7181 §17.7](https://www.rfc-editor.org/rfc/rfc7181.html#section-17.7)。
 
 ### 代码组织顺序
@@ -116,7 +116,7 @@
 
 1. [`ProtocolManager.send_to()`](../manager.py#L142) 以目标 UID 集合选取发射机，同一发射机背后可能有多个下一跳。由业务承载把目的节点映射到目的 IP，保留目的 IP、下一跳和出接口，逐跳重新查路由。不能仅保留一组 txid。地址映射可来自应用或部署配置，不允许据此推断邻接。
 2. [`lookup_route()`](router.py#L28) 对本机、本地附加网络、无路由都返回 `None`。`owned_addresses` 还包含暂时保留的已移除地址。保留旧查询，给数据面增加明确的转发判定，区分本机交付、外部网络交付、经 MANET 转发和不可达。刚移除的地址不能因仍处于保护期就当成本机交付。保留更具体 MANET 路由优先于宽泛附加前缀的行为。
-3. [首跳选择](topology.py#L1190) 取本地与远端地址集合中的代表地址，[运行组件](protocol.py#L54) 则有实际配置的源地址。多地址接口下两者可能不同。明确 `Route.local_address` 的语义，按出接口选择实际源地址，转发时保留原始 IP 源。优先使用链路上可解析的下一跳主机地址，不能直接把前缀网络号、originator 或 Unit UID 当成目的 MAC。
+3. [首跳选择](https://github.com/Akisameee/openrti-simenv/blob/1a3903e39cb87d27b694df733be4031e98b2f6b0/sim_env/protocols/olsrv2/topology.py#L1190) 取本地与远端地址集合中的代表地址，[运行组件](protocol.py#L54) 则有实际配置的源地址。多地址接口下两者可能不同。明确 `Route.local_address` 的语义，按出接口选择实际源地址，转发时保留原始 IP 源。优先使用链路上可解析的下一跳主机地址，不能直接把前缀网络号、originator 或 Unit UID 当成目的 MAC。
 
 在 [接收入口](protocol.py#L119) 增加帧分类。当前控制路径按 MANET 解码所有输入，未来需先区分 ARP、控制 UDP 和业务 IP。独立维护按出接口和下一跳 IP 索引的地址解析缓存与等待队列。解析完成后复查路由和接口，防止等待期间路径改变。业务 TTL、排队、重试、应用可靠性和业务组播均留在拓扑之外。现有 [通用发送入口](../common.py#L101) 不经过 OLSRv2 的 `tx_available`，接入业务前应统一预约路径，避免同一发射机发生重叠。
 
@@ -128,7 +128,7 @@
 
 ### NHDP 复用、质量与动态度量
 
-[链路记录](common.py#L59) 已有质量、pending、lost，现阶段实际采用固定质量。[`_update_hello_link()`](topology.py#L675) 直接把未知出方向代价的对称链路降级。独立 NHDP 模式若复用该路径，只有标准 NHDP 信息的新邻居无法建立对称链路。应保留 NHDP 的地址、双向确认、保持期规则，把未知出方向代价约束放进 OLSRv2 的处理阶段。现有 OLSRv2 模式仍执行该约束。
+[链路记录](common.py#L59) 已有质量、pending、lost，现阶段实际采用固定质量。[`_update_hello_link()`](https://github.com/Akisameee/openrti-simenv/blob/1a3903e39cb87d27b694df733be4031e98b2f6b0/sim_env/protocols/olsrv2/topology.py#L675) 直接把未知出方向代价的对称链路降级。独立 NHDP 模式若复用该路径，只有标准 NHDP 信息的新邻居无法建立对称链路。应保留 NHDP 的地址、双向确认、保持期规则，把未知出方向代价约束放进 OLSRv2 的处理阶段。现有 OLSRv2 模式仍执行该约束。
 
 保留 `incoming_metric` 和 `set_incoming_metric()` 作为入口。链路质量决定资格，方向性度量决定代价。由外部估计器使用本节点实际可观察的数据，避免把全局信道状态塞进 Topology。[ReceivedFrame](../common.py#L27) 当前没有信号质量或速率观测值，若需要这些输入先定义观测来源。实现 [RFC 7466](https://www.rfc-editor.org/rfc/rfc7466.html) 的可选暂存时，需区分质量暂降、显式丢失和到期，暂存项不可供 MPR 或路由使用。
 

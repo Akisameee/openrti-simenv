@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from math import inf, isfinite
 from types import MappingProxyType
 
-from .common import (
+from ..common import (
     IPAddress,
     InterfaceId,
     LinkStatus,
@@ -16,8 +16,9 @@ from .common import (
     _address_key,
     _overlaps,
 )
-from .config import InterfaceParameters
-from .message import HelloAddress, LinkMetricValue
+from ..config import InterfaceParameters
+from ..message import HelloAddress, LinkMetricValue
+from .expiry import Deadlines, HoldTimes
 from .mpr import _flooding_graph, _routing_graph, _select_mprs
 
 
@@ -58,8 +59,9 @@ class Neighborhood:
         self.neighbors: set[OLSRv2NeighborTuple] = set()
         self.neighbor_by_address: dict[NetworkAddress, OLSRv2NeighborTuple] = {}
         self._by_originator: dict[IPAddress, OLSRv2NeighborTuple] = {}
-        self._lost: dict[NetworkAddress, float] = {}
-        self._removed: dict[NetworkAddress, float] = {}
+        self._lost = HoldTimes()
+        self._removed = HoldTimes()
+        self._link_deadlines = Deadlines[OLSRv2LinkTuple]()
         self.lost_neighbors = MappingProxyType(self._lost)
         self.removed_addresses = MappingProxyType(self._removed)
         self._hello_changes: set[NetworkAddress] = set()
@@ -114,7 +116,7 @@ class Neighborhood:
         self._hello_changes.update(addresses)
         if self.i_hold_time:
             for address in addresses - self.local_addresses:
-                self._removed[address] = now + self.i_hold_time
+                self._removed.refresh(address, now + self.i_hold_time)
 
     def _added_addresses(self, addresses, now):
         self._hello_changes.update(addresses)
@@ -131,18 +133,20 @@ class Neighborhood:
             for link in tuple(interface.links):
                 if link.neighbor is None and any(_overlaps(a, addresses) for a in link.neighbor_addresses):
                     self._remove_link(link)
-        self.purge_owned(addresses)
+        self.purge_owned(addresses, now=now)
 
-    def purge_owned(self, addresses, local_attached=()):
+    def purge_owned(self, addresses, local_attached=(), *, now):
         for address in tuple(self._lost):
             if _overlaps(address, addresses, local_attached):
                 del self._lost[address]
                 self._hello_changes.add(address)
         for interface in self._interfaces.values():
             for link in interface.links:
-                for address in tuple(link.two_hop):
-                    if _overlaps(address, addresses, local_attached):
+                removed = [a for a in link.two_hop if _overlaps(a, addresses, local_attached)]
+                if removed:
+                    for address in removed:
                         del link.two_hop[address]
+                    self._schedule_link(link, now)
 
     @staticmethod
     def _associate(link, neighbor):
@@ -164,6 +168,7 @@ class Neighborhood:
         link.neighbor_addresses = addresses
 
     def _remove_link(self, link):
+        self._link_deadlines.discard(link)
         self._hello_changes.update(link.neighbor_addresses)
         self._associate(link, None)
         link.interface.links.remove(link)
@@ -193,7 +198,7 @@ class Neighborhood:
                 self._lost.pop(address, None)
         elif neighbor.symmetric and self.n_hold_time:
             for address in neighbor.addresses:
-                self._lost[address] = now + self.n_hold_time
+                self._lost.refresh(address, now + self.n_hold_time)
         neighbor.symmetric = bool(symmetric)
         neighbor.in_metric = min((l.in_metric for l in symmetric if l.in_metric is not None), default=None)
         neighbor.out_metric = min((l.out_metric for l in symmetric if l.out_metric is not None), default=None)
@@ -240,8 +245,11 @@ class Neighborhood:
                     continue
                 self._set_link_addresses(link, retained)
                 self._associate(link, neighbor)
-                for address in addresses:
-                    link.two_hop.pop(address, None)
+                removed = link.two_hop.keys() & addresses
+                if removed:
+                    for address in removed:
+                        del link.two_hop[address]
+                    self._schedule_link(link, now)
 
         # A neighbor may return on a different interface during L_HOLD_TIME.
         for interface in self._interfaces.values():
@@ -312,6 +320,7 @@ class Neighborhood:
             target_changed = bool(link.two_hop)
             link.two_hop.clear()
             link.flooding_mpr_selector = False
+        self._schedule_link(link, now)
         if identity_changed or link_changed or before != self._hello_state(link, neighbor, now):
             self._refresh_neighbor(neighbor, now)
             return True
@@ -403,46 +412,49 @@ class Neighborhood:
                 changed |= link.two_hop.pop(address, None) is not None
         return changed
 
-    def deadlines(self):
-        yield from self._removed.values()
-        yield from self._lost.values()
-        for interface in self._interfaces.values():
-            for link in interface.links:
-                yield link.symmetric_until
-                yield link.heard_until
-                yield link.expires
-                for item in link.two_hop.values():
-                    yield item.expires
+    def _schedule_link(self, link, now):
+        # A partial HELLO leaves unmentioned targets on their original deadlines.
+        deadline = link.expires
+        if link.heard_until > now:
+            deadline = min(deadline, link.heard_until)
+        if link.symmetric_until > now:
+            deadline = min(deadline, link.symmetric_until)
+        for item in link.two_hop.values():
+            if item.expires < deadline:
+                deadline = item.expires
+        self._link_deadlines.set(link, deadline)
+
+    @property
+    def next_expiry(self) -> float:
+        return min(self._link_deadlines.next_expiry, self._lost.next_expiry, self._removed.next_expiry)
 
     def expire(self, now):
+        """Apply the next deadline. Topology supplies each distinct time in order."""
+        while self._lost.next_expiry <= now:
+            address, _ = self._lost.popitem(last=False)
+            self._hello_changes.add(address)
+        ownership_changed = self._removed.next_expiry <= now
+        if ownership_changed:
+            self._removed.expire(now)
         affected = set()
-        changed = False
-        for records in (self._lost, self._removed):
-            for address, end in tuple(records.items()):
-                if end <= now:
-                    del records[address]
-                    if records is self._lost:
-                        self._hello_changes.add(address)
-                    changed = True
-        for interface in self._interfaces.values():
-            for link in tuple(interface.links):
-                if now in (link.symmetric_until, link.heard_until, link.expires):
-                    changed = True
-                    if link.neighbor is not None:
-                        affected.add(link.neighbor)
-                    if link.expires <= now:
-                        self._remove_link(link)
-                        continue
-                    if link.status(now) != LinkStatus.SYMMETRIC:
-                        link.flooding_mpr_selector = False
-                        link.two_hop.clear()
+        links = self._link_deadlines.due(now)
+        for link in links:
+            if link.neighbor is not None and now in (link.symmetric_until, link.heard_until, link.expires):
+                affected.add(link.neighbor)
+            if link.expires <= now:
+                self._remove_link(link)
+                continue
+            if link.status(now) != LinkStatus.SYMMETRIC:
+                link.flooding_mpr_selector = False
+                link.two_hop.clear()
+            else:
                 for address, item in tuple(link.two_hop.items()):
                     if item.expires <= now:
                         del link.two_hop[address]
-                        changed = True
+            self._schedule_link(link, now)
         for neighbor in affected:
             self._refresh_neighbor(neighbor, now)
-        return changed
+        return bool(links), ownership_changed
 
     def refresh_mprs(self, now):
         for key, interface in self._interfaces.items():

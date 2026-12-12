@@ -6,7 +6,7 @@ from ipaddress import IPv4Address, IPv4Network, IPv6Address, IPv6Network, collap
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from .neighborhood import LocalInterface
+    from .topology.neighborhood import LocalInterface
 
 
 type InterfaceId = str | int

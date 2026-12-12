@@ -1,7 +1,7 @@
 """Directed neighborhood graphs and deterministic MPR selection."""
 from dataclasses import dataclass
 
-from .common import LinkStatus, NetworkAddress, _address_key
+from ..common import LinkStatus, NetworkAddress, _address_key
 
 
 @dataclass(frozen=True, slots=True)

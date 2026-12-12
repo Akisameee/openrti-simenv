@@ -172,6 +172,17 @@ class RoutingTests(unittest.TestCase):
         self.topology.expire(6)
         self.assertEqual(link.two_hop, {target.address: target})
 
+    def test_owning_an_unrefreshed_target_removes_its_earlier_deadline(self):
+        self.hello(self.b.originator, ['10.0.0.2'], targets=['10.0.0.4'])
+        self.hello(self.b.originator, ['10.0.0.2'], now=1)
+        self.assertEqual(self.topology.next_expiry, 6)
+        self.topology.add_address('radio', '10.0.0.4', now=2)
+        self.assertFalse(self.topology.two_hop('radio'))
+        self.assertEqual(self.topology.next_expiry, 7)
+        self.topology.expire(6)
+        self.assertTrue(self.b.symmetric)
+        self.assertEqual(self.topology.next_expiry, 7)
+
     def test_lost_link_outlives_neighbor_and_can_be_reused(self):
         link, = self.topology.links('radio')
         self.topology.expire(6)
