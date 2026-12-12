@@ -4,7 +4,8 @@ from dataclasses import dataclass
 from ipaddress import ip_network
 from itertools import chain
 
-from .address import AddressBlock, IPAddress, NetworkAddress
+from ..common import IPAddress, MetricKind, NetworkAddress
+from .address import AddressBlock
 from .packet import ManetMessage
 from .tlv import (
     ContentSequenceTLV,
@@ -12,7 +13,6 @@ from .tlv import (
     LinkMetricTLV,
     LinkMetricValue,
     MessageTLVBlock,
-    MetricKind,
     NeighborAddressTypeTLV,
     NeighborAddressTypeValue,
     TLV,

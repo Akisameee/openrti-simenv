@@ -1,5 +1,6 @@
 """RFC 5444 packets, NHDP HELLO and OLSRv2 TC messages."""
-from .address import AddressBlock, AddressField, IPAddress, NetworkAddress, OriginatorField
+from ..common import IPAddress, LinkStatus, LocalIf, MetricKind, NetworkAddress
+from .address import AddressBlock, AddressField, OriginatorField
 from .hello import HelloAddress, HelloMessage
 from .packet import ControlFrame, ManetMessage, ManetPacket
 from .tc import TCAddress, TCMessage
@@ -13,13 +14,10 @@ from .tlv import (
     IntervalTimeTLV,
     LinkMetricTLV,
     LinkMetricValue,
-    LinkStatus,
     LinkStatusTLV,
-    LocalIf,
     LocalIfTLV,
     MessageTLV,
     MessageTLVBlock,
-    MetricKind,
     MPRTLV,
     MPRValue,
     MPRWillingTLV,

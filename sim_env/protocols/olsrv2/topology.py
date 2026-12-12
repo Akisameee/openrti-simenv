@@ -12,7 +12,8 @@ from .common import (
     IPAddress,
     InterfaceId,
     LinkStatus,
-    LocalInterface,
+    LocalIf,
+    MetricKind,
     NetworkAddress,
     OLSRv2LinkTuple,
     OLSRv2NeighborTuple,
@@ -25,7 +26,6 @@ from .common import (
     _fully_owned,
     _overlaps,
     is_routable,
-    route_rank,
     seq_newer,
 )
 from .config import InterfaceParameters, TCParameters
@@ -33,8 +33,6 @@ from .message import (
     HelloAddress,
     HelloMessage,
     LinkMetricValue,
-    LocalIf,
-    MetricKind,
     TCAddress,
     TCMessage,
 )
@@ -48,6 +46,13 @@ def _willingness(value):
     if not isinstance(value, int) or not 0 <= value <= 15:
         raise ValueError('willingness must be in 0..15')
     return value
+
+
+@dataclass(frozen=True, slots=True)
+class LocalInterface:
+    addresses: frozenset[NetworkAddress]
+    manet: bool
+    parameters: InterfaceParameters
 
 
 @dataclass(frozen=True, slots=True)
@@ -116,8 +121,8 @@ class Topology:
         self.tc_parameters = tc_parameters if tc_parameters is not None else TCParameters()
         if not isinstance(self.tc_parameters, TCParameters):
             raise ValueError('expected TCParameters')
-        self._graph = nx.DiGraph()
-        self._graph.add_node(self.originator)
+        self.graph = nx.DiGraph()
+        self.graph.add_node(self.originator)
         self._advertising = {}
         self._routable = {}
         self._remote_attached = {}
@@ -1107,7 +1112,7 @@ class Topology:
 
     def routing_graph_data(self) -> dict:
         """Return a detached JSON-ready node-link snapshot of the routing graph."""
-        data = nx.node_link_data(self._graph, edges='edges')
+        data = nx.node_link_data(self.graph, edges='edges')
         data['graph'] = data['graph'].copy()
         for node in data['nodes']:
             node['id'] = str(node['id'])
@@ -1178,7 +1183,7 @@ class Topology:
             if neighbor_links is None:
                 neighbor_links = self._neighbor_links()
             self._sync_first_hops(now, owned, neighbor_links)
-        self._graph.remove_nodes_from(set(nx.isolates(self._graph)) - {self.originator})
+        self.graph.remove_nodes_from(set(nx.isolates(self.graph)) - {self.originator})
         self._route_input = inputs
         self._routing_revision += 1
 
@@ -1203,23 +1208,23 @@ class Topology:
                 options.append(Route(ip_network(remote), remote, interface_id, local, link.out_metric, 1))
             if not options:
                 continue
-            first = min(options, key=route_rank)
+            first = min(options, key=lambda route: route.rank)
             target = neighbor.originator
             if target is not None and not _overlaps(ip_network(target), owned, self._local_attached):
-                if target not in first_hops or route_rank(first) < route_rank(first_hops[target]):
+                if target not in first_hops or first.rank < first_hops[target].rank:
                     first_hops[target] = first
             direct.extend(replace(first, destination=address) for address in neighbor.addresses)
 
         originator = self.originator
-        self._graph.remove_edges_from(
+        self.graph.remove_edges_from(
             [
                 (originator, target)
-                for target in self._graph[originator]
+                for target in self.graph[originator]
                 if target not in first_hops
             ]
         )
         for target, route in first_hops.items():
-            self._graph.add_edge(
+            self.graph.add_edge(
                 originator,
                 target,
                 metric=route.metric,
@@ -1246,7 +1251,7 @@ class Topology:
     def _remote_edges(self):
         return (
             (source, target, data)
-            for source, target, data in self._graph.edges(data=True)
+            for source, target, data in self.graph.edges(data=True)
             if source != self._originator
         )
 
@@ -1297,9 +1302,9 @@ class Topology:
             if neighbor_address and item.roles & 1:
                 edge = (originator, item.address.network_address)
                 if item.metric is None:
-                    self._graph.remove_edges_from([edge])
+                    self.graph.remove_edges_from([edge])
                 else:
-                    self._graph.add_edge(*edge, metric=item.metric, seq_num=ansn, expires=end)
+                    self.graph.add_edge(*edge, metric=item.metric, seq_num=ansn, expires=end)
             for group, enabled in (
                 (self._routable, neighbor_address and item.roles & 2),
                 (self._remote_attached, item.gateway_hops is not None and not _fully_owned(item.address, owned, local_attached)),
@@ -1316,10 +1321,10 @@ class Topology:
                         else TopologyTuple(*args)
                     )
         if complete:
-            self._graph.remove_edges_from(
+            self.graph.remove_edges_from(
                 [
                     (originator, target)
-                    for target, data in self._graph.succ.get(originator, {}).items()
+                    for target, data in self.graph.succ.get(originator, {}).items()
                     if seq_newer(ansn, data['seq_num'])
                 ]
             )
@@ -1333,7 +1338,7 @@ class Topology:
         for key, item in tuple(self._advertising.items()):
             if item.expires <= now:
                 del self._advertising[key]
-        self._graph.remove_edges_from(
+        self.graph.remove_edges_from(
             [
                 (source, target)
                 for source, target, data in self._remote_edges()
@@ -1351,7 +1356,7 @@ class Topology:
         for key in tuple(self._advertising):
             if _overlaps(ip_network(key), owned, local_attached):
                 del self._advertising[key]
-        self._graph.remove_edges_from(
+        self.graph.remove_edges_from(
             [
                 (source, target)
                 for source, target, _ in self._remote_edges()

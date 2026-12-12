@@ -1,7 +1,6 @@
 """RFC 5444 TLVs and OLSRv2 value fields."""
-from bisect import bisect_left
 from collections.abc import Iterator
-from enum import IntEnum, IntFlag
+from enum import IntEnum
 from typing import ClassVar
 
 from scapy.fields import (
@@ -18,37 +17,18 @@ from scapy.fields import (
 )
 from scapy.packet import Packet, Raw
 
+from ..common import MetricKind, decode_time, encode_time, is_time_representable
+
 
 class TimeCodeField(Field[float, int]):
     """One RFC 5497 time code using the OLSRv2 scale of 1/1024 s."""
 
-    _seconds_by_code = tuple(
-        (1 + mantissa / 8) * (1 << exponent) / 1024
-        for exponent in range(32)
-        for mantissa in range(8)
-    )
+    encode = staticmethod(encode_time)
+    decode = staticmethod(decode_time)
+    is_representable = staticmethod(is_time_representable)
 
     def __init__(self, name: str, default: float | None) -> None:
         super().__init__(name, default, '!B')
-
-    @classmethod
-    def encode(cls, seconds: int | float) -> int:
-        """Return the smallest time code representing at least this duration."""
-        if type(seconds) not in (int, float):
-            raise TypeError('time value must be an int or float in seconds')
-        if not 0 <= seconds <= cls._seconds_by_code[-1]:
-            raise ValueError('time value outside RFC 5497 range')
-        return bisect_left(cls._seconds_by_code, seconds)
-
-    @classmethod
-    def decode(cls, code: int) -> float:
-        if not isinstance(code, int) or not 0 <= code <= 255:
-            raise ValueError('time code must fit in one byte')
-        return cls._seconds_by_code[code]
-
-    @classmethod
-    def is_representable(cls, seconds: int | float) -> bool:
-        return type(seconds) in (int, float) and seconds in cls._seconds_by_code
 
     def i2m(self, pkt: Packet | None, value: int | float | None) -> int:
         if value is None:
@@ -80,24 +60,6 @@ class OLSRAddressTLV(IntEnum):
     MPR = 8
     NEIGHBOR_ADDRESS_TYPE = 9
     GATEWAY = 10
-
-
-class LocalIf(IntEnum):
-    THIS_IF = 0
-    OTHER_IF = 1
-
-
-class LinkStatus(IntEnum):
-    LOST = 0
-    SYMMETRIC = 1
-    HEARD = 2
-
-
-class MetricKind(IntFlag):
-    IN_LINK = 8
-    OUT_LINK = 4
-    IN_NEIGHBOR = 2
-    OUT_NEIGHBOR = 1
 
 
 class MPRWillingValue(Packet):

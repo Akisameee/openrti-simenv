@@ -1,7 +1,8 @@
 import unittest
 from ipaddress import ip_network
 
-from sim_env.protocols.olsrv2.common import InterfaceParameters, LinkStatus
+from sim_env.protocols.olsrv2.common import LinkStatus
+from sim_env.protocols.olsrv2.config import InterfaceParameters
 from sim_env.protocols.olsrv2.message import AddressBlock, HelloMessage, ManetMessage, ManetPacket, TLV, TLVBlock, TimeCodeField
 from sim_env.protocols.olsrv2.topology import Topology
 

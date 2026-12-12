@@ -6,7 +6,7 @@
 
 - `message/` 统一导出 Scapy 报文和地址条目。`tlv.py` 解释 TLV，`address.py` 处理地址压缩、前缀和索引，`packet.py` 定义通用消息头、MANET 包和控制帧。
 - `message/hello.py` 和 `message/tc.py` 分别定义 HELLO 和 TC 的报文语义。`HelloMessage.from_entries()` 接收按网络地址组织的 `HelloAddress` 映射，`TCMessage.from_entries()` 接收一组 `TCAddress`。两者均可通过 `read_addresses(metric_type)` 读取指定度量类型的条目。
-- `common.py` 提供共享类型、邻域和远端拓扑记录，以及 TC 接收动作。
+- `common.py` 仅依赖 Python 标准库，提供地址类型、共享枚举、RFC 5497 时间编码和协议记录。配置中通告的时间必须能精确表示，单独编码时向上取到最近的可表示值。
 - `topology.py` 持有本机接口、邻域、MPR、TC 通告和有向图，决定通告内容，处理收到的控制报文和状态过期。
 - `router.py` 从 Topology 读取图和可达前缀，计算并缓存路由表，按目的 IP 查询下一跳。
 - `config.py` 定义 `InterfaceParameters`、`TCParameters` 和队伍共享的 `OLSRv2Config`。控制组播 MAC 由配置中的组播 IP 派生。
@@ -113,7 +113,7 @@ deadline = node.next_expiry
 
 路由按 RFC 7181 §19 先计算有向骨干最短路径，再添加接口地址和附加网络作为终点；这些终点不变成中转节点。可选二跳路由最后补充，不能替换已有骨干或 TC 路由。下一跳使用实际邻居接口 IP，保留本机出接口及本机地址，不能把远端 originator 当成无线电标识。相同代价优先较少跳数，再按地址确定平局。仅路由输入改变时重新计算；单纯续期不重算最短路径。
 
-每个 Topology 用一张 NetworkX 有向图保存本机首跳和 TC 路由器边。Router 读取这张图计算骨干最短路。`topology.routing_graph_data()` 返回可用 `json.dumps()` 导出的 node-link 快照，节点 ID 和边上的接口 IP 使用字符串。
+每个 Topology 通过 `topology.graph` 公开保存本机首跳和 TC 路由器边的 NetworkX 有向图。Router 只读访问这张图来计算骨干最短路。外部直接修改图不会更新 `routing_revision`，可能导致路由缓存过期。`topology.routing_graph_data()` 返回可用 `json.dumps()` 导出的 node-link 快照，节点 ID 和边上的接口 IP 使用字符串。
 
 `set_attached_network(prefix, metric=..., hops=..., now=...)` / `remove_attached_network(prefix, now=...)` 配置本机作为网关可达的外部网络。该配置没有 TTL。附加前缀可以覆盖 MANET 地址，其所有权判断与接口地址不同；更具体 MANET 路由仍保留。`lookup_route()` 做最长前缀匹配；本地目的及应交给本机外部网络处理的目的返回 `None`，本模块不管理外部网络本身的路由。当前 routable 策略允许私有地址，排除组播、回环、链路本地和未指定地址；尚未提供部署自定义策略。
 

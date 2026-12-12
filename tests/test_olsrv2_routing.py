@@ -80,7 +80,7 @@ class RoutingTests(unittest.TestCase):
         destination = ip_network(self.b.originator)
         self.assertEqual(self.routes()[destination].interface_id, 'other')
         self.topology.expire(2)
-        graph = self.topology._graph
+        graph = self.topology.graph
         self.assertEqual(graph[self.topology.originator][self.b.originator]['interface_id'], 'radio')
         self.assertEqual(self.router.lookup_route(self.b.originator).interface_id, 'radio')
 

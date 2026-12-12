@@ -71,10 +71,10 @@ class TCTests(unittest.TestCase):
         assert topology._apply_tc(parsed(65535, [address()]), now=0, owned=())
         assert topology._apply_tc(parsed(0, [address('10.0.0.3/32')], False), now=1, owned=())
         assert topology._apply_tc(parsed(0), now=2, owned=())
-        assert list(topology._graph.edges) == [(ip_address('10.0.0.1'), ip_address('10.0.0.3'))]
+        assert list(topology.graph.edges) == [(ip_address('10.0.0.1'), ip_address('10.0.0.3'))]
         assert not topology._apply_tc(parsed(65535), now=3, owned=())
         assert topology._apply_tc(parsed(0, [address('10.0.0.3/32', None)]), now=4, owned=())
-        assert not topology._graph.edges and topology.routable == ()
+        assert not topology.graph.edges and topology.routable == ()
 
     def test_advertising_expiry_cascades_and_snapshot_ignores_refresh(self):
         topology = Topology(originator=LOCAL)
@@ -84,7 +84,7 @@ class TCTests(unittest.TestCase):
         assert topology._tc_route_input == signature
         topology.expire(2)
         assert topology.advertising == topology.routable == ()
-        assert not topology._graph.edges
+        assert not topology.graph.edges
         assert topology.next_expiry is None
 
     def test_invalid_read_does_not_mutate_and_short_ansn_rejected(self):
@@ -164,6 +164,6 @@ class TCTests(unittest.TestCase):
         topology._apply_tc(parsed(1, [address()], False), now=0, owned=())
         topology._apply_tc(parsed(1, [address('10.0.0.3/32')], False), now=1, owned=())
         topology._apply_tc(parsed(1), now=2, owned=())
-        self.assertEqual(topology._graph.number_of_edges(), 2)
+        self.assertEqual(topology.graph.number_of_edges(), 2)
         topology._apply_tc(parsed(2), now=3, owned=())
-        self.assertEqual(topology._graph.number_of_edges(), 0)
+        self.assertEqual(topology.graph.number_of_edges(), 0)

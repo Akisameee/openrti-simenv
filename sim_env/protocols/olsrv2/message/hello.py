@@ -3,17 +3,15 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from itertools import batched
 
-from .address import AddressBlock, IPAddress, NetworkAddress
+from ..common import IPAddress, LinkStatus, LocalIf, MetricKind, NetworkAddress
+from .address import AddressBlock
 from .packet import ManetMessage
 from .tlv import (
     LinkMetricTLV,
     LinkMetricValue,
-    LinkStatus,
     LinkStatusTLV,
-    LocalIf,
     LocalIfTLV,
     MessageTLVBlock,
-    MetricKind,
     MPRTLV,
     MPRValue,
     MPRWillingTLV,

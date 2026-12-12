@@ -9,7 +9,8 @@ from scapy.layers.inet import IP, UDP
 from scapy.layers.l2 import Ether
 from scapy.packet import Packet, Raw, bind_layers
 
-from .address import AddressBlock, NetworkAddress, OriginatorField
+from ..common import NetworkAddress
+from .address import AddressBlock, OriginatorField
 from .tlv import MessageTLVBlock, TLV, TLVBlock
 
 

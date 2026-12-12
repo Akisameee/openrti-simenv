@@ -1,19 +1,58 @@
-"""Shared types and protocol records for NHDP and OLSRv2."""
+"""Shared types, time codes and protocol records for NHDP and OLSRv2."""
+from bisect import bisect_left
 from dataclasses import dataclass
-from ipaddress import collapse_addresses
-
-from .config import InterfaceParameters
-from .message import IPAddress, LinkStatus, NetworkAddress
+from enum import IntEnum, IntFlag
+from ipaddress import IPv4Address, IPv4Network, IPv6Address, IPv6Network, collapse_addresses
 
 
 type InterfaceId = str | int
+type NetworkAddress = IPv4Network | IPv6Network
+type IPAddress = IPv4Address | IPv6Address
 
 
-@dataclass(frozen=True, slots=True)
-class LocalInterface:
-    addresses: frozenset[NetworkAddress]
-    manet: bool
-    parameters: InterfaceParameters
+class LocalIf(IntEnum):
+    THIS_IF = 0
+    OTHER_IF = 1
+
+
+class LinkStatus(IntEnum):
+    LOST = 0
+    SYMMETRIC = 1
+    HEARD = 2
+
+
+class MetricKind(IntFlag):
+    IN_LINK = 8
+    OUT_LINK = 4
+    IN_NEIGHBOR = 2
+    OUT_NEIGHBOR = 1
+
+
+# RFC 5497 time codes using the OLSRv2 scale of 1/1024 s.
+_SECONDS_BY_CODE = tuple(
+    (1 + mantissa / 8) * (1 << exponent) / 1024
+    for exponent in range(32)
+    for mantissa in range(8)
+)
+
+
+def encode_time(seconds: int | float) -> int:
+    """Return the smallest time code representing at least this duration."""
+    if type(seconds) not in (int, float):
+        raise TypeError('time value must be an int or float in seconds')
+    if not 0 <= seconds <= _SECONDS_BY_CODE[-1]:
+        raise ValueError('time value outside RFC 5497 range')
+    return bisect_left(_SECONDS_BY_CODE, seconds)
+
+
+def decode_time(code: int) -> float:
+    if not isinstance(code, int) or not 0 <= code <= 255:
+        raise ValueError('time code must fit in one byte')
+    return _SECONDS_BY_CODE[code]
+
+
+def is_time_representable(seconds: int | float) -> bool:
+    return type(seconds) in (int, float) and seconds in _SECONDS_BY_CODE
 
 
 @dataclass(frozen=True, slots=True)
@@ -113,6 +152,19 @@ class Route:
     metric: int
     hops: int
 
+    @property
+    def next_hop_rank(self) -> tuple[int, int, str, str]:
+        return (
+            int(self.next_hop),
+            int(self.local_address),
+            type(self.interface_id).__name__,
+            str(self.interface_id),
+        )
+
+    @property
+    def rank(self) -> tuple[int, int, int, int, str, str]:
+        return self.metric, self.hops, *self.next_hop_rank
+
 
 def is_routable(network: NetworkAddress) -> bool:
     return not (
@@ -120,17 +172,6 @@ def is_routable(network: NetworkAddress) -> bool:
         or network.is_loopback
         or network.is_link_local
         or network.is_unspecified
-    )
-
-
-def route_rank(route):
-    return (
-        route.metric,
-        route.hops,
-        int(route.next_hop),
-        int(route.local_address),
-        type(route.interface_id).__name__,
-        str(route.interface_id)
     )
 
 

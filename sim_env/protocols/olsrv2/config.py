@@ -8,7 +8,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from scapy.utils import in4_getnsmac
 
-from .message import TimeCodeField
+from .common import is_time_representable
 
 
 @dataclass(frozen=True, slots=True)
@@ -31,7 +31,7 @@ class InterfaceParameters:
         if self.hello_min_interval > self.hello_interval:
             raise ValueError('HELLO_MIN_INTERVAL exceeds HELLO_INTERVAL')
         for value in (self.hello_interval, self.h_hold_time):
-            if not TimeCodeField.is_representable(value):
+            if not is_time_representable(value):
                 raise ValueError('advertised NHDP times must be representable under RFC 5497')
 
 
@@ -65,7 +65,7 @@ class TCParameters:
             raise ValueError('A_HOLD_TIME must be finite and nonnegative')
         if not isinstance(self.hop_limit, int) or not 1 <= self.hop_limit <= 255:
             raise ValueError('TC hop limit must be in 1..255')
-        if not all(TimeCodeField.is_representable(t) for t in (self.interval, self.hold_time)):
+        if not all(is_time_representable(t) for t in (self.interval, self.hold_time)):
             raise ValueError('advertised TC times must be representable')
 
 

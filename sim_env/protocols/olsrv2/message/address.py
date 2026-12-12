@@ -1,16 +1,13 @@
 """RFC 5444 address compression, prefixes and indexed address TLVs."""
 from collections.abc import Iterable, Iterator, Mapping
-from ipaddress import IPv4Address, IPv4Network, IPv6Address, IPv6Network, ip_address, ip_network
+from ipaddress import ip_address, ip_network
 from os.path import commonprefix
 
 from scapy.fields import ByteField, ConditionalField, Field, FieldListField, PacketField
 from scapy.packet import Packet
 
+from ..common import IPAddress, NetworkAddress
 from .tlv import AddressTLVBlock, TLV, _CheckedBytesField
-
-
-type NetworkAddress = IPv4Network | IPv6Network
-type IPAddress = IPv4Address | IPv6Address
 
 
 class OriginatorField(_CheckedBytesField):
