@@ -34,6 +34,8 @@ if deadline is not None:
 
 `now` 是调用方提供的单调秒数；各节点的时钟起点无需相同。处理接收消息和生成 HELLO 前会推进有效状态。非法 HELLO 返回 `False`，不会更新信息库，甚至不会推进过期处理；传入不存在的接口或倒退的时间属于调用方错误，会抛出异常。
 
+`ControlFrame` 按 Ether / IPv4 / UDP / ManetPacket 解析控制帧，无需在 Scapy 全局注册 UDP 端口。普通 `Ether(data)` 仍按 Scapy 自身的规则解析。
+
 `decode_frame()` 通过 `@lru_cache(maxsize=256)` 在进程内共享解码结果，键为包含填充和 FCS 的整帧字节。发送端只负责编码。接收端在缓存未命中时解析帧并检查长度、FCS 和 IP/UDP 校验和，校验通过后才缓存结果。
 
 缓存命中后直接返回共享的 `ControlFrame`。每个接收节点仍检查本机控制地址、端口、TTL、源地址和接收接口 MTU。通过 `frame[ManetPacket].messages` 只读访问消息，转发时用 `TCMessage.forwarded()` 生成副本。地址条目仍按节点的 `metric_type` 解析。
@@ -143,11 +145,13 @@ uv run python -m unittest discover -s tests -p 'test_olsrv2_*.py'
 
 可以通过 `manager.components[ProtocolType.OLSRv2]` 的 `topology` 查询信息库，通过 `router` 查询路由。
 
-控制承载使用 Ether/IPv4/UDP。组播地址由 `olsrv2_config.control_ip` 设置，默认是 `224.0.0.109`，对应的 MAC 为 `01:00:5e:00:00:6d`。`olsrv2_config.control_port` 固定为标准 UDP 端口 269，外层 TTL 为 1。所有头、填充和 FCS 计入无线发送字节。TC 经 MPR 转发时重新封装本跳 IP，消息内 originator 和序号保持不变。
+每个节点使用所属队伍的 `olsrv2_config` 收发控制帧。`control_ip` 默认为 `224.0.0.109`，对应的组播 MAC 为 `01:00:5e:00:00:6d`。`control_port` 同时指定 UDP 源端口和目的端口，默认使用标准端口 269。仿真可设置 1–65535 范围内的整数端口。互通节点需要配置相同的组播地址和端口。
+
+外层 TTL 为 1。所有头、填充和 FCS 计入无线发送字节。TC 经 MPR 转发时重新封装本跳 IP，消息内 originator 和序号保持不变。
 
 组件启动后按接口发送 HELLO。邻域、MPR 或本机意愿变化可触发提前通告，单纯有效期续期不触发。触发事件只会提前已有的 HELLO 或 TC 发送计划。触发式 HELLO 省略 INTERVAL_TIME。TC 在有通告需求时发送；重复处理和转发抑制由核心负责。每个实例使用稳定的节点/接口随机流，不同节点初始相位不同，网络时钟 offset 不改变控制有效期。reset 取消尚未执行事件，保留序号及已提交无线预约；未来 HLA 发送无法通过 reset 撤销。
 
-同一批控制消息按网口和 MTU 打包后，立即提交带发射时间戳的 HLA 交互。转发 TC 的目标时间包含随机抖动。发射机按提交顺序串行预约，超过最早合法发送时间的额外等待默认最多为 0.5 s。远端碰撞由物理信道决定。
+同一批控制消息按网口和 MTU 打包后，立即提交带发射时间戳的 HLA 交互。`ProtocolManager.schedule_frame()` 返回已提交的 `RadioSignal`，接口按 `signal.duration` 更新下次可发射时间。发射机不可用时返回 `None`，不占用发射时间。转发 TC 的目标时间包含随机抖动。发射机按提交顺序串行预约，超过最早合法发送时间的额外等待默认最多为 0.5 s。远端碰撞由物理信道决定。
 
 ```bash
 uv run python run.py --config resources/init_envs/offline_41_41.json

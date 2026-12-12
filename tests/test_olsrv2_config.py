@@ -41,6 +41,15 @@ class OLSRv2ConfigTests(unittest.TestCase):
         self.assertNotIn('olsrv2', UnitData.model_fields)
         self.assertNotIn('interfaces', OLSRv2Config.model_fields)
 
+    def test_team_control_port(self):
+        for port in (1, 270, 65535):
+            with self.subTest(port=port):
+                team = TeamConfig(olsrv2_config={'control_port': port})
+                self.assertEqual(team.olsrv2_config.control_port, port)
+        for port in (0, 65536, True, '269'):
+            with self.subTest(port=port), self.assertRaises(ValidationError):
+                OLSRv2Config(control_port=port)
+
     def test_interface_hla_roundtrip_and_empty_array(self):
         unit = unit_data()
         record = unit.network_interfaces[0]
@@ -95,7 +104,6 @@ class OLSRv2ConfigTests(unittest.TestCase):
                 SimulationConfig.validate_network_interfaces(SimpleNamespace(unit_datas=[unit]))
         for changes in ({'hp_jitter': .6}, {'tp_jitter': 2}, {'ht_jitter': -1},
                         {'forward_jitter': float('inf')}, {'control_ip': '10.0.0.1'},
-                        {'control_port': 270},
                         {'default_in_metric': 0}, {'will_routing': 16}):
             with self.subTest(changes=changes), self.assertRaises(ValidationError):
                 OLSRv2Config(**changes)

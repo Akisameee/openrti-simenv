@@ -3,7 +3,6 @@ from dataclasses import dataclass, fields
 from functools import cached_property
 from ipaddress import IPv4Address
 from math import isfinite
-from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from scapy.utils import in4_getnsmac
@@ -71,7 +70,7 @@ class TCParameters:
 
 class OLSRv2Config(BaseModel):
     control_ip: IPv4Address = IPv4Address('224.0.0.109')
-    control_port: Literal[269] = 269
+    control_port: int = Field(269, ge=1, le=65535, strict=True)
     metric_type: int = Field(0, ge=0, le=255, strict=True)
     default_in_metric: int = Field(1, ge=1, le=16776960, strict=True)
     will_flooding: int = Field(7, ge=0, le=15, strict=True)

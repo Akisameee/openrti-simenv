@@ -69,13 +69,6 @@ class ProtocolManager:
     def get_state(self, protocol_type: ProtocolType) -> Enum | None:
         return self.components[protocol_type].state
 
-    def transmit_duration(self, txid: int, payload: bytes) -> float | None:
-        transmitter = self._transmitters.get(txid)
-        if transmitter is None:
-            self._warn_unavailable_transmitter(txid)
-            return None
-        return transmitter.get_transmit_duration(payload)
-
     def _create_component(self, protocol_type: ProtocolType) -> ProtocolComponent:
         try:
             factory = self.component_factories[protocol_type]
@@ -159,8 +152,8 @@ class ProtocolManager:
         for txid in component.route(to_uids):
             self.send(message, txid, start_time)
 
-    def schedule_frame(self, frame: ScheduledFrame) -> None:
-        """向 RTI 提交带时间戳的帧。"""
+    def schedule_frame(self, frame: ScheduledFrame) -> "RadioSignal | None":
+        """返回提交给 RTI 的信号，已配置的发射机不可用时返回 None。"""
         if frame.start_time < self.time + self.lookahead:
             raise ValueError(
                 f"frame start time {frame.start_time} violates lookahead at {self.time}"
@@ -168,11 +161,10 @@ class ProtocolManager:
         transmitter = self._transmitters.get(frame.txid)
         if transmitter is None:
             self._warn_unavailable_transmitter(frame.txid)
-            return
+            return None
         signal = transmitter.get_signal(frame.payload)
-        if frame.duration is not None and signal.duration != frame.duration:
-            raise ValueError(f"transmitter {frame.txid} frame duration differs from the scheduled duration")
         self._send_signal(signal, frame.start_time)
+        return signal
 
     def _validate_device(
         self,

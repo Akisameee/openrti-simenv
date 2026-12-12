@@ -33,6 +33,7 @@ class ComponentHarness:
         self.time = 0.0
         self.env = Environment()
         self.frames = []
+        self.submission_times = []
         self.duration = .001
         self.lookahead = .01
         node = node or node_config(uid)
@@ -46,11 +47,15 @@ class ComponentHarness:
         )
         self.manager = ProtocolManager(self.unit, self.env, self.fail_application)
         self.manager.send = self.manager.send_bytes = self.fail_application
-        self.manager.schedule_frame = self.frames.append
-        self.manager.transmit_duration = lambda txid, payload: self.duration
+        self.manager.schedule_frame = self.schedule_frame
         self.component = OLSRv2Protocol(self.manager)
         self.component.txids.update(i.txid for i in interfaces)
         self.component.rxids.update(i.rxid for i in interfaces)
+
+    def schedule_frame(self, frame):
+        self.frames.append(frame)
+        self.submission_times.append(self.time)
+        return SimpleNamespace(duration=self.duration)
 
     def fail_application(self, *args):
         raise AssertionError('control plane must not use application messaging')
@@ -112,7 +117,17 @@ class ComponentTests(unittest.TestCase):
         self.assertEqual(h.frames, [first])
         h.component.start()
         h.advance(3)
-        self.assertGreaterEqual(h.frames[1].start_time, first.start_time + first.duration)
+        self.assertGreaterEqual(h.frames[1].start_time, first.start_time + h.duration)
+
+    def test_skipped_frame_does_not_reserve_airtime(self):
+        h = ComponentHarness(node=node_config(1, hp_jitter=0))
+        h.component.start()
+        interface = h.component.interfaces['radio']
+        with patch.object(h.manager, 'schedule_frame', return_value=None) as schedule:
+            h.advance(0)
+        schedule.assert_called_once()
+        self.assertEqual(interface.tx_available, float('-inf'))
+        self.assertEqual(interface.last_hello_tx, float('-inf'))
 
     def test_reproducible_jitter_and_network_clock_offset_independence(self):
         a, b, c = ComponentHarness(), ComponentHarness(), ComponentHarness(2)
@@ -214,6 +229,22 @@ class ComponentTests(unittest.TestCase):
         self.assertIsNotNone(earlier)
         self.assertIs(h.component._tc_event, earlier)
 
+    def test_control_port_is_checked_per_team_on_cached_frames(self):
+        sender = ComponentHarness(2, node=node_config(2, control_port=4754, hp_jitter=0))
+        sender.component.start()
+        sender.advance(0)
+        payload = sender.frames[0].payload
+        frame = codec.decode_frame(payload)
+        self.assertEqual((frame[UDP].sport, frame[UDP].dport), (4754, 4754))
+        self.assertIsInstance(frame[ManetPacket].messages[0], HelloMessage)
+
+        for port, expected in ((269, 0), (4754, 1), (1269, 0)):
+            with self.subTest(port=port):
+                receiver = ComponentHarness(node=node_config(1, control_port=port))
+                receiver.component.start()
+                receiver.receive(payload)
+                self.assertEqual(len(receiver.component.topology.neighbors), expected)
+
     def test_control_channel_rejects_valid_frames_before_topology(self):
         h = ComponentHarness()
         h.component.start()
@@ -270,8 +301,6 @@ class ComponentTests(unittest.TestCase):
         h = ComponentHarness(node=node_config(1, hp_jitter=0, ht_jitter=0,
                                               max_send_delay=.5))
         h.duration = 3
-        submitted = []
-        h.manager.schedule_frame = lambda frame: (h.frames.append(frame), submitted.append((h.time, frame)))
         h.component.start()
         h.advance(0)
         committed = h.frames[0]
@@ -280,12 +309,10 @@ class ComponentTests(unittest.TestCase):
         h.component.start()
         h.advance(15)
         self.assertGreater(len(h.frames), 2)
-        self.assertGreaterEqual(h.frames[1].start_time,
-                                committed.start_time + committed.duration)
+        self.assertGreaterEqual(h.frames[1].start_time, committed.start_time + h.duration)
         for previous, following in zip(h.frames, h.frames[1:]):
-            self.assertGreaterEqual(following.start_time,
-                                    previous.start_time + previous.duration)
-        for now, frame in submitted:
+            self.assertGreaterEqual(following.start_time, previous.start_time + h.duration)
+        for now, frame in zip(h.submission_times, h.frames):
             self.assertGreaterEqual(frame.start_time, now + h.lookahead)
             self.assertLessEqual(frame.start_time - now - h.lookahead, .5 + 1e-12)
 
@@ -300,8 +327,11 @@ class ComponentTests(unittest.TestCase):
         for tick in range(1, 9):
             h.advance(tick)
             for index, frame in enumerate(h.frames):
-                if (index in delivered or frame.txid != local.txid
-                        or frame.start_time + frame.duration > h.time):
+                if (
+                    index in delivered
+                    or frame.txid != local.txid
+                    or frame.start_time + h.duration > h.time
+                ):
                     continue
                 delivered.add(index)
                 transport = codec.decode_frame(frame.payload)

@@ -288,17 +288,16 @@ class OLSRv2Protocol(ProtocolComponent):
             if start > latest:
                 self._drop('radio_busy')
                 break
-            duration = self.manager.transmit_duration(network.txid, payload)
-            if duration is None:
-                return
-            self.manager.schedule_frame(
-                ScheduledFrame(start_time=start, txid=network.txid, payload=payload, duration=duration)
+            signal = self.manager.schedule_frame(
+                ScheduledFrame(start_time=start, txid=network.txid, payload=payload)
             )
+            if signal is None:
+                return
             if hello:
                 interface.last_hello_tx = start
             if own_tc:
                 interface.last_tc_tx = start
-            start += duration
+            start += signal.duration
             interface.tx_available = start
 
     def _drop(self, reason: str, detail: str | Exception = '') -> None:

@@ -1,13 +1,15 @@
 """MANET messages, packets and Ethernet control frames."""
 from collections.abc import Iterator
 from ipaddress import IPv4Address
+from socket import IPPROTO_UDP
 from struct import pack
 from typing import ClassVar
 
+from scapy.data import ETH_P_IP
 from scapy.fields import BitField, ByteField, ConditionalField, PacketField, PacketListField, ShortField
 from scapy.layers.inet import IP, UDP
 from scapy.layers.l2 import Ether
-from scapy.packet import Packet, Raw, bind_layers
+from scapy.packet import Packet, Raw
 
 from ..common import NetworkAddress
 from .address import AddressBlock, OriginatorField
@@ -114,8 +116,26 @@ class ManetPacket(Packet):
     ]
 
 
+class _ControlUDP(UDP):
+    match_subclass = True
+
+    def guess_payload_class(self, payload: bytes) -> type[Packet]:
+        # The receiving interface checks the team's ports after frame decoding.
+        return ManetPacket
+
+
+class _ControlIP(IP):
+    match_subclass = True
+
+    def guess_payload_class(self, payload: bytes) -> type[Packet]:
+        return _ControlUDP if self.proto == IPPROTO_UDP and not self.frag else Raw
+
+
 class ControlFrame(Ether):
     """Ethernet / IPv4 / UDP / ManetPacket."""
+
+    def guess_payload_class(self, payload: bytes) -> type[Packet]:
+        return _ControlIP if self.type == ETH_P_IP else Raw
 
     @classmethod
     def from_packet(
@@ -129,11 +149,8 @@ class ControlFrame(Ether):
         control_port: int,
     ) -> 'ControlFrame':
         return (
-            cls(src=source_mac, dst=destination_mac, type=0x0800) /
+            cls(src=source_mac, dst=destination_mac, type=ETH_P_IP) /
             IP(src=str(source_ip), dst=str(destination_ip), ttl=1, flags='DF') /
             UDP(sport=control_port, dport=control_port) /
             packet
         )
-
-
-bind_layers(UDP, ManetPacket, dport=269)

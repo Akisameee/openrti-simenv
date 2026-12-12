@@ -6,6 +6,7 @@ import zlib
 from ipaddress import IPv4Address, ip_address
 
 from scapy.layers.inet import IP, UDP
+from scapy.layers.l2 import Ether
 
 from hla import HLAbyte
 from sim_env.protocols.olsrv2 import codec
@@ -131,6 +132,17 @@ class TransportTests(unittest.TestCase):
         self.assertEqual(frame[ManetPacket].original, bytes.fromhex('00000300060000'))
         self.assertEqual(frame[IP].len, 35)
         self.assertEqual(frame[UDP].len, 15)
+
+    def test_manet_dissection_is_local_to_control_frames(self):
+        # Scapy normally dispatches UDP port 4754 to GRE.
+        for port in (269, 4754):
+            with self.subTest(port=port):
+                payload = changed(34, struct.pack('!HHHH', port, port, 15, 0))
+                self.assertNotIn(ManetPacket, Ether(payload))
+                frame = codec.decode_frame(payload)
+                self.assertEqual(frame[UDP].dport, port)
+                self.assertIsInstance(frame[UDP].payload, ManetPacket)
+                self.assertEqual(bytes(frame), payload)
 
     def test_invalid_physical_and_header_boundaries(self):
         cases = [VECTOR[:-1], VECTOR + b'\0', b'',

@@ -22,7 +22,6 @@ class ScheduledFrame:
     start_time: float
     txid: int
     payload: bytes
-    duration: float | None = None
 
 
 @dataclass(frozen=True, slots=True)

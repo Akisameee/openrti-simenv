@@ -55,10 +55,23 @@ class BaseProtocolTests(unittest.TestCase):
         )}
         sent = []
         manager._send_signal = lambda signal, time: sent.append((signal, time))
-        manager.schedule_frame(ScheduledFrame(start_time=1.0, txid=10, payload=b"x"))
+        signal = manager.schedule_frame(ScheduledFrame(start_time=1.0, txid=10, payload=b"x"))
         self.assertEqual(len(sent), 1)
+        self.assertIs(signal, sent[0][0])
+        self.assertEqual(signal.duration, 0.01)
         self.assertEqual(sent[0][1], 1.0)
         self.assertEqual(manager.env.peek(), float('inf'))
+
+    def test_manager_skips_unavailable_transmitter(self):
+        unit = SimpleNamespace(
+            data=SimpleNamespace(name='unit1', txids=[10], protocol_types=[]),
+            federate=SimpleNamespace(time=0.25),
+            config=SimpleNamespace(lookahead=0.001),
+        )
+        manager = ProtocolManager(unit, Environment(), lambda signal, time: self.fail('unexpected send'))
+        with self.assertLogs(level='WARNING'):
+            signal = manager.schedule_frame(ScheduledFrame(start_time=1.0, txid=10, payload=b'x'))
+        self.assertIsNone(signal)
 
     def test_manager_rejects_frame_before_lookahead(self):
         manager = ProtocolManager.__new__(ProtocolManager)

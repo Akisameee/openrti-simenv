@@ -42,7 +42,6 @@ class ByteNetwork:
                 lambda signal, start, uid=uid: self.transmit(uid, signal, start))
             self.managers[uid] = manager
             radio = SimpleNamespace(id=uid, host_uid=uid, protocol_type=ProtocolType.OLSRv2,
-                get_transmit_duration=lambda payload: len(payload) * 8 / 1e6,
                 get_signal=lambda payload: SimpleNamespace(payload=payload, duration=len(payload) * 8 / 1e6))
             manager.add_transmitter(radio)
             manager.add_receiver(radio)
