@@ -9,9 +9,9 @@
 - `common.py` 提供共享类型、邻域和远端拓扑记录，以及 TC 接收动作。
 - `topology.py` 持有本机接口、邻域、MPR、TC 通告和有向图，决定通告内容，处理收到的控制报文和状态过期。
 - `router.py` 从 Topology 读取图和可达前缀，计算并缓存路由表，按目的 IP 查询下一跳。
-- `config.py`：本机地址、接口到 TX/RX 的绑定及控制面参数；配置不提供邻居或路由。
-- `codec.py` 的 `OLSRv2Codec` 提供 `encode_frame()`、`decode_frame()`、`encode_message()`、`decode_message()`，并负责帧完整性校验和缓存。
-- `protocol.py` 在 Topology 和 Codec 之间传递 `HelloMessage`、`TCMessage`，并负责 MTU 分帧、控制通道验收、发送调度和本机发射预约。
+- `config.py` 定义 `InterfaceParameters`、`TCParameters` 和队伍共享的 `OLSRv2Config`。控制组播 MAC 由配置中的组播 IP 派生。
+- `codec.py` 的 `encode_frames()` 按出接口 MTU 分组和编码消息，`decode_frame()` 负责整帧解码、完整性校验和缓存。
+- `protocol.py` 用 `ProtocolInterface` 按网口保存本机配置、随机流和调度状态，负责控制通道验收、消息分发和发射预约。
 
 ```python
 from sim_env.protocols.olsrv2 import HelloMessage, Topology
@@ -34,7 +34,9 @@ if deadline is not None:
 
 `now` 是调用方提供的单调秒数；各节点的时钟起点无需相同。处理接收消息和生成 HELLO 前会推进有效状态。非法 HELLO 返回 `False`，不会更新信息库，甚至不会推进过期处理；传入不存在的接口或倒退的时间属于调用方错误，会抛出异常。
 
-`decode_frame()` 按整帧字节缓存 `ControlFrame`。通过 `frame[ManetPacket].messages` 读取消息，`ManetMessage` 根据消息类型分派到 `HelloMessage` 或 `TCMessage`，未知类型保留为通用消息。`validate_frame()` 校验原始帧的长度和校验和，协议组件再检查控制通道和接收接口 MTU。
+`decode_frame()` 通过 `@lru_cache(maxsize=256)` 在进程内共享解码结果，键为包含填充和 FCS 的整帧字节。发送端只负责编码。接收端在缓存未命中时解析帧并检查长度、FCS 和 IP/UDP 校验和，校验通过后才缓存结果。
+
+缓存命中后直接返回共享的 `ControlFrame`。每个接收节点仍检查本机控制地址、端口、TTL、源地址和接收接口 MTU。通过 `frame[ManetPacket].messages` 只读访问消息，转发时用 `TCMessage.forwarded()` 生成副本。地址条目仍按节点的 `metric_type` 解析。
 
 `originator` 支持直接读写 IPv4 或 IPv6 地址对象。构造消息时根据可选头字段推导 `flags`，根据 `originator` 推导地址长度。接收节点在更新状态前检查地址族和报文内容。共享帧中不保存接收节点的度量配置。
 
@@ -122,7 +124,7 @@ deadline = node.next_expiry
 - 时间 TLV 使用 RFC 5497 §9.2 的编号：INTERVAL_TIME 为 0，VALIDITY_TIME 为 1；HELLO 必须包含一个 VALIDITY_TIME。
 - 链路质量固定为 1，初始 pending 为 false（RFC 6130 §14.1）。没有额外 SINR 筛选，也没有全节点 ACTIVE 状态。
 - 不允许不同 MANET 接口共享地址。RFC 6130 §6 允许在特定无线隔离条件下共享，本模块尚无表达或验证该条件的接口。
-- HELLO 生成器通告全部本地及邻居信息，每个地址块最多 255 项。接收端接受部分邻居通告；发送支持多个消息按 MTU 分包，不支持将单条超长 HELLO/TC 拆成分批通告。超长消息记录 ERROR 并丢弃，不静默截断。
+- HELLO 生成器通告全部本地及邻居信息，每个地址块最多 255 项。接收端接受部分邻居通告；发送支持多个消息按 MTU 分包，不支持将单条超长 HELLO/TC 拆成分批通告。单条消息超长时记录 ERROR 并跳过该消息，同批其余消息继续分包。
 - HELLO 和 TC 继承 RFC 5444 的 `tlv_block`、`address_blocks` 字段，由 Scapy 按字段读写。`validity`、`ansn` 等属性解释对应的 TLV，供 Topology 使用。属性从当前报文字段读取。
 - `TCMessage.forwarded()` 在报文副本上修改定长头字段，保持正文的 TLV 顺序、地址块压缩形式和未知内容。
 - RFC 5444 §5.4.1 对多值 TLV 索引的文字与附录 C/D 示例存在矛盾。本实现接受附录示例和勘误 3497 中省略索引、作用于整个地址块的多值 TLV，并检查值是否能按地址数均分；生成器使用显式索引。
@@ -143,7 +145,7 @@ uv run python -m unittest discover -s tests -p 'test_olsrv2_*.py'
 
 控制承载使用 Ether/IPv4/UDP。组播地址由 `olsrv2_config.control_ip` 设置，默认是 `224.0.0.109`，对应的 MAC 为 `01:00:5e:00:00:6d`。`olsrv2_config.control_port` 固定为标准 UDP 端口 269，外层 TTL 为 1。所有头、填充和 FCS 计入无线发送字节。TC 经 MPR 转发时重新封装本跳 IP，消息内 originator 和序号保持不变。
 
-组件启动后按接口发送 HELLO；邻域/MPR 内容变化可触发提前通告，单纯有效期续期不触发。TC 在有通告需求时发送；重复处理和转发抑制由核心负责。每个实例使用稳定的节点/接口随机流，不同节点初始相位不同，网络时钟 offset 不改变控制有效期。reset 取消尚未执行事件，保留序号及已提交无线预约；未来 HLA 发送无法通过 reset 撤销。
+组件启动后按接口发送 HELLO。邻域、MPR 或本机意愿变化可触发提前通告，单纯有效期续期不触发。触发事件只会提前已有的 HELLO 或 TC 发送计划。触发式 HELLO 省略 INTERVAL_TIME。TC 在有通告需求时发送；重复处理和转发抑制由核心负责。每个实例使用稳定的节点/接口随机流，不同节点初始相位不同，网络时钟 offset 不改变控制有效期。reset 取消尚未执行事件，保留序号及已提交无线预约；未来 HLA 发送无法通过 reset 撤销。
 
 同一批控制消息按网口和 MTU 打包后，立即提交带发射时间戳的 HLA 交互。转发 TC 的目标时间包含随机抖动。发射机按提交顺序串行预约，超过最早合法发送时间的额外等待默认最多为 0.5 s。远端碰撞由物理信道决定。
 

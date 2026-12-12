@@ -1,36 +1,12 @@
 """Shared types and protocol records for NHDP and OLSRv2."""
-from dataclasses import dataclass, fields
+from dataclasses import dataclass
 from ipaddress import collapse_addresses
-from math import isfinite
 
-from .message import IPAddress, LinkStatus, NetworkAddress, TimeCodeField
+from .config import InterfaceParameters
+from .message import IPAddress, LinkStatus, NetworkAddress
 
 
 type InterfaceId = str | int
-
-
-@dataclass(frozen=True, slots=True)
-class InterfaceParameters:
-    """RFC 6130 section 15 defaults, without optional link-quality filtering."""
-    hello_interval: float = 2.0
-    hello_min_interval: float = 0.5
-    refresh_interval: float = 2.0
-    h_hold_time: float = 6.0
-    l_hold_time: float = 6.0
-
-    def __post_init__(self):
-        if any(
-            not isfinite(getattr(self, field.name)) or getattr(self, field.name) < 0
-            for field in fields(self)
-        ):
-            raise ValueError('NHDP intervals must be finite and nonnegative')
-        if not 0 < self.hello_interval <= self.refresh_interval <= self.h_hold_time:
-            raise ValueError('require 0 < HELLO_INTERVAL <= REFRESH_INTERVAL <= H_HOLD_TIME')
-        if self.hello_min_interval > self.hello_interval:
-            raise ValueError('HELLO_MIN_INTERVAL exceeds HELLO_INTERVAL')
-        for value in (self.hello_interval, self.h_hold_time):
-            if not TimeCodeField.is_representable(value):
-                raise ValueError('advertised NHDP times must be representable under RFC 5497')
 
 
 @dataclass(frozen=True, slots=True)

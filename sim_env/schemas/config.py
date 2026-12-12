@@ -35,6 +35,40 @@ NETWORKING_FREQ_BANDS = {
     Team.Blue: FrequencyBand.from_midpoint(29_850_000, 100_000),
 }
 
+def usable_ipv4(value: str | IPv4Address) -> IPv4Address:
+    address = IPv4Address(value)
+    if (
+        address.is_unspecified
+        or address.is_multicast
+        or address.is_loopback
+        or address.is_reserved
+        or int(address) == 0xffffffff
+    ):
+        raise ValueError('expected a usable IPv4 unicast address')
+    return address
+
+
+def validate_network_interface(interface: NetworkInterface) -> IPv4Address:
+    """Validate one local interface, including records received through HLA."""
+    if not interface.name or interface.txid < 0 or interface.rxid < 0:
+        raise ValueError('network interface requires a name and nonnegative radio IDs')
+    if not 68 <= interface.mtu <= 65535:
+        raise ValueError('IPv4 interface MTU must be between 68 and 65535')
+    if not re.fullmatch(r'(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}', interface.mac):
+        raise ValueError('MAC must contain six colon-separated octets')
+    octets = bytes.fromhex(interface.mac.replace(':', ''))
+    if octets[0] & 1 or not any(octets):
+        raise ValueError('MAC must be a nonzero unicast address')
+    if not interface.addresses:
+        raise ValueError('network interface requires at least one IPv4 address')
+    if len(set(interface.addresses)) != len(interface.addresses):
+        raise ValueError('interface addresses must be unique')
+    if interface.source_address not in interface.addresses:
+        raise ValueError('source_address must belong to its interface')
+    addresses = {text: usable_ipv4(text) for text in interface.addresses}
+    return addresses[interface.source_address]
+
+
 class TeamConfig(BaseModel):
     olsrv2_config: OLSRv2Config | None = Field(None, description="本队 OLSRv2 协议参数")
     link_update_interval: float = Field(10.0, description="链路更新间隔")
@@ -124,27 +158,8 @@ class SimulationConfig(BaseModel):
         for unit in self.unit_datas:
             names, txids, rxids, addresses, macs = set(), set(), set(), set(), set()
             for interface in unit.network_interfaces:
-                if not interface.name or interface.txid < 0 or interface.rxid < 0:
-                    raise ValueError('network interface requires a name and nonnegative radio IDs')
-                if not 68 <= interface.mtu <= 65535:
-                    raise ValueError('IPv4 interface MTU must be between 68 and 65535')
-                if not re.fullmatch(r'(?:[0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}', interface.mac):
-                    raise ValueError('MAC must contain six colon-separated octets')
-                octets = bytes.fromhex(interface.mac.replace(':', ''))
-                if octets[0] & 1 or not any(octets):
-                    raise ValueError('MAC must be a nonzero unicast address')
+                validate_network_interface(interface)
                 interface.mac = interface.mac.lower()
-                if not interface.addresses:
-                    raise ValueError('network interface requires at least one IPv4 address')
-                for text in (*interface.addresses, interface.source_address):
-                    address = IPv4Address(text)
-                    if (address.is_unspecified or address.is_multicast or address.is_loopback
-                            or address.is_reserved or int(address) == 0xffffffff):
-                        raise ValueError('interface requires usable IPv4 unicast addresses')
-                if len(set(interface.addresses)) != len(interface.addresses):
-                    raise ValueError('interface addresses must be unique')
-                if interface.source_address not in interface.addresses:
-                    raise ValueError('source_address must belong to its interface')
                 if (interface.name in names or interface.txid in txids or interface.rxid in rxids
                         or addresses.intersection(interface.addresses) or interface.mac in macs):
                     raise ValueError('interfaces require distinct names, radios, addresses and MACs')

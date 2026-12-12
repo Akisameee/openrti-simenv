@@ -11,7 +11,6 @@ import networkx as nx
 from .common import (
     IPAddress,
     InterfaceId,
-    InterfaceParameters,
     LinkStatus,
     LocalInterface,
     NetworkAddress,
@@ -29,6 +28,7 @@ from .common import (
     route_rank,
     seq_newer,
 )
+from .config import InterfaceParameters, TCParameters
 from .message import (
     HelloAddress,
     HelloMessage,
@@ -37,7 +37,6 @@ from .message import (
     MetricKind,
     TCAddress,
     TCMessage,
-    TimeCodeField,
 )
 
 
@@ -49,40 +48,6 @@ def _willingness(value):
     if not isinstance(value, int) or not 0 <= value <= 15:
         raise ValueError('willingness must be in 0..15')
     return value
-
-
-@dataclass(frozen=True, slots=True)
-class TCParameters:
-    interval: float = 5.0
-    min_interval: float = 1.25
-    hold_time: float = 15.0
-    advertisement_hold_time: float = 15.0
-    received_hold_time: float = 30.0
-    processed_hold_time: float = 30.0
-    forwarded_hold_time: float = 30.0
-    hop_limit: int = 255
-
-    def __post_init__(self):
-        times = (
-            self.interval,
-            self.hold_time,
-            self.received_hold_time,
-            self.processed_hold_time,
-            self.forwarded_hold_time
-        )
-        if any(not isfinite(t) or t <= 0 for t in times):
-            raise ValueError('TC intervals must be finite and positive')
-        if (
-            not isfinite(self.min_interval)
-            or not 0 <= self.min_interval <= self.interval <= self.hold_time
-        ):
-            raise ValueError('require TC_MIN_INTERVAL <= TC_INTERVAL <= T_HOLD_TIME')
-        if not isfinite(self.advertisement_hold_time) or self.advertisement_hold_time < 0:
-            raise ValueError('A_HOLD_TIME must be finite and nonnegative')
-        if not isinstance(self.hop_limit, int) or not 1 <= self.hop_limit <= 255:
-            raise ValueError('TC hop limit must be in 1..255')
-        if not all(TimeCodeField.is_representable(t) for t in (self.interval, self.hold_time)):
-            raise ValueError('advertised TC times must be representable')
 
 
 @dataclass(frozen=True, slots=True)
@@ -1035,10 +1000,15 @@ class Topology:
         del self._local_attached[address]
         self._reconcile_state(now)
 
+    @property
+    def next_tc_time(self) -> float:
+        """Earliest generation time allowed by TC_MIN_INTERVAL."""
+        return self._last_tc + self.tc_parameters.min_interval
+
     def prepare_tc(self, *, now: float) -> TCMessage | None:
         """Snapshot one complete TC when a new advertisement is due."""
         self.expire(now)
-        if not self.tc_required or now < self._last_tc + self.tc_parameters.min_interval:
+        if not self.tc_required or now < self.next_tc_time:
             return None
         return TCMessage.from_entries(
             originator=self.originator,

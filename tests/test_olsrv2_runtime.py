@@ -8,7 +8,7 @@ from simpy import Environment
 from sim_env.common import ProtocolType
 from sim_env.protocols.common import ReceivedFrame
 from sim_env.protocols.manager import ProtocolManager
-from sim_env.protocols.olsrv2.codec import OLSRv2Codec
+from sim_env.protocols.olsrv2 import codec
 from sim_env.protocols.olsrv2.config import OLSRv2Config
 from sim_env.protocols.olsrv2.message import ControlFrame, HelloMessage, ManetPacket
 from sim_env.units import NetworkInterface
@@ -90,12 +90,11 @@ class RuntimeTests(unittest.TestCase):
                           node_options=dict(hp_jitter=0, ht_jitter=0))
         net.start()
         net.advance(16)
-        codec = OLSRv2Codec()
         starts = [
             start
             for uid, start, signal in net.sent
             if uid == 1 and start > 8
-            and any(m.message_type == 0 for m in codec.decode_frame(signal.payload).messages)
+            and any(m.message_type == 0 for m in codec.decode_frame(signal.payload)[ManetPacket].messages)
         ]
         self.assertGreaterEqual(len(starts), 3)
         for a, b in zip(starts, starts[1:]):
@@ -113,11 +112,10 @@ class RuntimeTests(unittest.TestCase):
         self.assertEqual((route.next_hop, route.interface_id, route.hops), (ip_address('10.0.0.2'), 'radio', 3))
         self.assertIsNotNone(net.component(4).router.lookup_route('10.0.0.1'))
         self.assertTrue(any(c.topology.flooding_mprs() for c in (net.component(2), net.component(3))))
-        codec = OLSRv2Codec()
         forwarded = [
             (uid, message)
             for uid, _, signal in net.sent
-            for message in codec.decode_frame(signal.payload).messages
+            for message in codec.decode_frame(signal.payload)[ManetPacket].messages
             if message.message_type == 1 and message.hop_count > 0
         ]
         self.assertTrue(forwarded)
@@ -152,11 +150,10 @@ class RuntimeTests(unittest.TestCase):
             self.assertEqual(component.topology.neighbors, ())
         mark = len(net.sent)
         net.advance(90)
-        codec = OLSRv2Codec()
         self.assertTrue(all(
             message.message_type == 0
             for _, _, signal in net.sent[mark:]
-            for message in codec.decode_frame(signal.payload).messages
+            for message in codec.decode_frame(signal.payload)[ManetPacket].messages
         ))
 
     def test_41_node_unit_metric_control_messages_fit_mtu_with_all_mprs(self):
@@ -168,13 +165,11 @@ class RuntimeTests(unittest.TestCase):
             node.add_interface('radio', [f'10.0.0.{uid}'], now=0)
             others.append(node)
         # Complete dense HELLO dissemination, never inject neighbor information.
-        codec = OLSRv2Codec()
         nodes = [center, *others]
         for now in range(3):
             messages = [(node, node.prepare_hello('radio', now=now)) for node in nodes]
             for sender, message in messages:
-                hello = HelloMessage(bytes(message), address_family=sender.address_family,
-                                         metric_type=sender.metric_type)
+                hello = HelloMessage(bytes(message))
                 for receiver in nodes:
                     if receiver is not sender:
                         self.assertTrue(receiver.receive_hello(hello, interface_id='radio',

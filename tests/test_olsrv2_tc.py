@@ -3,13 +3,10 @@ from ipaddress import ip_address, ip_network
 
 import unittest
 
-from sim_env.protocols.olsrv2.codec import OLSRv2Codec
+from sim_env.protocols.olsrv2 import codec
 from sim_env.protocols.olsrv2.common import seq_newer
 from sim_env.protocols.olsrv2.message import ContentSequenceValue, ManetMessage, OLSRMessageTLV, TCAddress, TCMessage, TLV
 from sim_env.protocols.olsrv2.topology import Topology
-
-
-codec = OLSRv2Codec()
 
 
 LOCAL = ip_address('10.0.0.10')
