@@ -165,6 +165,48 @@ class ComponentTests(unittest.TestCase):
         sources = {f.txid: codec.decode_frame(f.payload)[IP].src for f in h.frames}
         self.assertEqual(sources, {1: '10.0.0.1', 11: '10.1.0.1'})
 
+    def test_heard_link_triggers_only_its_interface_and_renewal_only_moves_expiry(self):
+        node = node_config(1, hp_jitter=0, ht_jitter=0)
+        node['network_interfaces'].append(
+            dict(
+                name='other', txid=11, rxid=21,
+                addresses=['10.1.0.1'], source_address='10.1.0.1', mac='02:00:00:00:01:01',
+            )
+        )
+        h = ComponentHarness(node=node)
+        h.component.start()
+        h.advance(0)
+        radio = h.component.interfaces['radio']
+        other = h.component.interfaces['other']
+        other_periodic = other.hello_event
+        remote = Topology(originator='10.0.0.2')
+        remote.add_interface('radio', ['10.0.0.2'], now=0)
+        payload = self.encode(remote.prepare_hello('radio', now=0), remote.originator)
+
+        h.receive(payload)
+        self.assertEqual(radio.hello_event.value, .5)
+        self.assertIs(other.hello_event, other_periodic)
+        self.assertEqual(h.component._expiry_event.value, 6)
+        h.advance(.5)
+        self.assertEqual([frame.txid for frame in h.frames[2:]], [1])
+        radio_periodic = radio.hello_event
+        h.advance(1)
+        h.receive(payload)
+        self.assertIs(radio.hello_event, radio_periodic)
+        self.assertIs(other.hello_event, other_periodic)
+        self.assertEqual(h.component._expiry_event.value, 7)
+
+    def test_periodic_hello_includes_due_change_without_triggering_another_hello(self):
+        h = ComponentHarness(node=node_config(1, hp_jitter=0, ht_jitter=0))
+        h.component.start()
+        h.advance(0)
+        h.component.topology.add_address('radio', '10.0.0.9', now=0)
+        h.advance(2)
+        interface = h.component.interfaces['radio']
+        self.assertEqual(interface.hello_revision, h.component.topology.hello_revision('radio'))
+        self.assertEqual(interface.hello_event.value, 4)
+        self.assertEqual([message.interval for _, message in h.messages()], [2, 2])
+
     def test_receive_uses_local_interface_mtu(self):
         node = node_config(1)
         node['network_interfaces'][0]['mtu'] = 68

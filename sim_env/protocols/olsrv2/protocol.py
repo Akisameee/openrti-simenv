@@ -37,6 +37,7 @@ class ProtocolInterface:
     last_tc_tx: float = -inf
     tx_available: float = -inf
     hello_event: Event | None = None
+    hello_revision: int = 0
 
 
 class OLSRv2Protocol(ProtocolComponent):
@@ -83,7 +84,6 @@ class OLSRv2Protocol(ProtocolComponent):
             )
         self.router = OLSRv2Router(self.topology)
         self.started = False
-        self._hello_state = None
         self._tc_state = False, self.topology.ansn
         self._tc_event: Event | None = None
         self._expiry_event: Event | None = None
@@ -98,8 +98,8 @@ class OLSRv2Protocol(ProtocolComponent):
         now = self.now
         self.topology.expire(now)
         self.started = True
-        self._hello_state = self._hello_signature(now)
-        for interface in self.interfaces.values():
+        for name, interface in self.interfaces.items():
+            interface.hello_revision = self.topology.hello_revision(name)
             self._schedule_hello(interface, now, periodic=True)
         self._refresh_timers()
         logger.info('[olsrv2] START owner=%d originator=%s', self.manager.owner, self.topology.originator)
@@ -184,27 +184,16 @@ class OLSRv2Protocol(ProtocolComponent):
         if interface.hello_event is None or deadline < interface.hello_event.value:
             interface.hello_event = self._schedule_timer(deadline, partial(self._publish_hello, interface, periodic))
 
-    def _hello_signature(self, now: float) -> tuple:
-        # Refreshing a deadline alone does not trigger a HELLO.
-        links = tuple(
-            frozenset(
-                (link.neighbor_addresses, link.status(now), link.in_metric, link.out_metric)
-                for link in self.topology.links(name)
-            )
-            for name in self.interfaces
-        )
-        neighbors = frozenset(
-            (n.addresses, n.symmetric, n.in_metric, n.out_metric, n.flooding_mpr, n.routing_mpr)
-            for n in self.topology.neighbors
-        )
-        willingness = self.topology.will_flooding, self.topology.will_routing
-        return links, neighbors, frozenset(self.topology.lost_neighbors), willingness
-
     def _refresh_timers(self) -> None:
         now = self.now
-        hello_state = self._hello_signature(now)
-        if hello_state != self._hello_state:
-            self._hello_state = hello_state
+        changed = False
+        for name, interface in self.interfaces.items():
+            revision = self.topology.hello_revision(name)
+            if revision != interface.hello_revision:
+                interface.hello_revision = revision
+                self._schedule_hello(interface, now, periodic=False)
+                changed = True
+        if changed and logger.isEnabledFor(logging.INFO):
             logger.info(
                 '[olsrv2] NEIGHBOR owner=%d symmetric=%s flooding_mprs=%s routing_mprs=%s',
                 self.manager.owner,
@@ -212,8 +201,6 @@ class OLSRv2Protocol(ProtocolComponent):
                 sorted(map(str, self.topology.flooding_mprs())),
                 sorted(map(str, self.topology.routing_mprs())),
             )
-            for interface in self.interfaces.values():
-                self._schedule_hello(interface, now, periodic=False)
 
         tc_state = self.topology.tc_required, self.topology.ansn
         if not tc_state[0]:
@@ -243,6 +230,8 @@ class OLSRv2Protocol(ProtocolComponent):
             return
         now = self.now
         hello = self.topology.prepare_hello(interface.network.name, now=now, periodic=periodic)
+        # prepare_hello may have applied an expiry due at this same instant.
+        interface.hello_revision = self.topology.hello_revision(interface.network.name)
         interface.last_hello = now
         self._transmit(interface, [hello], now)
         interval = self.config.hello_parameters.hello_interval - interface.rng.uniform(0, self.config.hp_jitter)

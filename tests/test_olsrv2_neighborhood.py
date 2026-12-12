@@ -3,15 +3,14 @@ import unittest
 from ipaddress import ip_address, ip_network
 from unittest.mock import patch
 
-from sim_env.protocols.olsrv2.common import LinkStatus
+from sim_env.protocols.olsrv2.common import LinkStatus, LocalIf
 from sim_env.protocols.olsrv2.message import AddressBlock, HelloMessage, ManetMessage, ManetPacket, TLV, TLVBlock
 from sim_env.protocols.olsrv2.topology import Topology
 
 
 def receive_hello(topology, message, **context):
     try:
-        hello = HelloMessage(bytes(message), address_family=topology.address_family,
-                                 metric_type=topology.metric_type)
+        hello = HelloMessage(bytes(message))
     except ValueError:
         return False
     return topology.receive_hello(hello, **context)
@@ -25,7 +24,7 @@ def node(address, **kwargs):
 
 def exchange(sender, receiver, source, now=0, interface='radio', receive_interface='radio', **kwargs):
     message = sender.prepare_hello(interface, now=now)
-    decoded = ManetPacket.from_bytes(bytes(ManetPacket(messages=[message]).for_transmission())).messages[0]
+    decoded = ManetPacket(bytes(ManetPacket(messages=[message]))).messages[0]
     return receive_hello(receiver, decoded, interface_id=receive_interface,
                                   source_address=source, now=now, **kwargs)
 
@@ -37,24 +36,41 @@ def pair(a, b, aa='10.0.0.1', ba='10.0.0.2', now=0):
 
 
 def snapshot(instance):
-    return (dict(instance.interfaces), instance.neighbors,
-            {key: instance.links(key) for key, iface in instance.interfaces.items() if iface.manet},
-            {key: instance.two_hop(key) for key, iface in instance.interfaces.items() if iface.manet},
-            dict(instance.lost_neighbors), instance.next_expiry,
-            instance.flooding_mprs(), instance.routing_mprs())
+    # Values must be captured before the next in-place update.
+    return (
+        {key: iface.addresses for key, iface in instance.interfaces.items()},
+        frozenset(
+            (n.addresses, n.originator, n.symmetric, n.in_metric, n.out_metric, n.routing_mpr_selector)
+            for n in instance.neighbors
+        ),
+        frozenset(
+            (
+                key, link.neighbor_addresses, link.heard_until, link.symmetric_until, link.expires,
+                link.in_metric, link.out_metric, link.flooding_mpr_selector,
+                frozenset((t.address, t.expires, t.in_metric, t.out_metric) for t in link.two_hop.values()),
+            )
+            for key, iface in instance.interfaces.items()
+            for link in iface.links
+        ),
+        dict(instance.lost_neighbors), instance.next_expiry,
+        instance.flooding_mprs(), instance.routing_mprs(), instance.routing_revision,
+    )
 
 
-def hello(*, local=('10.0.0.2',), other=(), reports=(),
-          originator='10.0.0.2', willingness=b'\x77'):
+def hello(
+    *,
+    local=('10.0.0.2',),
+    other=(),
+    reports=(),
+    originator='10.0.0.2',
+    willingness=b'\x77',
+):
     blocks = []
-    for address in local:
-        blocks.append(AddressBlock.from_addresses([ip_address(address).packed],
-                      tlvs=[TLV(type=2, value=b'\0')]))
-    for address in other:
-        blocks.append(AddressBlock.from_addresses([ip_address(address).packed],
-                      tlvs=[TLV(type=2, value=b'\1')]))
+    for addresses, value in ((local, b'\0'), (other, b'\1')):
+        for address in addresses:
+            blocks.append(AddressBlock.from_entries({ip_network(address): [TLV(type=2, value=value)]}))
     for address, tlvs in reports:
-        blocks.append(AddressBlock.from_addresses([ip_address(address).packed], tlvs=tlvs))
+        blocks.append(AddressBlock.from_entries({ip_network(address): tlvs}))
     times = [TLV(type=1, value=b'\x64')]
     if willingness is not None:
         times.append(TLV(type=7, value=willingness))
@@ -72,6 +88,52 @@ def symmetric(address, metric=b'\x80\x00', mpr=None):
 
 
 class NeighborhoodTests(unittest.TestCase):
+    def test_hello_revision_tracks_actual_local_addresses_and_willingness(self):
+        a = node('10.0.0.1')
+        a.add_interface('second', ['10.1.0.1'], now=0)
+        names = ('radio', 'second')
+        initial = {name: a.hello_revision(name) for name in names}
+        a.add_address('radio', '10.0.0.9', now=0)
+        for name, role in zip(names, (LocalIf.THIS_IF, LocalIf.OTHER_IF)):
+            message = a.prepare_hello(name, now=0, periodic=False)
+            entries = HelloMessage(bytes(message)).read_addresses(a.metric_type)
+            self.assertEqual(entries[ip_network('10.0.0.9')].local_if, role)
+            self.assertEqual(a.hello_revision(name), initial[name] + 1)
+        a.set_willingness(flooding=0, routing=7, now=1)
+        a.set_willingness(flooding=0, routing=7, now=1)
+        for name in names:
+            self.assertEqual(a.prepare_hello(name, now=1).willingness, (0, 7))
+            self.assertEqual(a.hello_revision(name), initial[name] + 2)
+        a.remove_address('radio', '10.0.0.9', now=2)
+        a.expire(8)
+        for name in names:
+            self.assertEqual(a.hello_revision(name), initial[name] + 3)
+
+    def test_hello_revision_distinguishes_selectors_from_our_mprs(self):
+        a = node('10.0.0.1')
+        a.add_interface('second', ['10.1.0.1'], now=0)
+        context = dict(interface_id='radio', source_address='10.0.0.2', now=0)
+        report = symmetric('10.0.0.1')
+        before = a.hello_revision('second')
+        self.assertTrue(receive_hello(a, hello(reports=[report]), **context))
+        self.assertEqual(a.hello_revision('second'), before + 1)
+        radio, second = a.hello_revision('radio'), a.hello_revision('second')
+        selector = symmetric('10.0.0.1', mpr=b'\x03')
+        self.assertTrue(receive_hello(a, hello(reports=[selector]), **context))
+        self.assertTrue(a.advertised_addresses)
+        self.assertEqual(a.hello_revision('radio'), radio)
+        self.assertEqual(a.hello_revision('second'), second)
+        target = symmetric('10.0.0.8', metric=b'\x30\x00')
+        self.assertTrue(receive_hello(a, hello(reports=[selector, target]), **context))
+        self.assertEqual(a.hello_revision('radio'), radio + 1)
+        self.assertEqual(a.hello_revision('second'), second)
+        a.expire(6)
+        self.assertEqual(a.hello_revision('radio'), radio + 2)
+        self.assertEqual(a.hello_revision('second'), second + 1)
+        a.expire(12)
+        self.assertEqual(a.hello_revision('radio'), radio + 3)
+        self.assertEqual(a.hello_revision('second'), second + 2)
+
     def test_asymmetric_metrics_cross_wire(self):
         a, b = node('10.0.0.1', default_in_metric=3), node('10.0.0.2', default_in_metric=7)
         pair(a, b)
@@ -125,8 +187,7 @@ class NeighborhoodTests(unittest.TestCase):
     def test_refresh_only_does_not_recompute_mpr(self):
         a, b = node('10.0.0.1'), node('10.0.0.2', will_flooding=15, will_routing=15)
         pair(a, b)
-        with patch('sim_env.protocols.olsrv2.topology._select_mprs',
-                   side_effect=AssertionError('unchanged MPR graph')):
+        with patch.object(a.neighborhood, 'refresh_mprs', side_effect=AssertionError('unchanged MPR graph')):
             exchange(b, a, '10.0.0.2', now=1)
             a.prepare_hello('radio', now=1)
         self.assertEqual(a.routing_mprs(), frozenset([b.originator]))
@@ -151,6 +212,7 @@ class NeighborhoodTests(unittest.TestCase):
         self.assertEqual(len(a.two_hop('radio')), 1)
         self.assertTrue(receive_hello(a, hello(), interface_id='radio', source_address='10.0.0.2', now=1))
         self.assertTrue(a.neighbors[0].routing_mpr_selector)
+        self.assertEqual(a.links('radio')[0].out_metric, 1)
         self.assertEqual(a.two_hop('radio')[0].expires, 6)
         self.assertTrue(receive_hello(a, hello(reports=[symmetric('10.0.0.1')]),
                         interface_id='radio', source_address='10.0.0.2', now=2))

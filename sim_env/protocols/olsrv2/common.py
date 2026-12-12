@@ -1,8 +1,12 @@
 """Shared types, time codes and protocol records for NHDP and OLSRv2."""
 from bisect import bisect_left
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import IntEnum, IntFlag
 from ipaddress import IPv4Address, IPv4Network, IPv6Address, IPv6Network, collapse_addresses
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from .neighborhood import LocalInterface
 
 
 type InterfaceId = str | int
@@ -55,7 +59,7 @@ def is_time_representable(seconds: int | float) -> bool:
     return type(seconds) in (int, float) and seconds in _SECONDS_BY_CODE
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True, eq=False)
 class LinkTuple:
     neighbor_addresses: frozenset[NetworkAddress]
     heard_until: float
@@ -77,28 +81,31 @@ class LinkTuple:
         return LinkStatus.LOST
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True, eq=False)
 class NeighborTuple:
     addresses: frozenset[NetworkAddress]
     symmetric: bool = False
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True, eq=False)
 class TwoHopTuple:
-    neighbor_addresses: frozenset[NetworkAddress]
     address: NetworkAddress
     expires: float
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True, eq=False)
 class OLSRv2LinkTuple(LinkTuple):
+    interface: 'LocalInterface' = field(kw_only=True, repr=False)
+    neighbor: 'OLSRv2NeighborTuple | None' = field(default=None, init=False, repr=False)
+    two_hop: dict[NetworkAddress, 'OLSRv2TwoHopTuple'] = field(default_factory=dict, init=False)
     in_metric: int | None = None
     out_metric: int | None = None
     flooding_mpr_selector: bool = False
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True, eq=False)
 class OLSRv2NeighborTuple(NeighborTuple):
+    links: set[OLSRv2LinkTuple] = field(default_factory=set, init=False, repr=False)
     originator: IPAddress | None = None
     in_metric: int | None = None
     out_metric: int | None = None
@@ -109,10 +116,15 @@ class OLSRv2NeighborTuple(NeighborTuple):
     routing_mpr_selector: bool = False
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True, eq=False)
 class OLSRv2TwoHopTuple(TwoHopTuple):
+    link: OLSRv2LinkTuple = field(kw_only=True, repr=False)
     in_metric: int | None = None
     out_metric: int | None = None
+
+    @property
+    def neighbor_addresses(self) -> frozenset[NetworkAddress]:
+        return self.link.neighbor_addresses
 
 
 @dataclass(frozen=True, slots=True)
@@ -177,6 +189,10 @@ def is_routable(network: NetworkAddress) -> bool:
 
 def seq_newer(value, reference):
     return 0 < ((value - reference) & 0xffff) < 0x8000
+
+
+def _address_key(address):
+    return int(address.network_address), address.prefixlen
 
 
 def _overlaps(network, owned, local_attached=()):

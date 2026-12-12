@@ -5,9 +5,11 @@ from ipaddress import ip_address, ip_network
 from sim_env.protocols.olsrv2.common import (
     OLSRv2LinkTuple, OLSRv2NeighborTuple, OLSRv2TwoHopTuple,
 )
-from sim_env.protocols.olsrv2.topology import (
-    Topology, _MPRCandidate, _MPRGraph, _select_mprs,
+from sim_env.protocols.olsrv2.config import InterfaceParameters
+from sim_env.protocols.olsrv2.mpr import (
+    _MPRCandidate, _MPRGraph, _flooding_graph, _routing_graph, _select_mprs,
 )
+from sim_env.protocols.olsrv2.neighborhood import LocalInterface
 
 
 def addr(last):
@@ -19,17 +21,18 @@ def candidate(last, metric=1, willingness=7, **edges):
                      tuple((addr(int(target)), cost) for target, cost in edges.items()))
 
 
-def router_with(neighbors, links=(), two_hop=()):
-    router = Topology(originator='10.0.0.1')
-    router._neighbors = neighbors
-    router._links['radio'] = links
-    router._two_hop['radio'] = two_hop
-    return router
-
-
-def flooding_graph(router, now):
-    router._refresh_mprs(now, router._neighbor_links())
-    return router._flooding_inputs['radio']
+def link_to(neighbor, *targets, address=None, interface='radio'):
+    local = LocalInterface(interface, frozenset([addr(1)]), True, InterfaceParameters())
+    link = OLSRv2LinkTuple(
+        neighbor.addresses if address is None else frozenset([address]),
+        6, 6, 12, interface=local, in_metric=neighbor.in_metric, out_metric=neighbor.out_metric,
+    )
+    link.neighbor = neighbor
+    neighbor.links.add(link)
+    local.links.add(link)
+    for target, expires, incoming, outgoing in targets:
+        link.two_hop[target] = OLSRv2TwoHopTuple(target, expires, incoming, outgoing, link=link)
+    return link
 
 
 class MPRTests(unittest.TestCase):
@@ -93,13 +96,12 @@ class MPRTests(unittest.TestCase):
         neighbors = [OLSRv2NeighborTuple(frozenset([addr(i)]), True,
                      originator=ip_address(f'10.0.0.{i}'), in_metric=1, out_metric=1,
                      will_flooding=7, will_routing=7) for i in (2, 3)]
-        links = [OLSRv2LinkTuple(n.addresses, 6, 6, 12, in_metric=1, out_metric=1)
-                 for n in neighbors]
-        two_hop = [OLSRv2TwoHopTuple(neighbors[0].addresses, addr(4), 6, 8, 1),
-                   OLSRv2TwoHopTuple(neighbors[1].addresses, addr(4), 6, 2, 9)]
-        router = router_with(neighbors, links, two_hop)
-        flood = flooding_graph(router, 0)
-        route = router._routing_graph(0)
+        links = [
+            link_to(neighbors[0], (addr(4), 6, 8, 1)),
+            link_to(neighbors[1], (addr(4), 6, 2, 9)),
+        ]
+        flood = _flooding_graph(links, 0)
+        route = _routing_graph(neighbors, 0)
         self.assertEqual(_select_mprs(flood), frozenset([neighbors[0].addresses]))
         self.assertEqual(_select_mprs(route), frozenset([neighbors[1].addresses]))
         self.assert_properties(flood, _select_mprs(flood))
@@ -109,11 +111,9 @@ class MPRTests(unittest.TestCase):
         neighbor = OLSRv2NeighborTuple(frozenset([addr(2), addr(3)]), True,
                    originator=ip_address('10.0.0.2'), in_metric=4, out_metric=5,
                    will_flooding=7, will_routing=7)
-        two_hop = [OLSRv2TwoHopTuple(frozenset([addr(2)]), addr(4), 6, 9, 1),
-                   OLSRv2TwoHopTuple(frozenset([addr(3)]), addr(4), 6, 2, 8)]
-        router = router_with([neighbor], two_hop=two_hop[:1])
-        router._two_hop['second'] = two_hop[1:]
-        graph = router._routing_graph(0)
+        link_to(neighbor, (addr(4), 6, 9, 1), address=addr(2))
+        link_to(neighbor, (addr(4), 6, 2, 8), address=addr(3), interface='second')
+        graph = _routing_graph([neighbor], 0)
         self.assertEqual(graph.candidates[0].edges, ((addr(4), 2),))
         self.assert_properties(graph, _select_mprs(graph))
 
@@ -124,11 +124,8 @@ class MPRTests(unittest.TestCase):
         never = OLSRv2NeighborTuple(frozenset([addr(3)]), True,
                 originator=ip_address('10.0.0.3'), in_metric=1, out_metric=1)
         neighbors = [willing, never]
-        links = [OLSRv2LinkTuple(n.addresses, 6, 6, 12, in_metric=1, out_metric=1)
-                 for n in neighbors]
-        two_hop = [OLSRv2TwoHopTuple(willing.addresses, addr(3), 6, 1, 1)]
-        router = router_with(neighbors, links, two_hop)
-        graphs = (flooding_graph(router, 0), router._routing_graph(0))
+        links = [link_to(willing, (addr(3), 6, 1, 1)), link_to(never)]
+        graphs = (_flooding_graph(links, 0), _routing_graph(neighbors, 0))
         for graph in graphs:
             self.assertEqual([c.addresses for c in graph.candidates], [willing.addresses])
             self.assertEqual(graph.direct, ((addr(3), 1),))
@@ -139,14 +136,15 @@ class MPRTests(unittest.TestCase):
         neighbor = OLSRv2NeighborTuple(frozenset([addr(2)]), True,
                    originator=ip_address('10.0.0.2'), in_metric=1, out_metric=1,
                    will_flooding=7, will_routing=7)
-        link = OLSRv2LinkTuple(neighbor.addresses, 6, 6, 12, in_metric=1, out_metric=1)
-        two_hop = [OLSRv2TwoHopTuple(neighbor.addresses, addr(4), 1, 1, 1),
-                   OLSRv2TwoHopTuple(neighbor.addresses, addr(5), 6, None, 1),
-                   OLSRv2TwoHopTuple(neighbor.addresses, addr(6), 6, 1, None),
-                   OLSRv2TwoHopTuple(neighbor.addresses, addr(7), 6, None, None)]
-        router = router_with([neighbor], [link], two_hop)
-        flood = flooding_graph(router, 1)
-        route = router._routing_graph(1)
+        link = link_to(
+            neighbor,
+            (addr(4), 1, 1, 1),
+            (addr(5), 6, None, 1),
+            (addr(6), 6, 1, None),
+            (addr(7), 6, None, None),
+        )
+        flood = _flooding_graph([link], 1)
+        route = _routing_graph([neighbor], 1)
         self.assertEqual(flood.candidates[0].edges, ((addr(5), 1),))
         self.assertEqual(route.candidates[0].edges, ((addr(6), 1),))
         for graph in (flood, route):
@@ -159,11 +157,8 @@ class MPRTests(unittest.TestCase):
                      will_flooding=7, will_routing=7) for i in (2, 3)]
         selected = set()
         for neighbor in neighbors:
-            link = OLSRv2LinkTuple(neighbor.addresses, 6, 6, 12,
-                                  in_metric=1, out_metric=1)
-            two_hop = [OLSRv2TwoHopTuple(neighbor.addresses, addr(4), 6, 1, 1)]
-            router = router_with(neighbors, [link], two_hop)
-            graph = flooding_graph(router, 0)
+            link = link_to(neighbor, (addr(4), 6, 1, 1))
+            graph = _flooding_graph([link], 0)
             result = _select_mprs(graph)
             self.assertEqual(result, frozenset([neighbor.addresses]))
             self.assert_properties(graph, result)
@@ -173,10 +168,8 @@ class MPRTests(unittest.TestCase):
     def test_unknown_originator_cannot_be_selected_even_if_always(self):
         neighbor = OLSRv2NeighborTuple(frozenset([addr(2)]), True,
                    in_metric=1, out_metric=1, will_flooding=15, will_routing=15)
-        link = OLSRv2LinkTuple(neighbor.addresses, 6, 6, 12, in_metric=1, out_metric=1)
-        two_hop = [OLSRv2TwoHopTuple(neighbor.addresses, addr(4), 6, 1, 1)]
-        router = router_with([neighbor], [link], two_hop)
-        graphs = (flooding_graph(router, 0), router._routing_graph(0))
+        link = link_to(neighbor, (addr(4), 6, 1, 1))
+        graphs = (_flooding_graph([link], 0), _routing_graph([neighbor], 0))
         for graph in graphs:
             self.assertEqual(graph, _MPRGraph())
             self.assertEqual(_select_mprs(graph), frozenset())

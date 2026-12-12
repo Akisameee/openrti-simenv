@@ -102,17 +102,23 @@ class HelloMessage(ManetMessage):
             OtherNeighborTLV: {LinkStatus.LOST, LinkStatus.SYMMETRIC},
         }
         attributes, metrics, mprs = {}, {}, {}
-        for address, tlv, value in self.iter_address_tlvs():
-            kind = type(tlv)
-            if kind in allowed and value in allowed[kind]:
-                values = attributes.setdefault(address, {})
-                if values.setdefault(kind, value) != value:
-                    raise ValueError('conflicting HELLO address attributes')
-            elif isinstance(tlv, LinkMetricTLV) and (tlv.type_ext or 0) == metric_type:
-                metrics.setdefault(address, []).append(value)
-            elif isinstance(tlv, MPRTLV):
-                flooding, routing = mprs.get(address, (False, False))
-                mprs[address] = (flooding or bool(value.flooding), routing or bool(value.routing))
+        for block in self.address_blocks:
+            # A partial HELLO may omit an address entirely. An explicit address
+            # without IN_LINK instead withdraws its previous outgoing metric.
+            networks = block.networks
+            for address in networks:
+                attributes.setdefault(address, {})
+            for address, tlv, value in block.iter_tlvs(networks):
+                kind = type(tlv)
+                if kind in allowed and value in allowed[kind]:
+                    values = attributes[address]
+                    if values.setdefault(kind, value) != value:
+                        raise ValueError('conflicting HELLO address attributes')
+                elif isinstance(tlv, LinkMetricTLV) and (tlv.type_ext or 0) == metric_type:
+                    metrics.setdefault(address, []).append(value)
+                elif isinstance(tlv, MPRTLV):
+                    flooding, routing = mprs.get(address, (False, False))
+                    mprs[address] = (flooding or bool(value.flooding), routing or bool(value.routing))
 
         # Status, metric and MPR TLVs can refer to the same address in different blocks.
         for address, mpr in mprs.items():

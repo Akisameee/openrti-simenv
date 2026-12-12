@@ -148,14 +148,22 @@ class AddressBlock(Packet):
             return tuple(self.prefixes)
         return (8 * self.address_size,) * self.num_addr
 
-    def iter_tlvs(self) -> Iterator[tuple[NetworkAddress, TLV, int | Packet | bytes]]:
-        """Yield each addressed network, its TLV and the value for that address."""
+    @property
+    def networks(self) -> list[NetworkAddress]:
+        """Expand all addresses, including those without any associated TLV."""
         if self.flags & 0x60 == 0x60 or self.flags & 0x18 == 0x18:
             raise ValueError('invalid address block flags')
-        addresses = [
+        return [
             ip_network((address, prefix), strict=False)
             for address, prefix in zip(self.addresses, self.prefix_lengths, strict=True)
         ]
+
+    def iter_tlvs(
+        self,
+        networks: list[NetworkAddress] | None = None,
+    ) -> Iterator[tuple[NetworkAddress, TLV, int | Packet | bytes]]:
+        """Yield each addressed network, its TLV and the value for that address."""
+        addresses = self.networks if networks is None else networks
         for tlv in self.tlv_block.tlvs:
             if tlv.flags & 0x60 == 0x60 or tlv.flags & 0x18 == 0x08:
                 raise ValueError('invalid address TLV flags')

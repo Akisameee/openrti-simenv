@@ -7,7 +7,9 @@
 - `message/` 统一导出 Scapy 报文和地址条目。`tlv.py` 解释 TLV，`address.py` 处理地址压缩、前缀和索引，`packet.py` 定义通用消息头、MANET 包和控制帧。
 - `message/hello.py` 和 `message/tc.py` 分别定义 HELLO 和 TC 的报文语义。`HelloMessage.from_entries()` 接收按网络地址组织的 `HelloAddress` 映射，`TCMessage.from_entries()` 接收一组 `TCAddress`。两者均可通过 `read_addresses(metric_type)` 读取指定度量类型的条目。
 - `common.py` 仅依赖 Python 标准库，提供地址类型、共享枚举、RFC 5497 时间编码和协议记录。配置中通告的时间必须能精确表示，单独编码时向上取到最近的可表示值。
-- `topology.py` 持有本机接口、邻域、MPR、TC 通告和有向图，决定通告内容，处理收到的控制报文和状态过期。
+- `topology.py` 提供控制报文收发和本机配置入口，按时间顺序处理过期事件，维护 TC 通告和有向路由图。
+- `neighborhood.py` 中的 `Neighborhood` 管理接口、链路、邻居、二跳记录、地址索引及 MPR 选择结果。
+- `mpr.py` 根据链路和邻居构建两类候选图并计算 MPR。
 - `router.py` 从 Topology 读取图和可达前缀，计算并缓存路由表，按目的 IP 查询下一跳。
 - `config.py` 定义 `InterfaceParameters`、`TCParameters` 和队伍共享的 `OLSRv2Config`。控制组播 MAC 由配置中的组播 IP 派生。
 - `codec.py` 的 `encode_frames()` 按出接口 MTU 分组和编码消息，`decode_frame()` 负责整帧解码、完整性校验和缓存。
@@ -44,7 +46,11 @@ if deadline is not None:
 
 `source_address` 必须来自实际接收的 IP 数据报，接口 ID 来自本机接收上下文。HELLO 中没有 THIS_IF 时，按规范使用源 IP；不使用 Unit UID 或全局位置补全邻居身份。
 
-查询得到的是不可变元组或只读映射。链路状态通过 `link.status(now)` 计算；先调用 `expire(now)` 可使相关邻居和二跳信息也保持一致。`next_expiry` 包含对称性、听到状态、记录保留时间等状态截止时间。较大的时间跳跃仍按截止时间顺序处理，避免延长丢失邻居的通告时间。
+`Topology` 的邻域查询返回元组或只读映射，里面的对象会随 HELLO 和时间推进原地更新。调用方应通过 `Topology` 修改状态，直接写入对象会绕过地址索引、MPR 和路由更新。需要历史快照时请保存相关字段的值。
+
+`link.interface` 和 `link.neighbor` 分别指向本地接口和对端邻居，两者都通过 `links` 引用该链路。邻居过期后，尚在保留期内的 LOST 链路仍属于本地接口，此时 `link.neighbor` 为 `None`。`link.two_hop` 按目标地址保存该链路的二跳记录，不同链路可以独立通告同一目标。
+
+链路状态通过 `link.status(now)` 计算；先调用 `expire(now)` 可使相关邻居和二跳信息也保持一致。`next_expiry` 包含对称性、听到状态、记录保留时间等状态截止时间。较大的时间跳跃仍按截止时间顺序处理，避免延长丢失邻居的通告时间。
 
 ## OLSRv2 邻域与 MPR
 
@@ -149,7 +155,7 @@ uv run python -m unittest discover -s tests -p 'test_olsrv2_*.py'
 
 外层 TTL 为 1。所有头、填充和 FCS 计入无线发送字节。TC 经 MPR 转发时重新封装本跳 IP，消息内 originator 和序号保持不变。
 
-组件启动后按接口发送 HELLO。邻域、MPR 或本机意愿变化可触发提前通告，单纯有效期续期不触发。触发事件只会提前已有的 HELLO 或 TC 发送计划。触发式 HELLO 省略 INTERVAL_TIME。TC 在有通告需求时发送；重复处理和转发抑制由核心负责。每个实例使用稳定的节点/接口随机流，不同节点初始相位不同，网络时钟 offset 不改变控制有效期。reset 取消尚未执行事件，保留序号及已提交无线预约；未来 HLA 发送无法通过 reset 撤销。
+组件启动后按接口发送 HELLO。`Topology.hello_revision(interface_id)` 按接口记录 HELLO 通告版本。链路、邻居和 MPR 更新完成后，只复核受影响地址的通告条目，生成报文时复用这些条目。通告条目或本机意愿实际改变时，组件只给版本变化的接口安排提前通告。有效期续期、远端 TC 更新和周期报文携带的 INTERVAL_TIME 不改变版本。触发事件只会提前已有的 HELLO 或 TC 发送计划。触发式 HELLO 省略 INTERVAL_TIME。TC 在有通告需求时发送；重复处理和转发抑制由核心负责。每个实例使用稳定的节点/接口随机流，不同节点初始相位不同，网络时钟 offset 不改变控制有效期。reset 取消尚未执行事件，保留序号及已提交无线预约；未来 HLA 发送无法通过 reset 撤销。
 
 同一批控制消息按网口和 MTU 打包后，立即提交带发射时间戳的 HLA 交互。`ProtocolManager.schedule_frame()` 返回已提交的 `RadioSignal`，接口按 `signal.duration` 更新下次可发射时间。发射机不可用时返回 `None`，不占用发射时间。转发 TC 的目标时间包含随机抖动。发射机按提交顺序串行预约，超过最早合法发送时间的额外等待默认最多为 0.5 s。远端碰撞由物理信道决定。
 
